@@ -12,12 +12,24 @@ import { MAU } from '@/components/tokhaiUI'
 import ThanhTab from '@/components/ThanhTab'
 
 export { MAU }
+
+// Ô lưới "Đủ kỳ chưa" (Hồ sơ dữ liệu, Kiểm tra hàng loạt) — màu luôn kèm chữ trong title
+export const O_LUOI = {
+  co: { lop: 'bg-green-50 text-green-700 border-green-300', nhan: 'Đã có' },
+  thieu: { lop: 'bg-red-50 text-red-700 border-red-300 font-bold', nhan: 'Thiếu' },
+  cho: { lop: 'bg-amber-50 text-amber-700 border-amber-300 border-dashed', nhan: 'Chưa tới hạn nộp' },
+  chua_toi: { lop: 'bg-white text-gray-300 border-gray-200', nhan: 'Kỳ chưa kết thúc' },
+  ngoai_hd: { lop: 'bg-gray-50 text-gray-300 border-gray-200 line-through', nhan: 'Ngoài thời gian hợp đồng' },
+  mot_phan: { lop: 'bg-orange-50 text-orange-700 border-orange-300 font-bold', nhan: 'Thiếu một phần' },
+  kps: { lop: 'bg-slate-50 text-slate-500 border-slate-300', nhan: 'Không phát sinh' },
+}
 const HEX = { xanhDuong: '#2563EB', xanhLa: '#059669', hoPhach: '#D97706', xam: '#64748B', do: '#DC2626', tim: '#7C3AED' }
 
 // Thanh chuyển màn hình của Soát xét báo cáo. Màn nào chưa làm thì chưa hiện — không để nút chết.
 const MUC_SOAT = [
   { href: '/soatbaocao', icon: '🏢', nhan: 'Công ty của tôi', mo: 'Công ty mình phụ trách và thư mục đã trỏ' },
   { href: '/soatbaocao/ho-so', icon: '🗂️', nhan: 'Hồ sơ dữ liệu', mo: 'App thấy gì trong thư mục công ty' },
+  { href: '/soatbaocao/hang-loat', icon: '🧮', nhan: 'Kiểm tra hàng loạt', mo: 'Trỏ thư mục một nhân sự / một phòng, kiểm mọi công ty bên trong', khongGiuCty: true },
   { href: '/soatbaocao/soat-ky', icon: '🧾', nhan: 'Soát kỳ', mo: 'Soát từng tháng / quý: tờ khai ↔ bảng kê ↔ hóa đơn' },
   { href: '/soatbaocao/tang-truong', icon: '📈', nhan: 'Tăng trưởng & phí', mo: '6 chỉ tiêu theo quý, căn cứ điều chỉnh phí' },
   { href: '/soatbaocao/nam', icon: '📊', nhan: 'Soát xét năm', mo: 'BCTC ↔ CĐPS ↔ sổ sách ↔ tờ khai ↔ quyết toán cả năm, chỉ số tài chính' },

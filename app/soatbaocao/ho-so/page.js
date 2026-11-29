@@ -7,22 +7,11 @@
 import { Suspense, useMemo, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import AppShell from '@/components/AppShell'
-import { TabSoat, OTongSinhDong, ChipMau, NhanDuoi, KieuBang, coChu, ngaySua } from '@/components/phanTich/phanTichUI'
+import { TabSoat, OTongSinhDong, ChipMau, NhanDuoi, KieuBang, coChu, ngaySua, O_LUOI } from '@/components/phanTich/phanTichUI'
 import { useHoSoCty } from '@/components/phanTich/useHoSoCty'
 import ThanhCongTy, { Bao } from '@/components/phanTich/ThanhCongTy'
 import { kiemKeNam, gomCay, TRANG_THAI } from '@/lib/phanTich/kiemKe'
 import { NAM_BAT_DAU } from '@/lib/phanTich/thuMuc'
-
-// Ô lưới "Đủ kỳ chưa" — màu luôn kèm chữ trong title
-const O_LUOI = {
-  co: { lop: 'bg-green-50 text-green-700 border-green-300', nhan: 'Đã có' },
-  thieu: { lop: 'bg-red-50 text-red-700 border-red-300 font-bold', nhan: 'Thiếu' },
-  cho: { lop: 'bg-amber-50 text-amber-700 border-amber-300 border-dashed', nhan: 'Chưa tới hạn nộp' },
-  chua_toi: { lop: 'bg-white text-gray-300 border-gray-200', nhan: 'Kỳ chưa kết thúc' },
-  ngoai_hd: { lop: 'bg-gray-50 text-gray-300 border-gray-200 line-through', nhan: 'Ngoài thời gian hợp đồng' },
-  mot_phan: { lop: 'bg-orange-50 text-orange-700 border-orange-300 font-bold', nhan: 'Thiếu một phần' },
-  kps: { lop: 'bg-slate-50 text-slate-500 border-slate-300', nhan: 'Không phát sinh' },
-}
 
 export default function TrangHoSo() {
   return <Suspense fallback={null}><HoSoDuLieu /></Suspense>

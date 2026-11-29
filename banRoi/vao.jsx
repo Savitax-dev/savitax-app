@@ -22,6 +22,7 @@ import QuyUoc from './khung/QuyUoc'
 import { HuongDanSoat, HuongDanRuiRo } from './khung/HuongDan'
 import SoatCongTy from '@/app/soatbaocao/page'
 import SoatHoSo from '@/app/soatbaocao/ho-so/page'
+import SoatHangLoat from '@/app/soatbaocao/hang-loat/page'
 import SoatKy from '@/app/soatbaocao/soat-ky/page'
 import SoatNam from '@/app/soatbaocao/nam/page'
 import RuiRoCongTy from '@/app/ruirothue/page'
@@ -44,6 +45,7 @@ const TUYEN = {
   '/cai-dat': CaiDat,
   '/soatbaocao': SoatCongTy,
   '/soatbaocao/ho-so': SoatHoSo,
+  '/soatbaocao/hang-loat': SoatHangLoat,
   '/soatbaocao/soat-ky': SoatKy,
   // '/soatbaocao/tang-truong' — Tăng trưởng & phí: bản rời không có (anh bỏ 15/11/2026, xem shim/ThanhTab.jsx)
   '/soatbaocao/nam': SoatNam,

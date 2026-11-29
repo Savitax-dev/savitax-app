@@ -412,6 +412,11 @@ SQL `sql/40_phantich_xem_phi.sql` (đã chạy). **KHÔNG đưa vào bản clone
   "TỜ KHAI THUẾ GTGT" trong file phần mềm → `mau: 'tk_pm'` (không có tiền tố `pm_`, không lẫn vào đếm hóa đơn), so từng chỉ
   tiêu với XML đã nộp. Cả năm chỉ cộng kỳ có ĐỦ bảng kê cổng + phần mềm (`gopBangKeKy` kyDu/kyBo). Đổi cách đọc bảng kê thì
   đổi khoá đệm (`'bangke8|'` ở `docHoSo.js`) — không thì máy nhân viên dùng kết quả đọc cũ.
+- **Kiểm tra hàng loạt** (`/soatbaocao/hang-loat`, anh yêu cầu 29/11/2026, lõi `lib/phanTich/hangLoat.js`): trỏ MỘT lần thư mục một
+  nhân sự / một phòng (tay cầm lưu kho RIÊNG `hang-loat` trong khoMay — KHÔNG ghi chỗ thư mục từng công ty dùng chung với Tờ khai) →
+  `timThuMucCongTy` (con có "2. HỒ SƠ KẾ TOÁN" / thư mục năm; xuống tối đa 2 tầng) → `ghepCongTy` (MST tờ khai → mã KH trong tên
+  BAOCAOTHUE_…/TK_… → tên thư mục; mơ hồ thì KHÔNG ghép) → kiểm kê y như Hồ sơ dữ liệu, 4 công ty song song, chỉ đọc tờ khai XML +
+  bảng kê Excel (không PDF). Bảng tổng hợp + Excel. Bộ kiểm `test-phantich-hangloat`, thư mục thật `soat-hang-loat-that.mjs`.
 - **Bảng kê MISA chỉ "Số hóa đơn | Ngày lập"** (không Mẫu số / Ký hiệu, JVG Q3 29/11/2026) nhận là `pm_quantri` (ghép MST + số +
   ngày) — trước rơi vào `'khac'` nên ô "Bảng kê kèm tờ khai" báo Thiếu dù có file; khoá đệm `'bangke9'`. **Đường dẫn > 260 ký tự**
   (giới hạn Windows): Chrome ném `NotFoundError` dù file còn đó (GIA THÀNH TÀI: tên file MISA `Bang_ke_hoa_don_chung_tu_…_mau_quan_tri.xlsx`
