@@ -136,7 +136,7 @@ function BangThuMuc({ kk, tenNam, loiDoc, moDong, setMoDong }) {
         <td className="whitespace-nowrap">{oTrangThai(d.trangThai)}</td>
         <td className="text-xs text-gray-600 max-w-[300px]">
           {d.moTa}
-          {(d.canXem > 0 || tepLoi > 0) && <span className="block text-amber-700">{[d.canXem ? `${d.canXem} file cần xem` : '', tepLoi ? `${tepLoi} XML đọc lỗi` : ''].filter(Boolean).join(' · ')}</span>}
+          {(d.canXem > 0 || tepLoi > 0) && <span className="block text-amber-700">{[d.canXem ? `${d.canXem} file cần xem` : '', tepLoi ? `${tepLoi} file đọc lỗi` : ''].filter(Boolean).join(' · ')}</span>}
         </td>
         <td><NhanDuoi dinhDang={d.dinhDang} /></td>
         <td className="text-right tabular-nums font-semibold text-gray-700">{oSoFile(d.soFile)}</td>

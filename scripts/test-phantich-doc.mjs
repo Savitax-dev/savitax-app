@@ -152,6 +152,15 @@ kiem('khóa dự phòng MST + số + ngày', khoaHoaDon(bk2.hoaDon[0]), '0311111
 const pm2Ban = [[], [], [], [], [], ['Số hóa đơn', 'Ngày hóa đơn', 'Tên người mua', 'Mã số thuế người mua', 'Mặt hàng', 'Doanh số bán chưa có thuế GTGT', 'Thuế GTGT', 'Tài khoản thuế', 'Tờ khai', 'Kỳ kê khai'],
   [731, '29/09/2026', 'CÔNG TY TNHH NỘI THẤT HẢI MINH', '0377712345', 'Bàn', 50000000, 5000000, '33311', '01/GTGT', 'Q3/2026']]
 kiem('mẫu quản trị bán ra', (b => [b.mau, b.chieu, b.hoaDon[0].tienChuaThue])(docBangKe([{ ten: 'Sheet1', hang: pm2Ban }])[0]), ['pm_quantri', 'ban_ra', 50000000])
+// MISA "BẢNG KÊ HOÁ ĐƠN, CHỨNG TỪ HÀNG HOÁ, DỊCH VỤ BÁN RA": chỉ Số + Ngày (không Mẫu số / Ký hiệu), tiêu đề 2 tầng (JVG Q3/2026)
+const misaBan = [[], ['BẢNG KÊ HOÁ ĐƠN, CHỨNG TỪ HÀNG HOÁ, DỊCH VỤ BÁN RA'], [],
+  ['STT', 'Hóa đơn, chứng từ bán ra', null, 'Tên người mua', null, 'Mã số thuế người mua', 'Doanh thu chưa có thuế GTGT', 'Thuế GTGT', 'Ghi chú', 'Mã tra cứu HĐĐT'],
+  [null, 'Số hóa đơn', 'Ngày, tháng, năm lập hóa đơn'],
+  ['1. Hàng hóa, dịch vụ không chịu thuế giá trị gia tăng (GTGT):'],
+  ['1', '00000738', '02/07/2026', 'LÊ KHÔI NGUYÊN', null, '', 300000, 0, '', '1ZFZUN6VAM4A'],
+  ['2', '00000739', '03/07/2026', 'CÔNG TY TNHH MẪU', null, '0399999999', 1000000, 80000, '', 'X']]
+kiem('bảng kê MISA chỉ Số + Ngày → pm_quantri bán ra, đủ hóa đơn (trước: khac)', (b => [b.mau, b.chieu, b.hoaDon.length, b.hoaDon[1].so])(docBangKe([{ ten: 'BẢNG KÊ HOÁ ĐƠN, CHỨNG TỪ HÀNG', hang: misaBan }])[0]), ['pm_quantri', 'ban_ra', 2, '739'])
+kiem('sheet chỉ Số + Ngày, không đối tác / tiền → vẫn khac (không tính bảng kê)', docBangKe([{ ten: 'S', hang: [['Số hóa đơn', 'Ngày lập', 'Ghi chú'], ['1', '02/07/2026', 'x']] }]).map(b => b.mau), ['khac'])
 
 console.log('\nĐi trọn đường: ghi .xlsx bằng SheetJS rồi đọc lại qua docExcel:')
 const wb = XLSX.utils.book_new()
@@ -174,4 +183,12 @@ console.log('\n05/KK-TNCN tên mới (mã 864 / moTaBMau):')
 }
 
 console.log(hong ? `\n${hong} kiểm tra HỎNG` : '\nTất cả đạt.')
+// Đường dẫn dài quá 260 ký tự: Chrome ném NotFoundError dù file vẫn còn (GIA THÀNH TÀI 29/11/2026) → câu dễ hiểu
+{
+  const { chuLoiDoc, DAI_DUONG_DAN } = await import('../lib/phanTich/loiDoc.js')
+  const e = new Error('A requested file or directory could not be found at the time an operation was processed.'); e.name = 'NotFoundError'
+  const ok = chuLoiDoc(e) === DAI_DUONG_DAN && /260 ký tự/.test(DAI_DUONG_DAN) && chuLoiDoc(new Error('khác')) === 'khác'
+  kiem('NotFoundError → nhắc đường dẫn quá 260 ký tự; lỗi khác giữ nguyên', ok, true)
+}
+
 process.exit(hong ? 1 : 0)

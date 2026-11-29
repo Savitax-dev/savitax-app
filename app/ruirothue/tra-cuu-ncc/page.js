@@ -17,6 +17,7 @@ import { layDem, ghiDem } from '@/lib/phanTich/khoMay'
 import { kiemTraTienIch, goiCong } from '@/lib/portalBridge'
 import * as N from '@/lib/phanTich/traNcc'
 import { soExcelMoi, themSheetMang, taiVeExcel } from '@/lib/excelDep'
+import { chuLoiDoc } from '@/lib/phanTich/loiDoc'
 
 const MAU_MUC = { tot: 'xanhLa', canh_bao: 'hoPhach', xau: 'do', khong_ro: 'xam' }
 const tien = n => (n ? Math.round(n).toLocaleString('vi-VN') : '—')
@@ -91,7 +92,7 @@ function TraCuuNcc() {
     for (let i = 0; i < ds.length; i++) {
       const { tep } = ds[i]
       setDangDoc(`Đang đọc ${i + 1}/${ds.length}: ${tep.ten}`)
-      try { gom.push(...await hoaDonTuFile(await tep.tay.getFile(), tep.ten, tep.goiY?.chieu)) } catch (e) { bao.push(`${tep.ten}: ${e?.message || e}`) }
+      try { gom.push(...await hoaDonTuFile(await tep.tay.getFile(), tep.ten, tep.goiY?.chieu)) } catch (e) { bao.push(`${tep.ten}: ${chuLoiDoc(e)}`) }
     }
     setDangDoc('')
     const hd = N.boTrungHoaDon(gom)
