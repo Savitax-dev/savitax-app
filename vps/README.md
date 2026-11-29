@@ -47,11 +47,13 @@ python3 app_sync.py --tcb --dry
 ```cron
 */2 * * * *   /usr/bin/flock -n /tmp/app_sync.lock     /usr/bin/timeout 300 /usr/bin/python3 /root/acb_zalo/app_sync.py       >> /root/acb_zalo/app_sync.cron.log 2>&1
 25 2 * * *    /usr/bin/flock -n /tmp/app_sync_tcb.lock /usr/bin/timeout 900 /usr/bin/python3 /root/acb_zalo/app_sync.py --tcb >> /root/acb_zalo/app_sync.cron.log 2>&1
+0 7 * * *     /usr/bin/flock -n /tmp/app_sync_tcb.lock /usr/bin/timeout 900 /usr/bin/python3 /root/acb_zalo/app_sync.py --tcb >> /root/acb_zalo/app_sync.cron.log 2>&1
 40 9 * * *    /usr/bin/flock -n /tmp/app_sync_tcb.lock /usr/bin/timeout 900 /usr/bin/python3 /root/acb_zalo/app_sync.py --tcb >> /root/acb_zalo/app_sync.cron.log 2>&1
 ```
 
-ACB 2 phút/lần là đủ (Zalo vẫn 1 phút/lần, không đổi). Hai mốc TCB chạy SAU `tcb_zalo.py` để sao kê
-đã về hộp thư.
+ACB 2 phút/lần là đủ (Zalo vẫn 1 phút/lần, không đổi). Các mốc TCB chạy SAU `tcb_zalo.py` để sao kê
+đã về hộp thư. Mốc **7h00** (anh thêm 29/11/2026): sao kê tới hộp thư sau 2h25 (vd chuyển tiếp tay) vẫn lên app
+trước giờ làm để nhân sự ghép công nợ buổi sáng; chạy thêm không sinh trùng (app chặn theo `ext_id`).
 
 ## 5. File script tự sinh ra
 
