@@ -1,5 +1,8 @@
 import { createClient } from '@supabase/supabase-js'
 import { Resend } from 'resend'
+import { gzipSync } from 'node:zlib'
+import { ensureFolder, uploadTep, lietKeTep, trashFile } from '@/lib/googleDrive'
+import { ngayVNCua, laThuBay, tenBackup, conGiuSupabase, conGiuDrive, tenTepDrive, khoaChinhTuSpec } from '@/lib/saoLuu'
 
 export const maxDuration = 60
 
@@ -9,7 +12,7 @@ function getAdmin() {
 
 const BUCKET = 'db-backups'
 const FILES_BUCKET = 'client-files'   // file đính kèm hồ sơ công ty — mất là không tạo lại được
-const RETENTION_WEEKS = 8
+const MAIL_NHAN = 'nghgan@gmail.com'
 // Lưu ý: 'fee_collections' được code (app/clients/page.js) tham chiếu nhưng KHÔNG tồn tại thật
 // trong database (bảng chưa từng được migrate) — đã loại khỏi danh sách backup để tránh lỗi.
 // KHÔNG liệt kê `client_change_log_readable` / `client_credentials_readable`: đó là VIEW đọc từ
@@ -73,12 +76,12 @@ async function bangChuaLietKe() {
     const res = await fetch(process.env.NEXT_PUBLIC_SUPABASE_URL + '/rest/v1/', {
       headers: { apikey: key, Authorization: 'Bearer ' + key },
     })
-    if (!res.ok) return { ds: [], loi: 'HTTP ' + res.status }
+    if (!res.ok) return { ds: [], loi: 'HTTP ' + res.status, khoa: {} }
     const spec = await res.json()
     const tatCa = Object.keys(spec?.definitions || {})
-    return { ds: tatCa.filter(t => !TABLES.includes(t) && !VIEWS.includes(t)).sort(), loi: null }
+    return { ds: tatCa.filter(t => !TABLES.includes(t) && !VIEWS.includes(t)).sort(), loi: null, khoa: khoaChinhTuSpec(spec.definitions) }
   } catch (e) {
-    return { ds: [], loi: e.message }
+    return { ds: [], loi: e.message, khoa: {} }
   }
 }
 
@@ -90,28 +93,29 @@ const isMissingTable = (err) =>
   MISSING_TABLE_CODES.includes(err?.code) ||
   /does not exist|could not find the table/i.test(err?.message || '')
 
-const pad2 = (n) => String(n).padStart(2, '0')
-const dateStr = (d) => d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate())
-
 const PAGE_SIZE = 1000
 
 // PostgREST mặc định giới hạn tối đa 1000 dòng/truy vấn (db.max_rows) — .select('*') đơn lẻ sẽ
 // âm thầm cắt bớt dữ liệu với bảng lớn hơn (vd task_definitions ~1250 dòng). Phải phân trang để
 // lấy đủ toàn bộ, không phụ thuộc số dòng hiện tại của bảng.
-async function fetchAllRows(supabase, table) {
+//
+// Sắp theo KHOÁ CHÍNH để lật trang ổn định: không sắp thì Postgres trả mỗi trang một thứ tự, bản backup
+// của bảng lớn (task_records hơn 11.000 dòng) vừa có dòng lặp vừa sót dòng (soát 17/10/2026). Khoá chính lấy từ
+// mô tả của PostgREST nên bảng không có cột id (luong_dieu_chinh…) cũng được sắp; không hỏi được thì sắp theo id.
+async function fetchAllRows(supabase, table, khoa) {
   const rows = []
   let from = 0
-  // Sắp theo id để lật trang ổn định: không sắp thì Postgres trả mỗi trang một thứ tự, bản backup
-  // của bảng lớn (task_records hơn 11.000 dòng) vừa có dòng lặp vừa sót dòng (soát 17/10/2026).
-  // Bảng không có cột id (role_permissions…) thì đọc không sắp — các bảng đó đều dưới 1.000 dòng.
-  let coSap = true
+  let cot = khoa?.length ? khoa : ['id']
   while (true) {
-    let q = supabase.from(table).select('*')
-    if (coSap) q = q.order('id')
-    let { data, error } = await q.range(from, from + PAGE_SIZE - 1)
-    if (error && coSap && from === 0 && /column .*id.* does not exist|id/i.test(error.message || '')) {
-      coSap = false
-      ;({ data, error } = await supabase.from(table).select('*').range(from, from + PAGE_SIZE - 1))
+    const doc = () => {
+      let q = supabase.from(table).select('*')
+      for (const c of cot) q = q.order(c)
+      return q.range(from, from + PAGE_SIZE - 1)
+    }
+    let { data, error } = await doc()
+    if (error && from === 0 && cot.length && !isMissingTable(error) && /column/i.test(error.message || '')) {
+      cot = []
+      ;({ data, error } = await doc())
     }
     if (error) return { table, error }
     rows.push(...(data || []))
@@ -121,10 +125,61 @@ async function fetchAllRows(supabase, table) {
   return { table, data: rows, error: null }
 }
 
-// GET /api/cron/backup — chạy hàng tuần qua Vercel Cron (xem vercel.json), có thể gọi tay để
-// test (kèm header Authorization: Bearer $CRON_SECRET). Đọc toàn bộ bảng nghiệp vụ, gộp thành
-// 1 file JSON, lưu vào Supabase Storage (bucket "db-backups"), xoá bản backup quá 8 tuần, và
-// gửi email tóm tắt qua Resend — để phục hồi thủ công nếu có sự cố (chưa có restore tự động).
+// Mọi file trong một kho (đi hết thư mục con, lật trang)
+async function lietKeKho(supabase, bucket, prefix = '') {
+  const ra = []
+  for (let offset = 0; ; offset += 1000) {
+    const { data, error } = await supabase.storage.from(bucket)
+      .list(prefix, { limit: 1000, offset, sortBy: { column: 'name', order: 'asc' } })
+    if (error) throw new Error(bucket + ': ' + error.message)
+    for (const f of (data || [])) {
+      const path = prefix ? prefix + '/' + f.name : f.name
+      if (f.id) ra.push({ bucket, path, size: f.metadata?.size || 0 })
+      else ra.push(...await lietKeKho(supabase, bucket, path))
+    }
+    if (!data || data.length < 1000) break
+  }
+  return ra
+}
+
+// Chạy tối đa 4 việc cùng lúc
+async function chaySongSong(ds, viec) {
+  const hang = [...ds]
+  await Promise.all([1, 2, 3, 4].map(async () => { while (hang.length) await viec(hang.shift()) }))
+}
+
+// Chép bản backup + file đính kèm sang Google Drive (thư mục BACKUP_DRIVE_FOLDER_ID). Chỉ chép file CHƯA có
+// hoặc đổi dung lượng; hết giờ thì đêm sau chép tiếp. Không bao giờ xoá file đính kèm trên Drive.
+async function chepSangDrive(supabase, { fileName, goi, tep, homNay, hetGio }) {
+  const kq = { banBackup: false, tepMoi: 0, tepCon: 0, donBanCu: 0, loi: null }
+  const goc = process.env.BACKUP_DRIVE_FOLDER_ID
+  try {
+    await uploadTep(goc, fileName, 'application/gzip', goi)
+    kq.banBackup = true
+    const thuMucTep = await ensureFolder('Tep dinh kem', goc)
+    const daCo = new Map((await lietKeTep(thuMucTep.id)).map(f => [f.name, Number(f.size)]))
+    const canChep = tep.filter(f => daCo.get(tenTepDrive(f.bucket, f.path)) !== Number(f.size))
+    await chaySongSong(canChep, async f => {
+      if (Date.now() > hetGio) return
+      const { data: blob, error } = await supabase.storage.from(f.bucket).download(f.path)
+      if (error) { kq.loi = f.path + ': ' + error.message; return }
+      await uploadTep(thuMucTep.id, tenTepDrive(f.bucket, f.path), 'application/octet-stream', Buffer.from(await blob.arrayBuffer()))
+      kq.tepMoi++
+    })
+    kq.tepCon = canChep.length - kq.tepMoi
+    for (const f of await lietKeTep(goc)) {
+      if (!conGiuDrive(f.name, homNay)) { await trashFile(f.id); kq.donBanCu++ }
+    }
+  } catch (e) {
+    kq.loi = e.message
+  }
+  return kq
+}
+
+// GET /api/cron/backup — chạy HẰNG ĐÊM 2h sáng VN qua Vercel Cron (vercel.json), có thể gọi tay
+// (kèm header Authorization: Bearer $CRON_SECRET; thêm ?mail=1 để nhận email ngay). Đọc toàn bộ bảng, gộp thành
+// 1 file JSON nén, lưu vào Supabase Storage (bucket "db-backups") VÀ Google Drive. Email chỉ gửi sáng thứ Bảy
+// hoặc khi có lỗi. Khôi phục: docs/khoi-phuc-du-lieu.md + scripts/khoi-phuc-tu-backup.mjs.
 export async function GET(request) {
   const auth = request.headers.get('authorization')
   if (auth !== 'Bearer ' + process.env.CRON_SECRET) {
@@ -133,22 +188,29 @@ export async function GET(request) {
 
   const supabase = getAdmin()
   const now = new Date()
+  const hetGio = now.getTime() + 45000        // chừa 15 giây cho dọn dẹp + email (maxDuration 60)
+  const homNay = ngayVNCua(now)
+  const laTuan = laThuBay(homNay)             // bản thứ Bảy: chép thêm file đính kèm vào Supabase + gửi email
 
   // 0. Tự kiểm: bảng nào có trong cơ sở dữ liệu mà chưa liệt kê -> backup luôn, và cảnh báo.
-  const { ds: bangThem, loi: loiTuKiem } = await bangChuaLietKe()
+  const { ds: bangThem, loi: loiTuKiem, khoa } = await bangChuaLietKe()
   const canBackup = [...TABLES, ...bangThem]
 
   // 1. Đọc toàn bộ bảng song song (phân trang từng bảng để không bị cắt bớt dữ liệu)
-  const results = await Promise.all(canBackup.map(t => fetchAllRows(supabase, t)))
+  const results = await Promise.all(canBackup.map(t => fetchAllRows(supabase, t, khoa[t])))
   // Bảng KHÔNG TỒN TẠI -> bỏ qua và ghi vào tóm tắt (bản clone không cài HCNS/Kinh doanh).
   // Lỗi THẬT (mất quyền, sập DB...) vẫn phải dừng, không được lặng lẽ backup thiếu dữ liệu.
   const skippedTables = results.filter(r => r.error && isMissingTable(r.error)).map(r => r.table)
   const failed = results.filter(r => r.error && !isMissingTable(r.error))
   if (failed.length > 0) {
-    return Response.json({
-      error: 'Đọc dữ liệu thất bại',
-      details: failed.map(f => ({ table: f.table, message: f.error.message })),
-    }, { status: 500 })
+    const details = failed.map(f => ({ table: f.table, message: f.error.message }))
+    // Trước 30/11/2026 chỗ này dừng im lặng: không có email nghĩa là không ai biết đêm đó KHÔNG có backup.
+    await guiMail({
+      subject: '⚠ Backup Savitax THẤT BẠI — ' + homNay,
+      html: '<p>Không đọc được dữ liệu nên đêm nay <b>không có bản backup</b>.</p><ul>' +
+        details.map(d => '<li>' + d.table + ': ' + d.message + '</li>').join('') + '</ul>',
+    })
+    return Response.json({ error: 'Đọc dữ liệu thất bại', details }, { status: 500 })
   }
 
   const tables = {}
@@ -161,8 +223,7 @@ export async function GET(request) {
   const totalRows = Object.values(rowCounts).reduce((a, b) => a + b, 0)
 
   // 1b. Danh sách tài khoản đăng nhập (Supabase Auth) — KHÔNG có mật khẩu (Supabase mã hoá một
-  // chiều, không API nào xuất được). Khôi phục vẫn phải cho nhân viên đặt lại mật khẩu, nhưng ít
-  // nhất biết ai từng có tài khoản và email nào để mời lại.
+  // chiều, không API nào xuất được). Khôi phục vẫn phải cho nhân viên đặt lại mật khẩu.
   let authUsers = []
   let authError = null
   try {
@@ -181,90 +242,76 @@ export async function GET(request) {
     authError = e.message
   }
 
-  // 1c. Danh sách file đính kèm của công ty (bucket client-files) — bản thân FILE được sao chép
-  // ở bước 2b; đây là mục lục để đối chiếu đủ/thiếu khi khôi phục.
-  const storageFiles = []
+  // 1c. Mục lục file đính kèm ở MỌI kho (trừ chính kho backup) — để đối chiếu đủ/thiếu khi khôi phục.
+  let tep = []
+  let khoTep = []
   let storageError = null
   try {
-    const { data: folders, error } = await supabase.storage.from(FILES_BUCKET).list('', { limit: 1000 })
-    if (error) throw error
-    for (const f of (folders || [])) {
-      if (f.id) { storageFiles.push({ path: f.name, size: f.metadata?.size || 0 }); continue }
-      const { data: inner } = await supabase.storage.from(FILES_BUCKET).list(f.name, { limit: 1000 })
-      for (const g of (inner || [])) {
-        if (g.id) storageFiles.push({ path: f.name + '/' + g.name, size: g.metadata?.size || 0 })
-      }
-    }
+    const { data: ds, error } = await supabase.storage.listBuckets()
+    if (error) throw new Error(error.message)
+    khoTep = ds.filter(b => b.id !== BUCKET).map(b => ({ id: b.id, public: b.public, file_size_limit: b.file_size_limit || null }))
+    for (const b of khoTep) tep.push(...await lietKeKho(supabase, b.id))
   } catch (e) {
     storageError = e.message
   }
+  const tepKhach = tep.filter(f => f.bucket === FILES_BUCKET)
 
   const backupPayload = {
     generated_at: now.toISOString(),
     tables,
     auth_users: authUsers,
-    client_files: storageFiles,
+    client_files: tepKhach.map(({ path, size }) => ({ path, size })),
+    kho_tep: khoTep,
+    tep,
     skipped_tables: skippedTables,
     // Bảng tự bổ sung nhờ bước tự kiểm — có mặt trong `tables` ở trên nhưng chưa có trong danh
     // sách viết tay. Ghi lại để lúc khôi phục biết tuần đó danh sách đang lệch.
     tu_bo_sung: bangThem,
   }
-  const jsonBuffer = Buffer.from(JSON.stringify(backupPayload), 'utf8')
-  const fileName = 'backup-' + dateStr(now) + '.json'
+  const goi = gzipSync(Buffer.from(JSON.stringify(backupPayload), 'utf8'))
+  const fileName = tenBackup(homNay)
 
-  // 2. Upload lên Supabase Storage
-  const { error: uploadError } = await supabase.storage.from(BUCKET).upload(fileName, jsonBuffer, {
-    contentType: 'application/json',
-    upsert: true,
-  })
-  if (uploadError) {
-    return Response.json({ error: 'Upload backup thất bại: ' + uploadError.message }, { status: 500 })
-  }
+  // 2. Upload lên Supabase Storage. Lỗi thì VẪN chép sang Drive — hai nơi độc lập nhau.
+  const { error: loiUpload } = await supabase.storage.from(BUCKET)
+    .upload(fileName, goi, { contentType: 'application/gzip', upsert: true })
+  const uploadError = loiUpload ? loiUpload.message : null
 
-  // 2b. SAO CHÉP file đính kèm sang thư mục backup của tuần này (files/<ngày>/...). Chỉ ghi mục
-  // lục thôi thì mất file là mất luôn hồ sơ khách gửi, không tạo lại được. Lỗi ở bước này không
-  // làm hỏng bản backup dữ liệu đã lưu ở trên — chỉ ghi vào tóm tắt để biết mà xử lý.
+  // 2b. Chép sang Google Drive (ngoài Supabase): mất cả project vẫn còn.
+  const coDrive = !!(process.env.GOOGLE_SA_EMAIL && process.env.GOOGLE_SA_PRIVATE_KEY && process.env.BACKUP_DRIVE_FOLDER_ID)
+  const drive = coDrive ? await chepSangDrive(supabase, { fileName, goi, tep, homNay, hetGio }) : null
+
+  // 2c. Thứ Bảy: SAO CHÉP file đính kèm sang thư mục backup của tuần này (files/<ngày>/<đường dẫn>, riêng kho khác
+  // client-files nằm ở files/<ngày>/_<kho>/...). Lỗi ở bước này không làm hỏng bản backup dữ liệu đã lưu ở trên.
   let copiedFiles = 0
   let copyError = null
-  const filePrefix = 'files/' + dateStr(now) + '/'
-  try {
-    for (const f of storageFiles) {
-      const { data: blob, error: dlErr } = await supabase.storage.from(FILES_BUCKET).download(f.path)
-      if (dlErr) { copyError = f.path + ': ' + dlErr.message; break }
-      const buf = Buffer.from(await blob.arrayBuffer())
-      const { error: upErr } = await supabase.storage.from(BUCKET)
-        .upload(filePrefix + f.path, buf, { upsert: true })
-      if (upErr) { copyError = f.path + ': ' + upErr.message; break }
-      copiedFiles++
+  const filePrefix = 'files/' + homNay + '/'
+  if (laTuan) {
+    try {
+      // copy chạy ngay trong Supabase, không tải file về rồi đẩy lên. Chạy lại trong ngày thì file đã có = đạt.
+      await chaySongSong(tep, async f => {
+        if (Date.now() > hetGio) { copyError = copyError || 'hết giờ, chưa chép đủ file'; return }
+        const { error } = await supabase.storage.from(f.bucket).copy(f.path,
+          filePrefix + (f.bucket === FILES_BUCKET ? '' : '_' + f.bucket + '/') + f.path, { destinationBucket: BUCKET })
+        if (error && !/exists|duplicate/i.test(error.message || '')) copyError = f.path + ': ' + error.message
+        else copiedFiles++
+      })
+    } catch (e) {
+      copyError = e.message
     }
-  } catch (e) {
-    copyError = e.message
   }
 
-  // 3. Dọn backup cũ hơn RETENTION_WEEKS — lỗi ở bước này không coi là thất bại toàn bộ
+  // 3. Dọn bản cũ (14 đêm + thứ Bảy trong 8 tuần) — lỗi ở bước này không coi là thất bại toàn bộ
   let deletedFiles = []
   let cleanupError = null
-  try {
+  if (!uploadError) try {
     const { data: files } = await supabase.storage.from(BUCKET).list('', { limit: 1000 })
-    const cutoff = new Date(now.getTime() - RETENTION_WEEKS * 7 * 86400000)
-    const stale = (files || [])
-      .filter(f => /^backup-\d{4}-\d{2}-\d{2}\.json$/.test(f.name))
-      .filter(f => new Date(f.name.slice(7, 17)) < cutoff)
-      .map(f => f.name)
-
-    // Dọn luôn các thư mục file đính kèm quá hạn (files/<ngày>/...) — không dọn thì mỗi tuần
-    // cộng thêm một bản sao toàn bộ file, dung lượng phình vô hạn.
+    const stale = (files || []).map(f => f.name).filter(ten => !conGiuSupabase(ten, homNay))
+    // Dọn luôn các thư mục file đính kèm quá 8 tuần (files/<ngày>/...).
     const { data: dateDirs } = await supabase.storage.from(BUCKET).list('files', { limit: 1000 })
     for (const d of (dateDirs || [])) {
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(d.name) || new Date(d.name) >= cutoff) continue
-      const { data: subs } = await supabase.storage.from(BUCKET).list('files/' + d.name, { limit: 1000 })
-      for (const s of (subs || [])) {
-        if (s.id) { stale.push('files/' + d.name + '/' + s.name); continue }
-        const { data: inner } = await supabase.storage.from(BUCKET).list('files/' + d.name + '/' + s.name, { limit: 1000 })
-        for (const g of (inner || [])) stale.push('files/' + d.name + '/' + s.name + '/' + g.name)
-      }
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(d.name) || Date.parse(homNay) - Date.parse(d.name) <= 56 * 86400000) continue
+      stale.push(...(await lietKeKho(supabase, BUCKET, 'files/' + d.name)).map(f => f.path))
     }
-
     if (stale.length > 0) {
       const { error } = await supabase.storage.from(BUCKET).remove(stale)
       if (error) cleanupError = error.message
@@ -274,49 +321,49 @@ export async function GET(request) {
     cleanupError = e.message
   }
 
-  // 4. Gửi email tóm tắt qua Resend — lỗi ở bước này không coi là thất bại toàn bộ (file backup
-  // đã lưu an toàn ở Storage dù email gửi thất bại)
+  // 4. Email: sáng thứ Bảy luôn gửi kèm file; đêm khác chỉ gửi khi có lỗi cần xử lý.
+  const loiNang = []
+  // Đặt ĐẦU TIÊN: đây là cảnh báo duy nhất trong danh sách cần người SỬA MÃ NGUỒN.
+  if (bangThem.length) loiNang.push('Có ' + bangThem.length + ' bảng CHƯA được liệt kê trong danh sách backup — '
+    + 'đã tự backup giúp, nhưng cần thêm vào TABLES trong app/api/cron/backup/route.js: ' + bangThem.join(', '))
+  if (uploadError)  loiNang.push('Không lưu được lên Supabase: ' + uploadError)
+  if (drive?.loi)   loiNang.push('Chép sang Google Drive lỗi: ' + drive.loi)
+  if (loiTuKiem)    loiNang.push('Không tự kiểm được danh sách bảng (' + loiTuKiem + ') — chỉ backup theo danh sách viết tay')
+  if (copyError)    loiNang.push('Sao chép file đính kèm lỗi: ' + copyError)
+  if (authError)    loiNang.push('Xuất danh sách tài khoản lỗi: ' + authError)
+  if (storageError) loiNang.push('Đọc danh sách file lỗi: ' + storageError)
+  const nhacNhe = []
+  if (!coDrive) nhacNhe.push('Chưa cấu hình chép sang Google Drive (BACKUP_DRIVE_FOLDER_ID) — backup chỉ nằm trong Supabase và email này')
+  if (drive?.tepCon) nhacNhe.push('Còn ' + drive.tepCon + ' file đính kèm chưa kịp chép sang Drive, đêm sau chép tiếp')
+  if (skippedTables.length) nhacNhe.push('Bỏ qua ' + skippedTables.length + ' bảng không có trong database: ' + skippedTables.join(', '))
+
   let emailError = null
-  if (process.env.RESEND_API_KEY) {
-    try {
-      const resend = new Resend(process.env.RESEND_API_KEY)
-      const rowsHtml = canBackup
-        .filter(t => rowCounts[t] !== undefined)
-        .map(t => '<li>' + t + ': ' + rowCounts[t] + ' dòng</li>').join('')
-      const canhBao = []
-      // Đặt ĐẦU TIÊN: đây là cảnh báo duy nhất trong danh sách cần người SỬA MÃ NGUỒN.
-      if (bangThem.length) canhBao.push('Có ' + bangThem.length + ' bảng CHƯA được liệt kê trong danh sách backup — '
-        + 'tuần này đã tự backup giúp, nhưng cần thêm vào TABLES trong app/api/cron/backup/route.js: '
-        + bangThem.join(', '))
-      if (loiTuKiem) canhBao.push('Không tự kiểm được danh sách bảng (' + loiTuKiem + ') — tuần này chỉ backup theo danh sách viết tay')
-      if (skippedTables.length) canhBao.push('Bỏ qua ' + skippedTables.length + ' bảng không có trong database: ' + skippedTables.join(', '))
-      if (copyError)    canhBao.push('Sao chép file đính kèm lỗi: ' + copyError)
-      if (authError)    canhBao.push('Xuất danh sách tài khoản lỗi: ' + authError)
-      if (storageError) canhBao.push('Đọc danh sách file lỗi: ' + storageError)
-      await resend.emails.send({
-        from: 'Savitax Backup <onboarding@resend.dev>',
-        to: 'nghgan@gmail.com',
-        subject: 'Backup Savitax — ' + dateStr(now) + ' (' + totalRows + ' dòng)',
-        html: '<p>Backup tự động hàng tuần đã hoàn tất.</p>' +
-          '<p><b>' + Object.keys(rowCounts).length + ' bảng · ' + totalRows + ' dòng</b> · ' +
-          authUsers.length + ' tài khoản đăng nhập · ' +
-          copiedFiles + '/' + storageFiles.length + ' file đính kèm đã sao chép</p>' +
-          '<ul>' + rowsHtml + '</ul>' +
-          (canhBao.length ? '<p style="color:#b45309"><b>Lưu ý:</b><br>' + canhBao.join('<br>') + '</p>' : '') +
-          '<p>File: ' + fileName + ' — lưu tại Supabase Storage (bucket "' + BUCKET + '"), ' +
-          'file đính kèm ở thư mục ' + filePrefix + '</p>',
-        attachments: [{ filename: fileName, content: jsonBuffer }],
-      })
-    } catch (e) {
-      emailError = e.message
-    }
-  } else {
-    emailError = 'Chưa cấu hình RESEND_API_KEY — bỏ qua gửi email.'
+  // Thiếu bảng trong danh sách thì chỉ nhắc mỗi tuần một lần, không gửi hằng đêm.
+  const canMail = laTuan || loiNang.length > (bangThem.length ? 1 : 0) || new URL(request.url).searchParams.get('mail') === '1'
+  if (canMail) {
+    const rowsHtml = canBackup.filter(t => rowCounts[t] !== undefined)
+      .map(t => '<li>' + t + ': ' + rowCounts[t] + ' dòng</li>').join('')
+    const canhBao = [...loiNang, ...nhacNhe]
+    emailError = await guiMail({
+      subject: (loiNang.length ? '⚠ ' : '') + 'Backup Savitax — ' + homNay + ' (' + totalRows + ' dòng)',
+      html: '<p>Backup tự động hằng đêm đã ' + (uploadError && !drive?.banBackup ? '<b>KHÔNG lưu được ở đâu cả</b> (chỉ còn file kèm email này)' : 'hoàn tất') + '.</p>' +
+        '<p><b>' + Object.keys(rowCounts).length + ' bảng · ' + totalRows + ' dòng</b> · ' +
+        authUsers.length + ' tài khoản đăng nhập · ' + tep.length + ' file đính kèm</p>' +
+        '<p>Supabase: ' + (uploadError ? '❌' : '✅ ' + fileName) +
+        '<br>Google Drive: ' + (!coDrive ? 'chưa cấu hình' : (drive.banBackup ? '✅' : '❌') + ' · file đính kèm mới chép ' + drive.tepMoi) +
+        (laTuan ? '<br>Bản sao file tuần này trong Supabase: ' + copiedFiles + '/' + tep.length : '') + '</p>' +
+        (canhBao.length ? '<p style="color:#b45309"><b>Lưu ý:</b><br>' + canhBao.join('<br>') + '</p>' : '') +
+        '<ul>' + rowsHtml + '</ul>' +
+        '<p>Cách khôi phục: docs/khoi-phuc-du-lieu.md trong mã nguồn.</p>',
+      attachments: [{ filename: fileName, content: goi }],
+    })
   }
 
   return Response.json({
-    ok: true,
+    ok: !uploadError || !!drive?.banBackup,
     fileName,
+    kichThuoc: goi.length,
+    giay: Math.round((Date.now() - now.getTime()) / 1000),
     tableCount: Object.keys(rowCounts).length,
     totalRows,
     rowCounts,
@@ -325,12 +372,30 @@ export async function GET(request) {
     loiTuKiem,
     authUserCount: authUsers.length,
     authError,
-    clientFileCount: storageFiles.length,
+    soTep: tep.length,
+    clientFileCount: tepKhach.length,
+    uploadError,
+    drive,
     copiedFiles,
     copyError,
     storageError,
     deletedFiles,
     cleanupError,
+    daGuiMail: canMail,
     emailError,
-  })
+  }, { status: uploadError && !drive?.banBackup ? 500 : 200 })
+}
+
+// Trả null khi gửi được, chuỗi lỗi khi không — lỗi email không coi là thất bại toàn bộ.
+async function guiMail({ subject, html, attachments }) {
+  if (!process.env.RESEND_API_KEY) return 'Chưa cấu hình RESEND_API_KEY — bỏ qua gửi email.'
+  try {
+    const resend = new Resend(process.env.RESEND_API_KEY)
+    const { error } = await resend.emails.send({
+      from: 'Savitax Backup <onboarding@resend.dev>', to: MAIL_NHAN, subject, html, attachments,
+    })
+    return error ? error.message : null
+  } catch (e) {
+    return e.message
+  }
 }

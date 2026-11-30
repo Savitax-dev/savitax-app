@@ -621,6 +621,18 @@ Mã 6 số trên Google / Microsoft Authenticator (TOTP — Supabase Auth MFA), 
   **Còn một việc tay**: `alter table client_credentials drop column password;` — giữ cột rỗng thì có
   ngày mã nào đó lại ghi chữ rõ vào đấy mà không ai biết.
 
+## Sao lưu + khôi phục
+
+Anh chốt 30/11/2026: 2h sáng mỗi đêm backup lên Google Drive (`BACKUP_DRIVE_FOLDER_ID`, thư mục riêng chia sẻ cho tài khoản dịch
+vụ) + Supabase `db-backups`; thứ Bảy thêm email kèm file; đêm khác chỉ gửi mail khi CÓ LỖI. `app/api/cron/backup` + `lib/saoLuu.js`
+(giữ bao lâu, thứ tự nạp, so ô) + `uploadTep`/`lietKeTep` (`lib/googleDrive.js`). Hướng dẫn: `docs/khoi-phuc-du-lieu.md`.
+
+- **Bảng mới = file trong `sql/` VÀ tên trong `TABLES`** của route (quên thì app vẫn tự backup + nhắc trong mail thứ Bảy).
+- Khôi phục: `scripts/khoi-phuc-tu-backup.mjs` (`--xuat-sql`, xem trước, `--ghi`, `--bu-thieu bảng`). Cấm khôi phục toàn bộ vào
+  project đang dùng. Cuối `sql/00_bootstrap` có 5 ràng buộc không trùng production tạo tay — thiếu là ghi phí / tích checklist lỗi 42P10.
+- Dò ràng buộc production không cần Postgres: POST `?on_conflict=<cột>` dòng `{id:null}` — 42P10 = không có, 23502 = có (không ghi gì).
+- Bộ kiểm: `node scripts/test-sao-luu.mjs`.
+
 ## Quy trình làm việc
 
 - Sửa code tại đây → `git push` lên `main` → Vercel tự build & deploy `app.savitax.vn` (~1-2
