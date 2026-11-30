@@ -436,7 +436,10 @@ SQL `sql/40_phantich_xem_phi.sql` (đã chạy). **KHÔNG đưa vào bản clone
   hồ sơ đồng bộ theo (kỳ, loại) — lịch có thể chỉ sinh từ giữa năm trong khi hồ sơ kỳ trước vẫn có. Hạn theo lịch (đã đẩy
   ngày nghỉ) ưu tiên hơn hạn app tự tính.
 - **Soát xét năm** — `lib/soatbaocao/boMay.js` là bộ máy bản offline SINH TỰ ĐỘNG (script sinh để ngoài repo), mọi chỗ sửa nằm
-  sau công tắc `__SUA.B1…B18`, danh sách + lý do ở `lib/soatbaocao/suaLoi.js`; sửa tay boMay thì sửa cả script sinh.
+  sau công tắc `__SUA.B1…B19`, danh sách + lý do ở `lib/soatbaocao/suaLoi.js`; sửa tay boMay thì sửa cả script sinh.
+  **B19** (30/11/2026, bảng kê hóa đơn): bỏ dòng "Nhóm HHDV…", có cột "Mặt hàng" thì gộp về hóa đơn, hàng có ngày / số ≥ 1000 không được
+  nuốt vào tiêu đề (trước đó mất hóa đơn đầu của file cổng "Chi tiết"). B19 sửa tay, CHƯA có trong script sinh. ⏳ Một file có cả sheet phần
+  mềm lẫn sheet cổng của cùng hóa đơn vẫn bị cộng hai lần.
   **Rủi ro thuế** — `lib/ruiro` giữ nguyên logic bản 3.2.0; chỗ sửa ghi "Savitax sửa" tại chỗ hoặc trong `quyTac.js` SUA_LOI.
 - **Thương hiệu**: không ghi tên đơn vị nguồn cũ ở đâu cả — `node scripts/test-phantich-thuong-hieu.mjs` (từ khóa ở
   `~/.savitax-keys/`, ngoài repo).

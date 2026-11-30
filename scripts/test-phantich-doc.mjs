@@ -152,6 +152,14 @@ kiem('khóa dự phòng MST + số + ngày', khoaHoaDon(bk2.hoaDon[0]), '0311111
 const pm2Ban = [[], [], [], [], [], ['Số hóa đơn', 'Ngày hóa đơn', 'Tên người mua', 'Mã số thuế người mua', 'Mặt hàng', 'Doanh số bán chưa có thuế GTGT', 'Thuế GTGT', 'Tài khoản thuế', 'Tờ khai', 'Kỳ kê khai'],
   [731, '29/09/2026', 'CÔNG TY TNHH NỘI THẤT HẢI MINH', '0377712345', 'Bàn', 50000000, 5000000, '33311', '01/GTGT', 'Q3/2026']]
 kiem('mẫu quản trị bán ra', (b => [b.mau, b.chieu, b.hoaDon[0].tienChuaThue])(docBangKe([{ ten: 'Sheet1', hang: pm2Ban }])[0]), ['pm_quantri', 'ban_ra', 50000000])
+// Mẫu quản trị có cột giảm thuế (anh gửi 30/11/2026, số giả): cột "Thuế GTGT" đúng cột, tên đối tác lấy từ "Tên người mua / bán"
+const qtGiam = docBangKe([{ ten: 'BẢNG KÊ HÓA ĐƠN, CHỨNG TỪ HÀNG', hang: [['CÔNG TY TNHH MẪU'], ['Mã số thuế: 9999000001'], ['BẢNG KÊ HÓA ĐƠN, CHỨNG TỪ HÀNG HÓA, DỊCH VỤ BÁN RA (MẪU QUẢN TRỊ)'], ['Tháng 1 năm 2025'],
+  ['Số hóa đơn', 'Ngày hóa đơn', 'Tên người mua', 'Mã số thuế người mua', 'Mặt hàng', 'Doanh số bán chưa có thuế GTGT', 'Có giảm thuế GTGT', 'Tiền thuế GTGT giảm trừ', 'Thuế GTGT', 'Tài khoản thuế', 'Tờ khai', 'Kỳ kê khai'],
+  ['Nhóm HHDV: 4. Hàng hóa, dịch vụ chịu thuế suất thuế GTGT 10%', null, null, null, null, 2000, null, 40, 160, null, null, null],
+  ['9', 45677, 'CÔNG TY TNHH KHÁCH A', '9999000002', 'Hàng 3', 1500, '✓', 30, 120, '33311', '01/GTGT', 'Q1/2025'],
+  ['9', 45677, 'CÔNG TY TNHH KHÁCH A', '9999000002', 'Hàng 4', 500, '✓', 10, 40, '33311', '01/GTGT', 'Q1/2025'], ['Tổng cộng', null, null, null, null, 2000, null, 40, 160, null, null, null]] }])[0]
+kiem('mẫu quản trị có cột giảm thuế: bỏ dòng nhóm, đúng tiền + thuế', [qtGiam.mau, qtGiam.chieu, qtGiam.hoaDon.length, qtGiam.hoaDon.reduce((s, h) => s + h.tienChuaThue, 0), qtGiam.hoaDon.reduce((s, h) => s + h.thue, 0)], ['pm_quantri', 'ban_ra', 2, 2000, 160])
+kiem('bảng kê phần mềm có tên đối tác (Soát kỳ hiện tên)', [qtGiam.hoaDon[0].ten, bk2.hoaDon[0].ten], ['CÔNG TY TNHH KHÁCH A', 'CÔNG TY TNHH VẬT TƯ THÀNH ĐẠT'])
 // MISA "BẢNG KÊ HOÁ ĐƠN, CHỨNG TỪ HÀNG HOÁ, DỊCH VỤ BÁN RA": chỉ Số + Ngày (không Mẫu số / Ký hiệu), tiêu đề 2 tầng (JVG Q3/2026)
 const misaBan = [[], ['BẢNG KÊ HOÁ ĐƠN, CHỨNG TỪ HÀNG HOÁ, DỊCH VỤ BÁN RA'], [],
   ['STT', 'Hóa đơn, chứng từ bán ra', null, 'Tên người mua', null, 'Mã số thuế người mua', 'Doanh thu chưa có thuế GTGT', 'Thuế GTGT', 'Ghi chú', 'Mã tra cứu HĐĐT'],

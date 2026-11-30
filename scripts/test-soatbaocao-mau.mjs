@@ -237,6 +237,19 @@ const tb = n => Math.round(n)
   kiem(JSON.stringify(moi) === '[4100,1500,63672,51172,17600,2500]' && JSON.stringify(cu) !== JSON.stringify(moi), 'B17: bảng cân đối tài khoản dạng HTKK đọc đúng 6 cột', JSON.stringify([cu, moi]))
 }
 
+{ // B19: bảng kê phần mềm "mẫu quản trị" — dòng "Nhóm HHDV…" không phải hóa đơn; mỗi mặt hàng một dòng → gộp về hóa đơn (số GIẢ)
+  const ban = [{ name: 'BẢNG KÊ HÓA ĐƠN, CHỨNG TỪ HÀNG', rows: [['CÔNG TY TNHH MẪU'], ['Mã số thuế: 9999000001'], ['BẢNG KÊ HÓA ĐƠN, CHỨNG TỪ HÀNG HÓA, DỊCH VỤ BÁN RA (MẪU QUẢN TRỊ)'], ['Tháng 1 năm 2025'],
+    ['Số hóa đơn', 'Ngày hóa đơn', 'Tên người mua', 'Mã số thuế người mua', 'Mặt hàng', 'Doanh số bán chưa có thuế GTGT', 'Có giảm thuế GTGT', 'Tiền thuế GTGT giảm trừ', 'Thuế GTGT', 'Tài khoản thuế', 'Tờ khai', 'Kỳ kê khai'],
+    ['Nhóm HHDV: 2. Hàng hóa, dịch vụ chịu thuế suất thuế GTGT 0%', '', '', '', '', 10000000, '', 0, 0, '', '', ''],
+    ['8', new Date(2025, 0, 19), 'CÔNG TY TNHH KHÁCH A', '9999000002', 'Hàng 1', 7000000, '', 0, 0, '33311', '01/GTGT', 'Q1/2025'], ['8', new Date(2025, 0, 19), 'CÔNG TY TNHH KHÁCH A', '9999000002', 'Hàng 2', 3000000, '', 0, 0, '33311', '01/GTGT', 'Q1/2025'],
+    ['Nhóm HHDV: 4. Hàng hóa, dịch vụ chịu thuế suất thuế GTGT 10%', '', '', '', '', 20000000, '', 400000, 1600000, '', '', ''],
+    ['9', new Date(2025, 0, 20), 'CÔNG TY TNHH KHÁCH A', '9999000002', 'Hàng 3', 15000000, '✓', 300000, 1200000, '33311', '01/GTGT', 'Q1/2025'], ['9', new Date(2025, 0, 20), 'CÔNG TY TNHH KHÁCH A', '9999000002', 'Hàng 3', 5000000, '✓', 100000, 400000, '33311', '01/GTGT', 'Q1/2025'],
+    ['Tổng cộng', '', '', '', '', 30000000, '', 400000, 1600000, '', '', '']] }]
+  const doc = suaLoi => { const X = taoBoMay({ homNay: HOM_NAY, suaLoi }); X.setS(X.normCase({ ...X.blank(), meta: { ...X.blank().meta, nam: 2025, vd: false } })); X.nhapFile({ ten: 'Bang_ke_ban_ra_mau_quan_tri.xlsx', duoi: 'xlsx', bang: ban }); X.xongNhap(); X.setYear(2025); X.syncYear(); const r = X.getS().bk.hdr; return [r.length, r.reduce((s, x) => s + x.truoc, 0), r.reduce((s, x) => s + x.thue, 0)] }
+  const moi = doc(true), cu = doc({ B19: false })
+  kiem(JSON.stringify(moi) === '[2,30000000,1600000]' && cu[1] !== 30000000, 'B19: bảng kê mẫu quản trị — bỏ dòng nhóm, gộp mặt hàng về hóa đơn, không cộng đôi, không mất dòng đầu', JSON.stringify([cu, moi]))
+}
+
 // ── 3) Bật mọi chỗ sửa: lỗi CÀI SẴN trong bộ mẫu vẫn phải bắt được như bản gốc (sửa lỗi không được che lỗi thật) ──
 {
   const batDuoc = suaLoi => {
