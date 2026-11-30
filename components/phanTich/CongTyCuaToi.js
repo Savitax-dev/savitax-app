@@ -11,7 +11,8 @@ import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
 import AppShell from '@/components/AppShell'
 import { OTongSinhDong, ChipMau, KieuBang } from '@/components/phanTich/phanTichUI'
-import { coHoTro, chonThuMucChinh, layThuMucChinh, dsThuMucNamCu, quyenThuMucTreo, CHU_TREO_QUYEN, boCoTreo, ngheHetTreo } from '@/lib/phanTich/khoMay'
+import { coHoTro, chonThuMucChinh, boThuMucCuChonLaiChinh, layThuMucChinh, dsThuMucNamCu, quyenThuMucTreo, CHU_TREO_QUYEN, boCoTreo, ngheHetTreo } from '@/lib/phanTich/khoMay'
+import { chayGioiHan } from '@/lib/phanTich/hangLoat'
 
 const VAI_TRO = { chinh: 'Phụ trách chính', phu: 'Phụ trách phụ', phong: 'Trong phòng', quan_tri: 'Quản trị' }
 const THU_MUC = {
@@ -52,29 +53,31 @@ export default function CongTyCuaToi({ tieuDe, bieuTuong, tab, nutMo }) {
     if (!hoTro || !idCty) return
     let huy = false
     ;(async () => {
-      const ra = {}
-      for (const id of idCty.split(',')) {
+      // Hiện dần từng công ty: một thư mục treo 15 giây không được làm các công ty khác trông như "chưa trỏ"
+      const ghi = (id, gt) => { if (!huy) setThuMuc(p => ({ ...p, [id]: gt })) }
+      await chayGioiHan(idCty.split(','), 6, async id => {
         if (huy) return
         const kq = await layThuMucChinh(id)
         if (kq.trangThai === 'chua_chon') {
           // Chỉ trỏ thư mục năm (lưu riêng, không dùng chung với Tờ khai)
           const nam = await dsThuMucNamCu(id)
-          if (nam.length) { ra[id] = { trangThai: 'nam_rieng', ten: nam.map(t => t.name).join(' · ') }; continue }
+          if (nam.length) { ghi(id, { trangThai: 'nam_rieng', ten: nam.map(t => t.name).join(' · ') }); return }
         }
-        ra[id] = { trangThai: kq.trangThai, ten: kq.ten || '' }
-      }
+        ghi(id, { trangThai: kq.trangThai, ten: kq.ten || '' })
+      })
       if (huy) return
-      setThuMuc(ra)
       if (quyenThuMucTreo()) setLoi(CHU_TREO_QUYEN)
     })().catch(e => { if (!huy) setLoi('Không đọc được thư mục đã trỏ trên máy: ' + (e?.message || e)) })
     return () => { huy = true }
   }, [idCty, hoTro, lanThu])
 
   async function troThuMuc(c) {
+    const dangTreo = thuMuc[c.id]?.trangThai === 'treo'      // treo → quên tay cầm cũ trước (bấm Huỷ thì thành "chưa trỏ")
     try {
-      const { tay, laNam } = await chonThuMucChinh(c.id)
+      const { tay, laNam } = await (dangTreo ? boThuMucCuChonLaiChinh : chonThuMucChinh)(c.id)
       setThuMuc(p => ({ ...p, [c.id]: { trangThai: laNam ? 'nam_rieng' : 'san_sang', ten: tay.name } }))
     } catch (e) {
+      if (dangTreo) setThuMuc(p => ({ ...p, [c.id]: { trangThai: 'chua_chon', ten: '' } }))
       if (e?.name !== 'AbortError') setLoi(e.message)
     }
   }
@@ -143,7 +146,7 @@ export default function CongTyCuaToi({ tieuDe, bieuTuong, tab, nutMo }) {
               <tbody>
                 {dsHien.map(c => {
                   const tm = thuMuc[c.id]
-                  const tt = THU_MUC[tm?.trangThai] || THU_MUC.chua_chon
+                  const tt = THU_MUC[tm?.trangThai] || (hoTro && !tm && !loi ? { nhan: 'Đang kiểm…', mau: 'xam' } : THU_MUC.chua_chon)
                   const mo = nutMo(c)
                   return (
                     <tr key={c.id}>
@@ -163,7 +166,7 @@ export default function CongTyCuaToi({ tieuDe, bieuTuong, tab, nutMo }) {
                       <td className="text-right whitespace-nowrap">
                         <button type="button" onClick={() => troThuMuc(c)} disabled={!hoTro}
                           className="px-2.5 py-1 rounded-lg border border-gray-200 text-xs text-gray-600 hover:border-[#8B1A1A] hover:text-[#8B1A1A] disabled:opacity-40 mr-1.5">
-                          {tm?.trangThai && tm.trangThai !== 'chua_chon' ? 'Trỏ lại' : 'Trỏ thư mục'}
+                          {tm?.trangThai === 'treo' ? 'Bỏ thư mục cũ, chọn lại' : tm?.trangThai && tm.trangThai !== 'chua_chon' ? 'Trỏ lại' : 'Trỏ thư mục'}
                         </button>
                         <Link href={mo.href} className="px-2.5 py-1 rounded-lg text-xs text-white font-semibold bg-[#8B1A1A] hover:bg-[#6B1212]">{mo.nhan}</Link>
                       </td>

@@ -21,8 +21,9 @@ import { OTong } from '@/components/tokhaiUI'
 import { kiemTraTienIch } from '@/lib/portalBridge'
 import { chayTaiFile } from '@/lib/tokhaiTaiFileClient'
 import {
-  coHoTro, chonThuMucCongTy, layThuMucCongTy, quenThuMucCongTy, soatThuMucCongTy, quyenThuMucTreo, CHU_TREO_QUYEN, boCoTreo, ngheHetTreo,
+  coHoTro, chonThuMucCongTy, layThuMucCongTy, quenThuMucCongTy, soatThuMucCongTy, quyenThuMucTreo, CHU_TREO_QUYEN, boCoTreo, ngheHetTreo, boThuMucCuChonLai,
 } from '@/lib/tokhaiLuuDia'
+import { chayGioiHan } from '@/lib/phanTich/hangLoat'
 
 const ngayChu = d => d.toISOString().slice(0, 10)
 
@@ -125,14 +126,13 @@ export default function TrangTaiFile() {
     if (!hoTro || !dsHienId) return
     let huy = false
     ;(async () => {
-      const ra = {}
-      for (const id of dsHienId.split(',')) {
+      // Hiện dần từng công ty: một thư mục treo 15 giây không được làm cả danh sách trông như "chưa chọn"
+      await chayGioiHan(dsHienId.split(','), 6, async id => {
         if (huy) return
         const kq = await layThuMucCongTy(id)
-        if (kq.trangThai === 'chua_chon') continue
-        ra[id] = { ...kq, soat: kq.trangThai === 'san_sang' ? await soatThuMucCongTy(kq.tay) : null }
-      }
-      if (!huy && Object.keys(ra).length) setThuMucCty(p => ({ ...ra, ...p }))
+        const gt = { ...kq, soat: kq.trangThai === 'san_sang' ? await soatThuMucCongTy(kq.tay) : null }
+        if (!huy) setThuMucCty(p => (p[id] ? p : { ...p, [id]: gt }))
+      })
       if (!huy && quyenThuMucTreo()) setLoi(CHU_TREO_QUYEN)
     })().catch(e => { if (!huy) setLoi('Không đọc được thư mục đã chọn trên máy: ' + (e?.message || e)) })
     return () => { huy = true }
@@ -140,7 +140,7 @@ export default function TrangTaiFile() {
 
   // Chrome hết treo: bỏ các dòng đang ghi "treo" (không thì dòng cũ đè kết quả đọc lại) + câu báo, rồi đọc lại
   useEffect(() => ngheHetTreo(() => {
-    setThuMucCty(p => Object.fromEntries(Object.entries(p).filter(([, v]) => v?.trangThai !== 'treo')))
+    setThuMucCty(p => Object.fromEntries(Object.entries(p).filter(([, v]) => !['treo', 'chua_chon'].includes(v?.trangThai))))
     setLoi(l => (l === CHU_TREO_QUYEN ? '' : l))
     setLanThu(n => n + 1)
   }), [])
@@ -181,6 +181,17 @@ export default function TrangTaiFile() {
       await chonThuMucCongTy(cty.id)
       await capNhatThuMuc(cty.id)
     } catch (e) {
+      if (e?.name !== 'AbortError') setLoi(e.message)
+    }
+  }
+
+  // Thư mục đã nhớ treo: quên tay cầm cũ (không hỏi Chrome) rồi trỏ lại
+  async function bamBoCuChonLai(cty) {
+    try {
+      await boThuMucCuChonLai(cty.id, chonThuMucCongTy)
+      await capNhatThuMuc(cty.id)
+    } catch (e) {
+      setThuMucCty(p => ({ ...p, [cty.id]: { tay: null, trangThai: 'chua_chon' } }))
       if (e?.name !== 'AbortError') setLoi(e.message)
     }
   }
@@ -295,7 +306,7 @@ export default function TrangTaiFile() {
     if (!tm || tm.trangThai === 'chua_chon') {
       return (
         <div className="space-y-1">
-          <p className="text-gray-400">chưa chọn</p>
+          <p className="text-gray-400">{!tm && hoTro && !loi ? 'đang kiểm…' : 'chưa chọn'}</p>
           {nut('Chọn thư mục', () => bamChonThuMuc(c), true)}
         </div>
       )
@@ -304,7 +315,9 @@ export default function TrangTaiFile() {
       return (
         <div className="space-y-1">
           <p className="font-mono text-gray-700 break-all leading-tight">{tm.ten}</p>
-          <p className="text-red-700" title={CHU_TREO_QUYEN}>Chrome không trả lời — xem dòng đỏ phía trên</p>
+          <p className="text-red-700" title={CHU_TREO_QUYEN}>Chrome không trả lời về thư mục này</p>
+          {nut('Bỏ thư mục cũ, chọn lại', () => bamBoCuChonLai(c), true)}
+          {nut('↻ Thử lại', boCoTreo)}
         </div>
       )
     }

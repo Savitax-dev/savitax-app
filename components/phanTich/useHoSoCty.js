@@ -8,7 +8,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
 import {
-  coHoTro, chonThuMucChinh, layThuMucChinh, dsThuMucNamCu, themThuMucNamCu, boThuMucNamCu, quyenDoc,
+  coHoTro, chonThuMucChinh, boThuMucCuChonLaiChinh, layThuMucChinh, dsThuMucNamCu, themThuMucNamCu, boThuMucNamCu, quyenDoc,
   khoaDem, layDem, ghiDem, quyenThuMucTreo, CHU_TREO_QUYEN, ngheHetTreo,
 } from '@/lib/phanTich/khoMay'
 import { quetCongTy, gopNamTroRieng } from '@/lib/phanTich/thuMuc'
@@ -216,6 +216,11 @@ export function useHoSoCty(ctyId, { docNamTruoc = false, docLuong = false, chiQu
   const troThuMuc = useCallback(async () => {
     try { await chonThuMucChinh(ctyId); setLanDoc(n => n + 1) } catch (e) { if (e?.name !== 'AbortError') setLoi(e.message) }
   }, [ctyId])
+  // Thư mục đã nhớ treo: quên tay cầm cũ, trỏ lại (bấm Huỷ thì công ty thành "chưa trỏ")
+  const boCuChonLai = useCallback(async () => {
+    try { await boThuMucCuChonLaiChinh(ctyId) } catch (e) { if (e?.name !== 'AbortError') { setLoi(e.message); return } }
+    setLanDoc(n => n + 1)
+  }, [ctyId])
   const choPhepLai = useCallback(async () => {
     const tm = await layThuMucChinh(ctyId, { xinQuyen: true })
     const dsCu = []
@@ -235,6 +240,6 @@ export function useHoSoCty(ctyId, { docNamTruoc = false, docLuong = false, chiQu
 
   return {
     ctyId, dsCty, dsDaTai, cty, mstCty, loi: loiDs || loi, setLoi, lanDoc, lucDoc, hoTro, thuMuc, namCu, quet, nam, setNam, cacNam, qn,
-    doc, docTruoc, buoc, daChuyen, canCho, docLai, troThuMuc, choPhepLai, themNamCu, boNamCu,
+    doc, docTruoc, buoc, daChuyen, canCho, docLai, troThuMuc, boCuChonLai, choPhepLai, themNamCu, boNamCu,
   }
 }
