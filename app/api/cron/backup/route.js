@@ -20,7 +20,7 @@ const TABLES = [
   'service_fees', 'task_definitions', 'task_records',
   'client_secondary_staff', 'client_change_log', 'client_credentials', 'debt_rollovers',
   'staff_extra_roles',   // kiêm nhiệm nhiều vai trò — thiếu là sai phân quyền khi khôi phục
-  'room_kpi', 'staff_kpi', 'debt_records',   // bảng cũ, giữ lại cho đủ dữ liệu
+  'debt_records',   // bảng cũ, giữ lại cho đủ dữ liệu
   // HCNS — chỉ có ở bản Savitax (bản clone không cài, sẽ tự bỏ qua, xem MISSING_TABLE_CODES)
   'hcns_clients', 'hcns_service_fees', 'hcns_service_templates', 'hcns_service_template_tasks',
   'hcns_case_services', 'hcns_case_service_tasks', 'hcns_case_service_status_log',
@@ -43,11 +43,18 @@ const TABLES = [
   'luong_cap_bac', 'luong_nhan_vien', 'luong_ngay_le', 'luong_cham_cong', 'luong_cham_cong_log',
   'luong_dvk_khai', 'luong_bang_chot', 'luong_dieu_chinh', 'luong_phieu_xac_nhan', 'luong_ngan_hang',
   'luong_hoa_hong_bac', 'luong_hoa_hong_so',
+  // Thêm 30/11/2026 — 12 bảng email 27/11 báo chưa liệt kê, cộng bảng Báo cáo khách hàng (sql/64, tạo 28/11).
+  'luong_ctv_chot', 'luong_ctv_giu_lai', 'luong_ctv_phieu',
+  'sales_quote_items', 'sales_contract_payments',
+  'sales_bonus_reports', 'sales_bonus_settings', 'sales_staff_bonus',
+  'bao_cao_khach',
+  'zalo_tin_nhan', 'zalo_nhom', 'zalo_mau_anh', 'zalo_gui',   // Zalo Bot đang gác
 ]
 
 // VIEW, không phải bảng — đọc lại từ chính bảng gốc đã có ở trên, backup thêm chỉ nhân đôi dữ
 // liệu. Phải liệt kê ở đây để bước TỰ KIỂM bên dưới không tưởng là bảng bị bỏ sót.
-const VIEWS = ['client_change_log_readable', 'client_credentials_readable']
+// room_kpi / staff_kpi cũng là view (tính từ task_records, service_fees), mã nguồn không còn dùng.
+const VIEWS = ['client_change_log_readable', 'client_credentials_readable', 'room_kpi', 'staff_kpi']
 
 // TỰ KIỂM DANH SÁCH BẢNG — thêm 15/10/2026.
 //

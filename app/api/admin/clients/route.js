@@ -207,28 +207,8 @@ export async function POST(request) {
 
   if (error) return Response.json({ error: error.message }, { status: 400 })
 
-  // Record initial fee to service_fees if monthly_fee is provided.
-  // Công ty "Trình ký" (pending) CHƯA tính phí/tỉ lệ → không ghi service_fees ban đầu.
-  if (data && newStatus !== 'pending' && monthly_fee && Number(monthly_fee) > 0) {
-    let effectY, effectM
-    const startSrc = contract_start || fee_start
-    if (startSrc) {
-      const parts = String(startSrc).split('-')
-      effectY = Number(parts[0])
-      effectM = Number(parts[1])
-    } else {
-      const now = new Date()
-      effectY = now.getFullYear()
-      effectM = now.getMonth() + 1
-    }
-    await supabase.from('service_fees').upsert({
-      client_id: data.id,
-      year: effectY,
-      month: effectM,
-      amount: Number(monthly_fee),
-      note: fee_start ? ('Áp dụng từ T' + effectM + '/' + effectY) : 'Phí ban đầu',
-    }, { onConflict: 'client_id,year,month' })
-  }
+  // KHÔNG ghi "Phí ban đầu" vào service_fees: loại mặc định của bảng là 'ketoan' = TIỀN ĐÃ THU, ghi là đẻ khoản thu ảo.
+  // Phí từng tháng đã suy từ monthly_fee + các mốc fee_plan (lib/feeDue.js). Đoạn cũ luôn lỗi im lặng, bỏ 30/11/2026.
 
   // Tick "Có sử dụng DV HCNS" ngay khi thêm công ty -> sinh luôn công ty bên Phòng HCNS.
   if (uses_hcns && data?.id) {

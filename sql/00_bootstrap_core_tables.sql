@@ -236,3 +236,12 @@ alter table debt_records enable row level security;
 create policy "allow_authenticated_debt_records" on debt_records for all using (auth.role() = 'authenticated') with check (auth.role() = 'authenticated');
 alter table debt_rollovers enable row level security;
 create policy "allow_authenticated_debt_rollovers" on debt_rollovers for all using (auth.role() = 'authenticated') with check (auth.role() = 'authenticated');
+
+-- Ràng buộc KHÔNG TRÙNG production có sẵn (tạo tay qua Dashboard) mà OpenAPI không xuất ra được. Thiếu là ghi phí và
+-- tích checklist báo lỗi 42P10, vì mã nguồn upsert theo đúng các khoá này (dò trên production + thử dựng lại từ backup 30/11/2026).
+create unique index if not exists service_fees_client_year_month_type_key on service_fees (client_id, year, month, type);
+create unique index if not exists task_records_client_def_year_month_key on task_records (client_id, task_def_id, year, month);
+create unique index if not exists client_secondary_staff_client_staff_key on client_secondary_staff (client_id, staff_id);
+-- Trùng MST phải bị chặn ở cơ sở dữ liệu: app/api/admin/clients báo "MST đã có" dựa vào lỗi 23505.
+create unique index if not exists clients_tax_code_key on clients (tax_code);
+create unique index if not exists debt_records_client_year_month_key on debt_records (client_id, year, month);
