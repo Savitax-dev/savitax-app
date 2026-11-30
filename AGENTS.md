@@ -438,13 +438,16 @@ SQL `sql/40_phantich_xem_phi.sql` (đã chạy). **KHÔNG đưa vào bản clone
 - **Soát xét năm** — `lib/soatbaocao/boMay.js` là bộ máy bản offline SINH TỰ ĐỘNG (script sinh để ngoài repo), mọi chỗ sửa nằm
   sau công tắc `__SUA.B1…B19`, danh sách + lý do ở `lib/soatbaocao/suaLoi.js`; sửa tay boMay thì sửa cả script sinh.
   **B19** (30/11/2026, bảng kê hóa đơn): bỏ dòng "Nhóm HHDV…", có cột "Mặt hàng" thì gộp về hóa đơn, hàng có ngày / số ≥ 1000 không được
-  nuốt vào tiêu đề (trước đó mất hóa đơn đầu của file cổng "Chi tiết"). B19 sửa tay, CHƯA có trong script sinh. ⏳ Một file có cả sheet phần
-  mềm lẫn sheet cổng của cùng hóa đơn vẫn bị cộng hai lần.
+  nuốt vào tiêu đề (trước đó mất hóa đơn đầu của file cổng "Chi tiết"). B19 sửa tay, CHƯA có trong script sinh.
+  **Bảng kê hóa đơn cả năm** (30/11/2026, `lib/soatbaocao/hoaDonNam.js`, nối ở `docThuMuc.js`): bộ máy gốc nhận MỌI bảng kê cổng là bán ra và file
+  sau GHI ĐÈ file trước (JVG 21 file chỉ còn Q3) → tách bảng kê ra đọc bằng `docBangKe` của Soát kỳ (chiều theo MST công ty), gom cả năm, bỏ trùng,
+  mỗi tháng + chiều lấy MỘT nguồn (cổng, không có mới phần mềm), rồi đưa vào bộ máy thành một bảng chuẩn. Đối chứng tờ khai [24]/[35] 4 công ty:
+  đa số kỳ lệch 0đ. MST công ty khác ở đầu tên file CHỈ xét khi đúng là bảng kê (sao kê hay đặt tên bằng số tài khoản 10 số). `test-soatbaocao-hoadon`.
   **Rủi ro thuế** — `lib/ruiro` giữ nguyên logic bản 3.2.0; chỗ sửa ghi "Savitax sửa" tại chỗ hoặc trong `quyTac.js` SUA_LOI.
 - **Thương hiệu**: không ghi tên đơn vị nguồn cũ ở đâu cả — `node scripts/test-phantich-thuong-hieu.mjs` (từ khóa ở
   `~/.savitax-keys/`, ngoài repo).
 - Bộ kiểm (đều chạy offline, dữ liệu giả): `test-phantich-{thumuc,doc,kiemke,soatky,sotien,tangtruong,luong,pdf,thuong-hieu}`,
-  `test-ruiro-{mau,thumuc}`, `test-soatbaocao-{mau,thumuc}`. Thử trên thư mục thật (CHỈ ĐỌC, anh cho phép từng công ty):
+  `test-ruiro-{mau,thumuc}`, `test-soatbaocao-{mau,thumuc,hoadon}`. Thử trên thư mục thật (CHỈ ĐỌC, anh cho phép từng công ty):
   `scripts/soat-thu-muc-that.mjs`, `soat-ruiro-thu-muc-that.mjs`, `soat-soatbaocao-thu-muc-that.mjs`.
 - **Tra cứu tình trạng MST** (tab 🔎 của Rủi ro thuế, tên cũ "Tra cứu NCC", `app/ruirothue/tra-cuu-ncc`, lõi `lib/phanTich/traNcc.js`, anh duyệt 19/11/2026): hóa đơn
   mua vào (bảng kê mục 2 của thư mục, không có thì mục 7; hoặc file tải lên) → gom MST người bán → trạng thái MST + CQT quản lý,
