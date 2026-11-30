@@ -392,7 +392,8 @@ SQL `sql/40_phantich_xem_phi.sql` (đã chạy). **KHÔNG đưa vào bản clone
   Tờ khai tải file về. Trỏ nhầm tầng "7. BỘ BÁO CÁO" thì nhắc trỏ lại thư mục công ty; thư mục con hỏng / bị đổi tên giữa
   chừng chỉ cảnh báo (`conAnToan`), thư mục gốc hỏng thì báo đỏ.
 - **Phạm vi** như Tờ khai: nhân viên công ty mình chính/phụ, trưởng phòng phòng mình làm trưởng, admin hết. Phí (Tăng trưởng &
-  phí, bản gửi khách) cần quyền `xem_phi_de_xuat` (gán leader) **và** làm trưởng đúng phòng của công ty. Phí luôn GỒM VAT.
+  phí, bản gửi khách) cần quyền `xem_phi_de_xuat`: leader (phải làm trưởng đúng phòng của công ty) và, từ 30/11/2026 (anh mở, sql/65), staff — chỉ
+  công ty mình phụ trách chính/phụ. Chỉ xem + in, không đổi phí đang thu. Phí luôn GỒM VAT.
 - **Chuyển tab KHÔNG đọc lại thư mục** (anh yêu cầu 29/10): `useHoSoCty` giữ lượt quét + bản đọc từng công ty trong phiên
   (Map cấp module, 6 công ty gần nhất); Soát xét năm / Rủi ro thuế / Rủi ro lũy kế giữ kết quả theo đúng đối tượng `quet`
   (WeakMap). Chỉ "↻ Tải lại thư mục", Trỏ lại, Năm cũ, F5 mới đọc lại. Màn mới đọc thư mục cũng phải giữ theo `quet` như vậy.

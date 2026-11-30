@@ -1,7 +1,7 @@
 'use client'
 // Soát xét báo cáo — màn "Tăng trưởng & phí" (mockup docs/mockup-phan-tich/soat-6-tang-truong.html, kế hoạch mục 3b).
 // 6 chỉ tiêu theo quý từ thư mục công ty (mọi năm đã trỏ) + căn cứ điều chỉnh phí theo đúng engine biểu phí của phân hệ
-// Kinh doanh. Khối phí chỉ hiện khi máy chủ cho (quyền xem_phi_de_xuat — trưởng phòng, admin). CHỈ ĐỌC, không lưu gì:
+// Kinh doanh. Khối phí chỉ hiện khi máy chủ cho (quyền xem_phi_de_xuat — nhân viên phụ trách công ty, trưởng phòng, admin). CHỈ ĐỌC, không lưu gì:
 // phí đề xuất sửa được nhưng chỉ dùng trên màn hình / bản Excel lúc đó.
 import { Suspense, useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
@@ -60,7 +60,7 @@ function TangTruong() {
     return () => { huy = true }
   }, [quet, mstCty])
 
-  // Số liệu phí: máy chủ chỉ trả cho trưởng phòng / admin
+  // Số liệu phí: máy chủ chỉ trả cho người phụ trách công ty / trưởng phòng / admin có quyền
   useEffect(() => {
     setPhi(null); setPhiSua(''); setIMocChon(null); setCanCuSua(null)
     if (!ctyId) return
@@ -77,7 +77,7 @@ function TangTruong() {
   const coPhi = phi && !phi.khongCoQuyen
   const dangThu = coPhi ? phiDangThuThang(phi.monthlyFee, phi.feePeriod) : null
   const deXuat = phiSua !== '' ? Math.max(0, Number(String(phiSua).replace(/\D/g, '')) || 0) : phiNay?.gomVat ?? null
-  // Căn cứ gửi khách: mặc định = câu khối lượng + câu căn cứ của biểu phí (deXuatPhiKhach); trưởng phòng sửa tự do
+  // Căn cứ gửi khách: mặc định = câu khối lượng + câu căn cứ của biểu phí (deXuatPhiKhach); người lập sửa tự do
   const canCuMacDinh = useMemo(() => (quy.length && phiNay ? (deXuatPhiKhach(quy, quy.length - 1, iMoc, phiNay, dangThu, deXuat)?.doan || []) : []), [quy, iMoc, phiNay, dangThu, deXuat])
   const canCuGui = canCuSua != null ? canCuSua.split('\n').map(x => x.trim()).filter(Boolean) : canCuMacDinh
 
@@ -204,13 +204,13 @@ function TangTruong() {
             </div>
             <p className="text-[11px] text-gray-500 mb-5">Chứng từ/tháng = (hóa đơn đầu vào + hóa đơn đầu ra + giao dịch sao kê) ÷ 3, đúng đơn vị biểu phí. * = quý thiếu tháng (rê chuột xem). ▲▼ là tăng / giảm, không phải đánh giá.</p>
 
-            {/* Căn cứ điều chỉnh phí — chỉ trưởng phòng, admin */}
+            {/* Căn cứ điều chỉnh phí — người phụ trách công ty, trưởng phòng, admin (anh mở cho nhân viên 30/11/2026) */}
             {coPhi && phiNay && (
               <div className="rounded-2xl p-[3px] mb-6" style={{ background: 'linear-gradient(110deg,#8B1A1A,#C9A84C)' }}>
                 <div className="rounded-[14px] bg-[#FFFCF5] px-5 py-4">
                   <div className="flex flex-wrap items-center gap-2 mb-3">
                     <p className="text-lg font-bold text-[#8B1A1A]">💼 Căn cứ điều chỉnh phí</p>
-                    <span className="text-[11px] px-2 py-0.5 rounded-full bg-[#8B1A1A] text-white font-semibold">🔒 Chỉ trưởng phòng, admin</span>
+                    <span className="text-[11px] px-2 py-0.5 rounded-full bg-[#8B1A1A] text-white font-semibold">🔒 Nội bộ — gửi khách dùng nút bản gửi khách</span>
                     <label className="ml-auto text-xs text-gray-600 flex items-center gap-1.5">Mốc so sánh
                       <select value={iMoc ?? ''} onChange={e => setIMocChon(Number(e.target.value))} className="px-2 py-1 border border-amber-300 rounded-lg bg-white text-xs font-semibold">
                         {quy.map((q, i) => <option key={q.ma} value={i}>{q.ma}{i === mocTuDong.i ? ` · ${mocTuDong.lyDo}` : ''}</option>)}

@@ -1,7 +1,7 @@
 // Số liệu phí cho khối "Căn cứ điều chỉnh phí" — màn Tăng trưởng & phí (kế hoạch mục 3b).
 //
 // GET /api/admin/phantich/phi?cty=<id>
-//   CHỈ người có quyền `xem_phi_de_xuat` (sql/40, gán sẵn cho trưởng phòng; vai trò is_system luôn có) VÀ công ty
+//   CHỈ người có quyền `xem_phi_de_xuat` (sql/40 trưởng phòng, sql/65 nhân viên — anh mở 30/11/2026; vai trò is_system luôn có) VÀ công ty
 //   nằm trong phạm vi (phụ trách chính/phụ, trưởng phòng của phòng chứa công ty, quản trị). Quyền xét theo vai trò CÓ
 //   HIỆU LỰC Ở PHÒNG CỦA CÔNG TY (kiêm nhiệm chỉ có quyền ở phòng kiêm nhiệm — lib/roleUnion.js rolesFor).
 //   Chỉ ĐỌC: phí đang thu (monthly_fee, đã gồm VAT), kỳ thu phí, ngày bắt đầu hợp đồng, các mốc đổi phí (service_fees
