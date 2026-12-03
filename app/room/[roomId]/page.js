@@ -26,6 +26,12 @@ const STATUS_STYLE = {
   pending:     { bg: 'bg-gray-200',   border: 'border-gray-300',   text: 'text-gray-400',   label: 'Chưa làm' },
 }
 
+// Công ty có kỳ phí được tính vào %-công nợ tháng này: đến kỳ thu (lib/feeDue.js) VÀ không đang gia hạn thu
+// mà chưa thu đủ (c.tamBoQuaNo do /api/admin/room tính — lib/ctyDacThu.js). Máy chủ đã bỏ khoản gia hạn khỏi
+// %-công nợ, trang này tự cộng lại ở trình duyệt nên PHẢI bỏ y như vậy (03/12/2026: B.H gia hạn 12 tháng vẫn
+// kéo % của nhân viên xuống 12%).
+const tinhVaoNo = (c, y, m) => feeCountsForMonth(c.fee_period, y, m) && !c.tamBoQuaNo
+
 function Bar({ value }) {
   return (
     <div className="h-1.5 bg-gray-100 rounded-full overflow-hidden">
@@ -259,13 +265,16 @@ export default function RoomPage({ params }) {
         const ketoan  = dueThisMonth ? Number(c.collected) || 0 : 0
         const khach   = Number(c.collectedKhach) || 0
         const remain  = Math.max(0, fee - ketoan)
-        const status  = !dueThisMonth ? 'Chưa đến hạn' : fee === 0 ? '—' : ketoan >= fee ? 'Đã thu đủ' : ketoan > 0 ? 'Thu một phần' : 'Chưa thu'
+        const status  = !dueThisMonth ? 'Chưa đến hạn' : fee === 0 ? '—' : ketoan >= fee ? 'Đã thu đủ' : ketoan > 0 ? 'Thu một phần' : c.tamBoQuaNo ? 'Đang gia hạn thu' : 'Chưa thu'
         // Phí HCNS xuất riêng 2 cột — cột "Còn phải thu" giữ nguyên chỉ phí kế toán để khớp với
         // dòng tổng %-thu hồi ngay bên dưới (vốn không tính HCNS).
         const hcnsFee  = Number(c.hcnsFee) || 0
         const hcnsPaid = Number(c.hcnsCollected) || 0
-        const note    = c.isSecondary ? 'Phụ trách phụ (không tính vào tổng)' : ''
-        if (!c.isSecondary) { sFee += fee; sKetoan += ketoan; sHcnsFee += hcnsFee; sHcnsPaid += hcnsPaid }
+        const note    = c.isSecondary ? 'Phụ trách phụ (không tính vào tổng)' : c.tamBoQuaNo ? 'Gia hạn thu — tạm không tính % thu hồi' : ''
+        if (!c.isSecondary) {
+          if (!c.tamBoQuaNo) { sFee += fee; sKetoan += ketoan }
+          sHcnsFee += hcnsFee; sHcnsPaid += hcnsPaid
+        }
         staffRows.push([s.full_name, c.name, c.tax_code, fee, ketoan, remain, hcnsFee, hcnsPaid, khach, status, note])
       }
       if (staffRows.length === 0) continue
@@ -575,14 +584,14 @@ export default function RoomPage({ params }) {
               // Công ty "phụ trách phụ" chỉ để theo dõi, KHÔNG cộng vào doanh thu/công nợ của
               // nhân viên phụ — chỉ tính tổng theo công ty mình là nhân viên chính.
               const ownedClients = allClients.filter(c => !c.isSecondary)
-              const totalFee    = ownedClients.reduce((a, c) => a + (c.dueThisMonth ? Number(c.monthly_fee) || 0 : 0), 0)
-              const totalKetoan = ownedClients.reduce((a, c) => a + (c.dueThisMonth ? c.ketoan : 0), 0)
+              const totalFee    = ownedClients.reduce((a, c) => a + (tinhVaoNo(c, selYear, selMonth) ? Number(c.monthly_fee) || 0 : 0), 0)
+              const totalKetoan = ownedClients.reduce((a, c) => a + (tinhVaoNo(c, selYear, selMonth) ? c.ketoan : 0), 0)
               const debtPct     = totalFee === 0 ? 0 : Math.round(totalKetoan / totalFee * 100)
               // Cảnh báo "quá hạn" phải bỏ qua công ty đã chuyển nợ tồn và thu xong ở mục đó —
               // xem ketoanRemainOf bên dưới. Trước đây vẫn kêu quá hạn nên nhân viên đi đòi lại
               // khoản khách đã trả.
               const overdue     = ownedClients.filter(c =>
-                c.dueThisMonth && isMonthPast && Number(c.monthly_fee) > 0 &&
+                c.dueThisMonth && !c.tamBoQuaNo && isMonthPast && Number(c.monthly_fee) > 0 &&
                 ((c.rolloverRemaining !== null && c.rolloverRemaining !== undefined)
                   ? Number(c.rolloverRemaining) > 0
                   : c.ketoan < Number(c.monthly_fee)))
@@ -613,7 +622,7 @@ export default function RoomPage({ params }) {
               // (bgAlt cho dòng lẻ) — giữ nguyên ý nghĩa màu "đã thu / chưa thu" nhưng 2 công ty
               // liền nhau cùng trạng thái vẫn phân biệt được, đỡ mỏi mắt khi dò danh sách dài.
               // rollRemain: nợ tồn còn lại của tháng này (null = tháng chưa chuyển nợ tồn).
-              const debtStatus = (ketoan, fee, notDueYet, rollRemain = null) => {
+              const debtStatus = (ketoan, fee, notDueYet, rollRemain = null, giaHan = false) => {
                 // Tháng đã chốt sổ chuyển nợ tồn: khoản nợ nằm ở "Nợ tồn cũ", thu ở đó chứ không
                 // ghi vào tháng gốc. Hiện đúng trạng thái thay vì "Quá hạn" gây hiểu lầm là khách
                 // chưa trả (đã có người đi thu lại lần 2 vì tưởng vậy).
@@ -630,6 +639,8 @@ export default function RoomPage({ params }) {
                 if (fee === 0) return { label: '—', color: 'text-gray-400', bg: 'bg-white', bgAlt: 'bg-gray-50', dot: 'bg-gray-200', pill: 'bg-gray-300' }
                 if (ketoan >= fee) return { label: 'Đã thu đủ',    color: 'text-green-700', bg: 'bg-green-50',  bgAlt: 'bg-green-100/70',  dot: 'bg-green-500', pill: 'bg-green-600' }
                 if (ketoan > 0)   return { label: 'Thu một phần', color: 'text-yellow-700', bg: 'bg-yellow-50', bgAlt: 'bg-yellow-100/70', dot: 'bg-yellow-400', pill: 'bg-yellow-500' }
+                // Admin đã gia hạn thu (Công nợ đặc thù) → chưa phải quá hạn, tạm không tính %
+                if (giaHan)       return { label: 'Đang gia hạn', color: 'text-violet-700', bg: 'bg-violet-50', bgAlt: 'bg-violet-100/70', dot: 'bg-violet-500', pill: 'bg-violet-500' }
                 if (isMonthPast)  return { label: 'Quá hạn',      color: 'text-red-700',   bg: 'bg-red-50',    bgAlt: 'bg-red-100/70',    dot: 'bg-red-500', pill: 'bg-red-500' }
                 return               { label: 'Chưa thu',         color: 'text-red-600',  bg: 'bg-red-50',    bgAlt: 'bg-red-100/70',    dot: 'bg-red-400', pill: 'bg-red-500' }
               }
@@ -738,8 +749,8 @@ export default function RoomPage({ params }) {
                     if (myClients.length === 0) return null
                     // Công ty phụ trách phụ chỉ theo dõi, không cộng vào doanh thu/công nợ.
                     const sOwnedClients = myClients.filter(c => !c.isSecondary)
-                    const sFee    = sOwnedClients.reduce((a, c) => a + (c.dueThisMonth ? Number(c.monthly_fee) || 0 : 0), 0)
-                    const sKetoan = sOwnedClients.reduce((a, c) => a + (c.dueThisMonth ? c.ketoan : 0), 0)
+                    const sFee    = sOwnedClients.reduce((a, c) => a + (tinhVaoNo(c, selYear, selMonth) ? Number(c.monthly_fee) || 0 : 0), 0)
+                    const sKetoan = sOwnedClients.reduce((a, c) => a + (tinhVaoNo(c, selYear, selMonth) ? c.ketoan : 0), 0)
                     const sPct    = sFee === 0 ? 0 : Math.round(sKetoan / sFee * 100)
                     const borderClr = sPct >= 90 ? '#22C55E' : sPct >= 70 ? '#EAB308' : '#EF4444'
                     return (
@@ -771,7 +782,7 @@ export default function RoomPage({ params }) {
                           {myClients.map((c, ci) => {
                             const fee = Number(c.monthly_fee) || 0
                             const notDueYet = c.fee_period === 'quarterly' && !c.dueThisMonth && fee > 0
-                            const st  = debtStatus(c.ketoan, fee, notDueYet, c.rolloverRemaining)
+                            const st  = debtStatus(c.ketoan, fee, notDueYet, c.rolloverRemaining, c.tamBoQuaNo)
                             const colPct = fee === 0 ? 0 : Math.min(100, Math.round(c.ketoan / fee * 100))
                             return (
                               <div key={c.id} className={'px-4 py-3 ' + (ci % 2 === 0 ? st.bg : st.bgAlt)}>
