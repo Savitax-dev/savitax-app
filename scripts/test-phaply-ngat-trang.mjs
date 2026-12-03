@@ -14,8 +14,7 @@ import { dienMau } from '../lib/phaply/word/xuat.js'
 import { doiPdf } from '../lib/phaply/pdf.js'
 import { DU_LIEU_GIA } from './phaply-du-lieu-gia.mjs'
 
-const KY = /ngày.{0,12}tháng|NGƯỜI (ĐẠI DIỆN|TRỰC TIẾP|NỘP)|CHỦ SỞ HỮU|CHỦ TỊCH|THÀNH VIÊN|Thành viên|\(Ký/i
-const NGUONG = 0.22          // trống phía dưới quá 22% chiều cao trang (trừ trang cuối) = ngắt trang bất thường
+import { kiemNgatTrang, NGUONG } from '../lib/phaply/ngatTrang.js'   // luật đo ở MỘT chỗ — app dùng chung khi duyệt mẫu
 const thamSo = process.argv.slice(2)
 const giu = thamSo.includes('--giu') ? thamSo[thamSo.indexOf('--giu') + 1] : null
 const chon = thamSo.filter((t, i) => /^[A-Z0-9_]+$/.test(t) && thamSo[i - 1] !== '--giu')
@@ -35,29 +34,12 @@ if (giu) mkdirSync(giu, { recursive: true })
 const pdfs = []
 for (let i = 0; i < ds.length; i += 30) pdfs.push(...await doiPdf(ds.slice(i, i + 30)))
 
-const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs')
 let loi = 0
 for (const p of pdfs) {
   if (giu) writeFileSync(join(giu, p.ten), p.buf)
-  const doc = await pdfjs.getDocument({ data: new Uint8Array(p.buf), useSystemFonts: false, isEvalSupported: false }).promise
-  const xau = [], nhac = []
-  for (let n = 1; n <= doc.numPages; n++) {
-    const tr = await doc.getPage(n)
-    const [, , , cao] = tr.view
-    const nd = await tr.getTextContent()
-    const ys = nd.items.filter(it => String(it.str || '').trim()).map(it => it.transform[5])
-    if (!ys.length) { xau.push(`trang ${n} TRẮNG`); continue }
-    if (n === doc.numPages) continue
-    const trong = Math.min(...ys) / cao          // tọa độ PDF tính từ đáy trang
-    if (trong <= NGUONG) continue
-    // cả KHỐI CHỮ KÝ không đủ chỗ nên sang trang sau là ĐÚNG (không được tách đôi chữ ký) → chỉ nhắc, không tính lỗi
-    const sau = await (await doc.getPage(n + 1)).getTextContent()
-    const dau = sau.items.filter(it => String(it.str || '').trim()).sort((a, b) => b.transform[5] - a.transform[5]).slice(0, 3).map(it => it.str).join(' ')
-    if (KY.test(dau)) nhac.push(`trang ${n} trống ${Math.round(trong * 100)}% (khối chữ ký sang trang ${n + 1})`)
-    else xau.push(`trang ${n} trống ${Math.round(trong * 100)}% phía dưới`)
-  }
-  if (xau.length) { loi++; console.log(`✗ ${p.ten.replace(/\.pdf$/, '').padEnd(20)} ${doc.numPages} trang · ${xau.join(' · ')}`) }
-  else console.log(`${nhac.length ? '⚠' : '✓'} ${p.ten.replace(/\.pdf$/, '').padEnd(20)} ${doc.numPages} trang${nhac.length ? ' · ' + nhac.join(' · ') : ''}`)
+  const kq = await kiemNgatTrang(p.buf)
+  if (kq.loi.length) { loi++; console.log(`✗ ${p.ten.replace(/\.pdf$/, '').padEnd(20)} ${kq.soTrang} trang · ${kq.loi.join(' · ')}`) }
+  else console.log(`${kq.nhac.length ? '⚠' : '✓'} ${p.ten.replace(/\.pdf$/, '').padEnd(20)} ${kq.soTrang} trang${kq.nhac.length ? ' · ' + kq.nhac.join(' · ') : ''}`)
 }
 console.log(`\n${loi ? '✗ ' + loi + ' file ngắt trang bất thường' : '✓ không file nào ngắt trang bất thường'} (${pdfs.length} file, ngưỡng trống ${NGUONG * 100}%)${giu ? ' — PDF ở ' + giu : ''}`)
 process.exit(loi ? 1 : 0)

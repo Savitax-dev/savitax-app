@@ -8,6 +8,7 @@ import { coDrive, linkThuMuc } from '@/lib/phaply/drive'
 import { coPdf } from '@/lib/phaply/pdf'
 import { bienThe, dsBo, loaiHinhMau, DVPT } from '@/lib/phaply/boHoSo'
 import { locThongTin, thieuThongTin, oCua } from '@/lib/phaply/thongTin'
+import { docMauSua } from '@/lib/phaply/mauWordMayChu'
 
 async function moHoSo(auth, id) {
   const { data: hs } = await auth.admin.from('legal_cases').select(COT_HO_SO).eq('id', id).maybeSingle()
@@ -27,10 +28,11 @@ export async function GET(request, { params }) {
     const bt = bienThe(hs.procedure_code, hs.entity_type)
     const donVi = DVPT.includes(hs.entity_type) ? hs.entity_type : null
     const tt = hs.thong_tin || {}
-    const thieuTt = thieuThongTin(bt, donVi, tt).map(muc => ({ nhom: 'Thông tin thủ tục', muc, chan: true }))
+    const { truong } = await docMauSua(auth.admin)
+    const thieuTt = thieuThongTin(bt, donVi, tt, truong).map(muc => ({ nhom: 'Thông tin thủ tục', muc, chan: true }))
     const thieu = Object.fromEntries(dsBo(bt).map(({ dot }) => [dot, [...conThieu(dauVao, { dot: dot === 'thue' ? 'thue' : 'so', bt }), ...thieuTt]]))
     return Response.json({
-      bt, don_vi: donVi, lh_mau: loaiHinhMau(hs.entity_type, d.entity?.entity_type), thong_tin: tt, noi_dung_thay_doi: hs.noi_dung_thay_doi || [], co_thong_tin: oCua(bt, donVi).length > 0,
+      bt, don_vi: donVi, lh_mau: loaiHinhMau(hs.entity_type, d.entity?.entity_type), thong_tin: tt, noi_dung_thay_doi: hs.noi_dung_thay_doi || [], co_thong_tin: oCua(bt, donVi, truong).length > 0, truong_them: truong.filter(o => o.bien_the === bt),
       entity: d.entity, vai_tro: d.vaiTro.map(({ nguoi, ...v }) => ({ ...v, nguoi: anAnh(auth, nguoi) })),
       nganh: d.nganh, uy_quyen: anAnh(auth, d.uyQuyen), goi_y: d.goiY,
       thieu,
@@ -64,7 +66,8 @@ export async function PATCH(request, { params }) {
     if (b.action === 'thong_tin') {
       const bt = bienThe(hs.procedure_code, hs.entity_type)
       const donVi = DVPT.includes(hs.entity_type) ? hs.entity_type : null
-      const moi = { ...(hs.thong_tin || {}), ...locThongTin(bt, donVi, b.thong_tin || {}) }
+      const { truong } = await docMauSua(admin)
+      const moi = { ...(hs.thong_tin || {}), ...locThongTin(bt, donVi, b.thong_tin || {}, truong) }
       const { error } = await admin.from('legal_cases').update({ thong_tin: moi, updated_at: new Date().toISOString() }).eq('id', id)
       if (error) throw new Error(error.message)
       await ghiNhatKy(admin, id, 'edit', null, null, caller.staffId, 'Sửa thông tin thủ tục: ' + Object.keys(b.thong_tin || {}).join(', '))

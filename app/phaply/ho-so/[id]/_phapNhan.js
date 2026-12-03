@@ -490,7 +490,7 @@ function ThongTinThuTuc({ d, sua, goi }) {
   const doi = JSON.stringify(f) !== JSON.stringify(dau())
   // khi: 'td_<nội dung thay đổi>' (chọn lúc tạo hồ sơ) hoặc khoá ô có/không khác — chỉ hiện ô khi điều kiện đúng
   const hien = o => !o.khi || (o.khi.startsWith('td_') ? (d.noi_dung_thay_doi || []).includes(o.khi.slice(3)) : !!f[o.khi])
-  const ds = oCua(d.bt, d.don_vi).filter(hien)
+  const ds = oCua(d.bt, d.don_vi, d.truong_them || []).filter(hien)
   const o1 = o => {
     const v = f[o.k] ?? (o.kieu === 'chon' ? o.md : undefined)
     if (o.kieu === 'co') return <label key={o.k} className="flex items-center gap-2 text-sm md:col-span-2"><input type="checkbox" disabled={!sua} checked={!!v} onChange={e => set(o.k, e.target.checked)} />{o.nhan}</label>

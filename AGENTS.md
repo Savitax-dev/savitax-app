@@ -495,6 +495,15 @@ mới mỗi đêm nên chạy lại mỗi lần), máy chủ thử `pl-dev` cổ
   (`dai_dien_uy_quyen`, `cua_person_id` = tổ chức nào); nhiều người đại diện theo pháp luật (`ds_dai_dien`, `quyen_han` in vào Điều lệ).
   Mẫu 6/7 tách phần I cá nhân / phần II tổ chức (`thanh_vien_cn/_tc`, `co_dong_cn/_tc`, `uq_tv`).
 - Bộ kiểm Word: thẻ nằm trong danh sách RỖNG ở một bộ dữ liệu giả được soi bằng bộ khác; thẻ không bộ nào soi tới = lỗi.
+- **Mẫu Word sửa trên app** (anh duyệt 03/12/2026, `sql/66`, trang `/phaply/mau-word`, route `api/admin/phaply/mau-word`): nhân viên (manage_phaply)
+  sửa văn bản nguồn (cùng cú pháp khung.js — CÙNG đường dựng với mã nguồn nên bản in không lệch) thành BẢN NHÁP; **TRƯỞNG PHÒNG**
+  (view_phaply_all_staff) duyệt mới áp dụng — máy chủ kiểm lại đủ (thẻ lạ, điền mọi bộ dữ liệu mẫu, ngắt trang qua PDF VPS) mới cho áp.
+  Mã có bản `ap_dung` trong `legal_word_templates` thì xuất Word dùng bản đó (`lib/phaply/mauWordMayChu.js docxCua`, nhớ 30 giây), không thì
+  dùng file trong mã nguồn; nhật ký hồ sơ ghi "mẫu sửa trên app: <MÃ> bản n". Lịch sử: mỗi lần duyệt / dùng lại = phiên bản mới, "Dùng lại"
+  bản gốc = bỏ bản áp dụng. **Trường tự khai báo** (`legal_custom_fields`): ô thông tin thủ tục thêm trên app, khuôn như thongTin.js →
+  tab Thông tin thủ tục tự hiện, mẫu dùng `{tt_<khoá>}` (các hàm thongTin.js nhận thêm tham số `them`). Luật kiểm dùng chung với bộ kiểm:
+  `lib/phaply/word/kiemMau.js` (thẻ) + `lib/phaply/ngatTrang.js` (ngắt trang — nạp sẵn pdf.worker vì máy chủ Next đóng gói không tìm thấy).
+  ⚠ Sửa mẫu trong mã nguồn mà mã đó đang có bản áp dụng trên app thì bản app vẫn thắng — nhắc trưởng phòng "Dùng lại" bản gốc.
 - GĐ 2 (17/11/2026, `sql/57_phap_ly_phap_nhan.sql`): doanh nghiệp (cột thêm vào `legal_entities`), người `legal_people` (cả hồ sơ cá nhân
   của nhân viên pháp lý: `staff_id`, trang `/phaply/toi` → người được ủy quyền ở Giấy ủy quyền nộp sở = người PHỤ TRÁCH hồ sơ), vai trò
   `legal_entity_people` (một người nhiều vai trò = nhiều dòng; Chủ tịch HĐTV/HĐQT chỉ một), ngành `legal_entity_industries`.

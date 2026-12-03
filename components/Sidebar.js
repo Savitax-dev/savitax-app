@@ -421,6 +421,8 @@ export default function Sidebar({ onClose }) {
               khop={p => p === '/phaply' || /^\/phaply\/(thanh-lap|thay-doi|tam-ngung|giai-the|khac|ho-so)(\/|$)/.test(p)} />
             <NavItem href="/phaply/bao-cao"   icon="📈" label="Báo cáo pháp lý"     pathname={pathname} onClose={onClose} />
             {canMauPhapLy && <NavItem href="/phaply/mau" icon="🗂️" label="Mẫu & checklist" pathname={pathname} onClose={onClose} />}
+            {/* Mẫu Word sửa trên app (03/12/2026): nhân viên soạn nháp, trưởng phòng duyệt — máy chủ kiểm quyền */}
+            <NavItem href="/phaply/mau-word"  icon="📄" label="Mẫu Word"           pathname={pathname} onClose={onClose} />
             <NavItem href="/phaply/toi"       icon="🪪" label="Thông tin cá nhân"  pathname={pathname} onClose={onClose} />
             <NavItem href="/phaply/huong-dan" icon="📖" label="Hướng dẫn"          pathname={pathname} onClose={onClose} />
             {/* Người chỉ ở phòng Pháp lý bị ẩn phân khu Kế toán (noAccounting) → mục Đối soát ngân hàng đặt lại ở đây để TP pháp lý

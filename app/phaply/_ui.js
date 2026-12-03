@@ -141,9 +141,9 @@ export function ThanhPhapLy({ dang }) {
 }
 
 // Thanh tab TRONG một trang (nút, không đổi đường dẫn) — cùng kiểu ThanhPhapLy. ds: [[khoá, biểu tượng, nhãn, đếm?]]
-export function ThanhTabNut({ ds, dang, chon }) {
+export function ThanhTabNut({ ds, dang, chon, gon }) {
   return (
-    <div className="p-tabs" style={{ '--so-tab': ds.length }}>
+    <div className={'p-tabs' + (gon ? ' gon' : '')} style={{ '--so-tab': ds.length }}>
       {ds.map(([k, ic, lb, dem]) => (
         <button key={k} className={'p-tab' + (dang === k ? ' on' : '')} onClick={() => chon(k)} title={lb}>
           <span className="ic">{ic}</span><span className="tx">{lb}</span>{dem ? <span className="dem">{dem}</span> : null}

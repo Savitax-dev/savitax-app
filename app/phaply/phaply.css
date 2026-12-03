@@ -147,6 +147,9 @@
 .pl-ui .p-tab .dem { font-size: 11px; background: #FFF7ED; color: #C2410C; border-radius: 999px; padding: 1px 7px; }
 .pl-ui .p-tab.on .dem { background: rgba(255, 255, 255, .22); color: #fff; }
 @media (max-width: 1023px) { .pl-ui .p-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+/* thanh tab trong khung hẹp (VD khung xem bên phải trang Mẫu Word): chữ nhỏ, sát hơn */
+.pl-ui .p-tabs.gon .p-tab { font-size: 12px; gap: 4px; padding: 0 3px; height: 34px; }
+.pl-ui .p-tabs.gon .p-tab .ic { font-size: 13px; }
 
 /* Ô nhập */
 .pl-ui .p-input {

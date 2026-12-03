@@ -4,6 +4,8 @@
 import PizZip from 'pizzip'
 import { requirePhapLy, xemDuoc, loi } from '@/lib/phaply/quyen'
 import { COT_HO_SO, ghiNhatKy } from '@/lib/phaply/hoSoMayChu'
+// tờ dùng mẫu SỬA TRÊN APP thì ghi kèm số phiên bản vào nhật ký (biết hồ sơ đã nộp theo bản mẫu nào)
+const banMau = files => { const x = files.filter(f => f.ban); return x.length ? ' · mẫu sửa trên app: ' + x.map(f => f.ma + ' bản ' + f.ban).join(', ') : '' }
 import { dungBoWord, LOAI_CO_MAU, tenFile } from '@/lib/phaply/xuatBo'
 import { bienThe, coBo, tenBo } from '@/lib/phaply/boHoSo'
 
@@ -29,7 +31,7 @@ export async function GET(request, { params }) {
     const { files, huongDan, dauVao } = await dungBoWord(auth.admin, hs, dot, { ma })
     // tải lẻ một tờ: không thuộc bộ / loại hình, hoặc không đúng trường hợp (dieuKien) → 404
     if (ma && !laHuongDan && !files.length) return loi(404, 'Mẫu này không có trong bộ hồ sơ của hồ sơ này')
-    await ghiNhatKy(auth.admin, id, 'edit', null, null, auth.caller.staffId, `Xuất Word: ${ma || 'cả bộ'} (${tenBo(bt, dot).toLowerCase()})`)
+    await ghiNhatKy(auth.admin, id, 'edit', null, null, auth.caller.staffId, `Xuất Word: ${ma || 'cả bộ'} (${tenBo(bt, dot).toLowerCase()})` + banMau(files))
     const goc = tenFile(`${hs.code} ${dauVao.cty.ten || hs.title || ''}`)
     if (laHuongDan) return taiVe(huongDan.buf, `${goc} - ${huongDan.ten}`, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document')
     if (ma) return taiVe(files[0].buf, `${goc} - ${files[0].ten}`, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document')

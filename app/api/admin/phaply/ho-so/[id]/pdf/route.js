@@ -4,6 +4,8 @@
 import PizZip from 'pizzip'
 import { requirePhapLy, xemDuoc, loi } from '@/lib/phaply/quyen'
 import { COT_HO_SO, ghiNhatKy } from '@/lib/phaply/hoSoMayChu'
+// tờ dùng mẫu SỬA TRÊN APP thì ghi kèm số phiên bản vào nhật ký (biết hồ sơ đã nộp theo bản mẫu nào)
+const banMau = files => { const x = files.filter(f => f.ban); return x.length ? ' · mẫu sửa trên app: ' + x.map(f => f.ma + ' bản ' + f.ban).join(', ') : '' }
 import { dungBoWord, LOAI_CO_MAU, tenFile } from '@/lib/phaply/xuatBo'
 import { bienThe, coBo, tenBo } from '@/lib/phaply/boHoSo'
 import { coPdf, doiPdf, gopPdf } from '@/lib/phaply/pdf'
@@ -36,7 +38,7 @@ export async function GET(request, { params }) {
     const kemHd = huongDan && (!ma || laHuongDan)
     const ds = await doiPdf(kemHd ? [huongDan, ...files] : files)
     const hd = kemHd ? ds[0] : null, pdfs = kemHd ? ds.slice(1) : ds
-    await ghiNhatKy(auth.admin, id, 'edit', null, null, auth.caller.staffId, `Xuất PDF: ${ma || 'cả bộ'} (${tenBo(bt, dot).toLowerCase()})`)
+    await ghiNhatKy(auth.admin, id, 'edit', null, null, auth.caller.staffId, `Xuất PDF: ${ma || 'cả bộ'} (${tenBo(bt, dot).toLowerCase()})` + banMau(files))
     const goc = tenFile(`${hs.code} ${dauVao.cty.ten || hs.title || ''}`)
     if (laHuongDan) return taiVe(hd.buf, `${goc} - ${hd.ten}`, 'application/pdf')
     if (ma) return taiVe(pdfs[0].buf, `${goc} - ${pdfs[0].ten}`, 'application/pdf')
