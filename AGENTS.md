@@ -137,6 +137,12 @@ toán · HCNS · dịch vụ khác. Dựng 2026-10-05/06. Lõi `lib/dongTienPhon
 
 ## Module Đối soát ngân hàng (`/bank`)
 
+- ⚠ **TẠM KHÓA GHI CÔNG NỢ TAY** (anh chốt 03/12/2026, công tắc `KHOA_GHI_TAY_CONG_NO` ở `lib/khoaGhiTay.js`): nhân viên / trưởng phòng
+  KHÔNG ghi thu tay (phí kế toán + thu khác, nợ tồn cũ, HCNS, khoản thu Dịch vụ khác) — chỉ ghi qua /bank; quản trị vẫn ghi tay (tiền
+  mặt, ngân hàng app chưa đọc). Máy chủ chặn ở `save-debt`, `save-old-debt`, `hcns/save-debt`, `other-services` (pay/delPay); giao
+  diện ẩn ô nhập (ClientChecklist, DichVuKhac). Hồ sơ HCNS Thời điểm (`hcns/case-payments`) KHÔNG khóa. "Đã xử lý tay" ở /bank bắt
+  buộc đã có công ty (ca Ngân Châu: đóng không gắn công ty → hoa hồng không biết tháng tiền về).
+
 Tiền vào ngân hàng → tự nhận ra công ty + kỳ phí → người dùng bấm mới ghi công nợ. Dựng 2026-09-22,
 SQL `sql/21_bank_transactions.sql`. **KHÔNG đưa vào bản clone** (ABS, NYD, Linh Phong): module rời như
 HCNS/Kinh doanh — bỏ `sql/21`, `app/bank`, `app/api/bank`, `app/api/admin/bank-transactions`,

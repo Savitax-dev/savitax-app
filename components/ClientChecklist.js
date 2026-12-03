@@ -8,6 +8,7 @@ import DichVuKhac from './DichVuKhac'
 import BaoCaoKhachHang from './BaoCaoKhachHang'
 import { kyMacDinh as kyBcMacDinh, kyTuTenViec } from '@/lib/baoCaoKh'
 import { layMe } from '@/lib/khoiDong'
+import { KHOA_GHI_TAY_CONG_NO, biKhoaGhiTay } from '@/lib/khoaGhiTay'
 
 const fmt    = (n) => Number(n || 0).toLocaleString('vi-VN')
 const fmtDate = (d) => d ? new Date(d).toLocaleDateString('vi-VN') : ''
@@ -65,6 +66,14 @@ export default function ClientChecklist({ client, clientMonth, onMonthChange, on
   // MẶC ĐỊNH ẨN cho tới khi biết chắc có quyền — hiện ra rồi mới ẩn thì cái nhấp nháy đó cũng đủ
   // để ai đó bấm vào, mà đó đúng là thứ đang muốn tránh.
   const [canHcnsWork, setCanHcnsWork] = useState(hcnsOnly)
+  // Tạm khóa ghi công nợ tay (lib/khoaGhiTay.js, anh chốt 03/12/2026): chưa biết vai trò thì coi như khóa — máy chủ cũng chặn
+  const [khoaTay, setKhoaTay] = useState(KHOA_GHI_TAY_CONG_NO)
+  useEffect(() => {
+    if (!KHOA_GHI_TAY_CONG_NO) return
+    let alive = true
+    layMe().then(me => { if (alive && me && !me.error) setKhoaTay(biKhoaGhiTay(me)) }).catch(() => {})
+    return () => { alive = false }
+  }, [])
   const now = new Date()
   const [tasks,        setTasks]        = useState([])
   const [loading,      setLoading]      = useState(false)
@@ -1383,6 +1392,11 @@ export default function ClientChecklist({ client, clientMonth, onMonthChange, on
                   {fmt(client.other_debt)}đ
                 </span>
               </div>
+              {khoaTay ? (
+              <div className="px-3 py-2.5 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-800">
+                🔒 <b>Đang tạm khóa ghi công nợ tay.</b> Khoản khách chuyển khoản ghi ở trang <a href="/bank" className="underline font-medium">Đối soát ngân hàng</a> (app tự nhận công ty + kỳ). Tiền mặt / ngân hàng khác: nhờ quản trị ghi.
+              </div>
+              ) : (<>
               <div className="flex gap-2 items-end">
                 <div className="flex-1">
                   <label className="text-xs text-gray-500 mb-0.5 block">Số tiền thu hồi nợ tồn cũ (đ)</label>
@@ -1403,6 +1417,7 @@ export default function ClientChecklist({ client, clientMonth, onMonthChange, on
               <input type="text" value={oldDebtNote} onChange={e => setOldDebtNote(e.target.value)}
                 placeholder="Ghi chú: ngày chuyển khoản, số HĐ, kênh..."
                 className="w-full px-2.5 py-1.5 border border-green-200 rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-green-400" />
+              </>)}
               {debtHistory && (() => {
                 const filtered = debtHistory.filter(h => h.type === 'no_ton')
                 return filtered.length > 0 ? (
@@ -1538,6 +1553,11 @@ export default function ClientChecklist({ client, clientMonth, onMonthChange, on
                 </div>
               )
             })()}
+            {khoaTay ? (
+            <div className="px-3 py-2.5 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-800">
+              🔒 <b>Đang tạm khóa ghi công nợ tay.</b> Khoản khách chuyển khoản ghi ở trang <a href="/bank" className="underline font-medium">Đối soát ngân hàng</a> (app tự nhận công ty + kỳ). Tiền mặt / ngân hàng khác: nhờ quản trị ghi.
+            </div>
+            ) : (<>
             <div className="flex gap-2 items-end">
               <div className="flex-1">
                 <label className="text-xs text-gray-500 mb-0.5 block">
@@ -1577,6 +1597,7 @@ export default function ClientChecklist({ client, clientMonth, onMonthChange, on
             <input type="text" value={debtNote} onChange={e => setDebtNote(e.target.value)}
               placeholder="Ghi chú: ngày chuyển khoản, số HĐ, kênh..."
               className="w-full px-2.5 py-1.5 border border-green-200 rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-green-400" />
+            </>)}
             {debtHistory && (() => {
               const filtered = debtHistory.filter(h => (h.type || 'ketoan') === debtType)
               return filtered.length > 0 ? (

@@ -1,6 +1,7 @@
 import { createClient } from '@supabase/supabase-js'
 import { roomsWithRole } from '@/lib/roleUnion'
 import { requireLogin } from '@/lib/serverAuth'
+import { chanGhiTay } from '@/lib/khoaGhiTay'
 import { resolveFeeForMonthWithSource } from '@/lib/feeDue'
 import { hcnsStartMonth } from '@/lib/hcnsFee'
 import { evaluateCap, CAP_OK, CAP_UNVERIFIABLE } from '@/lib/feeCap'
@@ -23,6 +24,7 @@ function getAdmin() {
 export async function POST(request) {
   const auth = await requireLogin()
   if (!auth.ok) return Response.json({ error: auth.error }, { status: auth.status })
+  { const khoa = chanGhiTay(auth.caller); if (khoa) return khoa }   // tạm khóa ghi tay (lib/khoaGhiTay.js)
 
   try {
     const body = await request.json()

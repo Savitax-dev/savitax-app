@@ -1,5 +1,7 @@
 'use client'
 import { useCallback, useEffect, useState } from 'react'
+import { layMe } from '@/lib/khoiDong'
+import { KHOA_GHI_TAY_CONG_NO, biKhoaGhiTay } from '@/lib/khoaGhiTay'
 
 // Hồ sơ "Dịch vụ khác" của một công ty — thay cho ô "số đã thu" một dòng mỗi tháng trước đây.
 // Mỗi dịch vụ phát sinh là một hồ sơ: phải thu bao nhiêu, thu mấy lần, còn lại tự chuyển kỳ sau,
@@ -77,6 +79,15 @@ export default function DichVuKhac({ client, year, month, canCloseEarly = false,
   }, [client.id])
 
   useEffect(() => { load() }, [load])
+
+  // Tạm khóa ghi công nợ tay (lib/khoaGhiTay.js): nhân viên ghi khoản thu Dịch vụ khác qua Đối soát ngân hàng; quản trị vẫn ghi tay
+  const [khoaTay, setKhoaTay] = useState(KHOA_GHI_TAY_CONG_NO)
+  useEffect(() => {
+    if (!KHOA_GHI_TAY_CONG_NO) return
+    let alive = true
+    layMe().then(me => { if (alive && me && !me.error) setKhoaTay(biKhoaGhiTay(me)) }).catch(() => {})
+    return () => { alive = false }
+  }, [])
 
   const goi = async (body, hoiLai) => {
     if (hoiLai && !confirm(hoiLai)) return false
@@ -227,14 +238,19 @@ export default function DichVuKhac({ client, year, month, canCloseEarly = false,
                         </span>
                         <span className="font-bold text-green-600 w-24 flex-shrink-0">{fmt(p.amount)}đ</span>
                         <span className="text-gray-400 truncate flex-1 italic">{p.note || ''} · {p.by}</span>
-                        <button onClick={() => goi({ action: 'delPay', id: p.id }, 'Xoá khoản thu ' + fmt(p.amount) + 'đ?')}
-                          className="text-red-400 hover:underline flex-shrink-0">Xoá</button>
+                        {!khoaTay && <button onClick={() => goi({ action: 'delPay', id: p.id }, 'Xoá khoản thu ' + fmt(p.amount) + 'đ?')}
+                          className="text-red-400 hover:underline flex-shrink-0">Xoá</button>}
                       </div>
                     ))}
                   </div>
                 ) : <p className="text-xs text-gray-400">Chưa ghi khoản thu nào</p>}
 
-                {s.status !== 'done' && (
+                {s.status !== 'done' && khoaTay && (
+                  <div className="px-3 py-2 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-800">
+                    🔒 <b>Đang tạm khóa ghi thu tay.</b> Khoản khách chuyển khoản ghi ở <a href="/bank" className="underline font-medium">Đối soát ngân hàng</a> (chọn “Dịch vụ khác”). Tiền mặt / ngân hàng khác: nhờ quản trị ghi.
+                  </div>
+                )}
+                {s.status !== 'done' && !khoaTay && (
                   <div className="space-y-1.5">
                   <div className="flex gap-2 items-end flex-wrap">
                     <div className="w-36">

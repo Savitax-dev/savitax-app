@@ -225,6 +225,12 @@ export async function POST(request) {
         }
       } catch (e) { console.error('ignore/classify:', e?.message || e) }
     }
+    // "Đã xử lý tay" / "khớp sổ" = tiền phí của MỘT công ty đã ghi tay → BẮT BUỘC biết công ty (anh yêu cầu 03/12/2026, ca Ngân Châu:
+    // CK 30/11 "PHI DICH VU T11 +T12" đóng không gắn công ty → hoa hồng giới thiệu không biết tháng tiền về, dời sang T12).
+    // "Bỏ qua" (không phải phí) / "Loại bỏ" không cần.
+    if (/xử lý tay|ghi tay/i.test(String(body.note || '')) && !(keep.client_id || tx.client_id)) {
+      return Response.json({ error: 'Chọn công ty (ô “Chọn tay”) rồi mới bấm “Đã xử lý tay” — app cần biết tiền này của công ty nào' }, { status: 400 })
+    }
     const { data, error } = await supabase.from('bank_transactions')
       .update({ ...keep, state: 'ignored', posted_at: new Date().toISOString(), posted_by: staffId, note: body.note || null })
       .eq('id', id).eq('state', 'open').select('id')

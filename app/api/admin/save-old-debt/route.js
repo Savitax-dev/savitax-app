@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js'
 import { requireLogin } from '@/lib/serverAuth'
+import { chanGhiTay } from '@/lib/khoaGhiTay'
 import { canWriteAccountingDebt } from '@/lib/debtScope'
 import { phanBoThuNoTon, ghiVaoKyTrongHan } from '@/lib/debtRollover'
 
@@ -17,6 +18,7 @@ function getAdmin() {
 export async function POST(request) {
   const auth = await requireLogin()
   if (!auth.ok) return Response.json({ error: auth.error }, { status: auth.status })
+  { const khoa = chanGhiTay(auth.caller); if (khoa) return khoa }   // tạm khóa ghi tay (lib/khoaGhiTay.js)
 
   try {
     const { clientId, amount, note, createdBy } = await request.json()

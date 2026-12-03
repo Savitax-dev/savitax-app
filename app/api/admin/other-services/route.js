@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js'
 import { requireLogin } from '@/lib/serverAuth'
+import { chanGhiTay } from '@/lib/khoaGhiTay'
 import { canWriteAccountingDebt } from '@/lib/debtScope'
 import { phongCuaMotCongTy } from '@/lib/clientRoom'
 import { roomsWithRole } from '@/lib/roleUnion'
@@ -92,6 +93,8 @@ export async function POST(request) {
   let body
   try { body = await request.json() } catch { return Response.json({ error: 'Dữ liệu không hợp lệ' }, { status: 400 }) }
   const { action } = body || {}
+  // Ghi / xoá khoản thu Dịch vụ khác: tạm khóa ghi tay (lib/khoaGhiTay.js) — mở / đóng hồ sơ vẫn được
+  if (action === 'pay' || action === 'delPay') { const khoa = chanGhiTay(auth.caller); if (khoa) return khoa }
 
   // Lấy hồ sơ trước (trừ 'open' thì lấy theo clientId truyền lên) để biết công ty nào -> kiểm quyền.
   let svc = null, clientId = body.clientId || null
