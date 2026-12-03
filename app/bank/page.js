@@ -292,7 +292,11 @@ function Row({ r, zebra, open, toggle, busy, act, clients, loadClients, hcnsCase
   // dựng 1 dòng từ post_detail để thẻ "Đã ghi" không hiện dấu gạch.
   const pd = r.post_detail
   const lines = r.status === 'posted'
-    ? (pd?.done || (pd?.kind ? [{ kind: pd.kind === 'hcns_case' ? 'hcns_case' : 'khach', amount: pd.amount, label: pd.name }] : []))
+    // Từ 03/11/2026 các lần ghi nằm trong post_detail.parts (mỗi lần ghi một phần) — trước đây chỉ đọc pd.done nên thẻ hiện "—"
+    ? (pd?.done || (pd?.parts?.length
+      ? pd.parts.flatMap(x => x.done || (x.kind === 'hcns_case' || x.kind === 'other_service'
+        ? [{ kind: x.kind === 'hcns_case' ? 'hcns_case' : 'khach', amount: x.amount, label: x.name }] : []))
+      : pd?.kind ? [{ kind: pd.kind === 'hcns_case' ? 'hcns_case' : 'khach', amount: pd.amount, label: pd.name }] : []))
     : (r.plan || [])
   // Một giao dịch ghi nhiều phần (03/11/2026): các phần đã ghi + số còn lại chưa ghi.
   const parts = r.parts || []

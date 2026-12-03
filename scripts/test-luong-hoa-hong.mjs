@@ -1,6 +1,6 @@
 // Kiểm quy tắc hoa hồng giới thiệu (lib/luong/hoaHong.js). Không đụng database.
 //   node scripts/test-luong-hoa-hong.mjs
-import { tyLeTheoBac, tinhHoaHong, thangTrongGhiChu } from '../lib/luong/hoaHong.js'
+import { tyLeTheoBac, tinhHoaHong, thangTrongGhiChu, thangTienVe } from '../lib/luong/hoaHong.js'
 
 let hong = 0
 const kiem = (ten, thuc, mong) => {
@@ -67,6 +67,13 @@ kiem('dòng không có ngày ghi → lùi về kỳ phí như cũ (T9 < tháng b
 console.log('\nNgày khách trả ghi trong ghi chú (ca TENNOODLES — trả 16/09, nhập app 01/10):')
 kiem('"50% phí làm lại sổ 2025, ngày 16/09/2026" → 2026-09', thangTrongGhiChu('50% phí làm lại sổ 2025, ngày 16/09/2026'), '2026-09')
 kiem('"PKT T09.2026 NGÀY 05.10.2026" → 2026-10 (sau chữ ngày, không lấy T09.2026)', thangTrongGhiChu('PKT T09.2026 NGÀY 05.10.2026'), '2026-10')
+// Tháng TIỀN VỀ theo Đối soát NH (03/12/2026: VNQC, Mì cay tiền về 30/11, ghi app 01–03/12)
+const gd = [{ tx_time: '2026-11-30T03:00:00Z', amount: 1620000 }, { tx_time: '2026-10-27T03:00:00Z', amount: 4320000 }]
+kiem('tiền về 30/11, ghi 03/12, cùng số tiền → 2026-11', thangTienVe({ created_at: '2026-12-03T03:39:00Z', amount: 1620000 }, gd, 1620000), '2026-11')
+kiem('khác số tiền → không đoán', thangTienVe({ created_at: '2026-12-03T03:39:00Z', amount: 1080000 }, gd, 1080000), null)
+kiem('trả gộp: 2 dòng ghi cùng lúc, tổng = tiền về → tháng tiền về', thangTienVe({ created_at: '2026-10-28T02:00:00Z', amount: 2160000 }, gd, 4320000), '2026-10')
+kiem('tiền về quá 20 ngày trước lúc ghi → không lấy', thangTienVe({ created_at: '2026-12-25T02:00:00Z', amount: 1620000 }, gd, 1620000), null)
+kiem('tiền về SAU lúc ghi hơn 1 giờ → không lấy', thangTienVe({ created_at: '2026-11-28T02:00:00Z', amount: 1620000 }, gd, 1620000), null)
 kiem('"29-10-2026" (một ngày duy nhất) → 2026-10', thangTrongGhiChu('29-10-2026'), '2026-10')
 kiem('"Đối soát NH ACB 02/10" (không có năm) → không đoán', thangTrongGhiChu('Đối soát NH ACB 02/10'), null)
 kiem('hai ngày mà không có chữ "ngày" → không đoán', thangTrongGhiChu('01/09/2026 - 30/09/2026'), null)
