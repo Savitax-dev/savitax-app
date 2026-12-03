@@ -263,6 +263,14 @@ Khách tiềm năng + báo giá SVT.MB03 + báo cáo, dựng 2026-09-11 (commit 
   10% — sửa trong "Cài đặt thưởng" (`sales_bonus_settings`), KHÔNG sửa mã nguồn. "Làm báo cáo tháng" chụp số
   vào `sales_bonus_reports` để sếp duyệt; ghi thêm lần thu sau đó thì app báo **lệch** chứ không tự đổi số đã
   duyệt. Kiểm cả hai: `node scripts/test-sales-contract.mjs` (47 ca, lấy đúng ví dụ tờ trình 04/11).
+- **Báo giá tổng quát + hợp đồng mẫu mới** (03/12/2026): nút "📄 Báo giá tổng quát" ở trang Báo giá (`api/admin/sales/quotes/tong-quat`,
+  `buildGeneralQuoteDocx`) — biểu phí mọi loại hình, không lưu / không số / không nộp Drive. Hợp đồng ở thẻ công ty (Tải Word + Xuất PDF,
+  `api/admin/contract`) cùng giao diện MB03: MỘT nội dung `noiDungHopDong` (lib/hopDongDocx.js) với hai bộ vẽ Word / HTML
+  (lib/hopDongHtml.js) → Word và PDF không lệch. Phụ lục 01 + báo giá tổng quát dùng chung `phanBieuPhi` (đọc thẳng salesPricing) —
+  đổi biểu phí là cả hai đổi. Bên B một chỗ `BEN_B`. Trang Báo giá có nút "Hợp đồng Word / PDF" (route `sales/quotes/hop-dong`,
+  `lib/salesHopDong.js`): chỉ khi báo giá xuất được + khách từ bước "Chốt báo giá" (không phải Thất bại); Bên A, phí tháng, khoản phí lấy
+  từ báo giá đã lưu; cả hai nút đều nộp file Word vào thư mục Drive của báo giá (PDF không dựng được ở máy chủ — trang in). Kiểm `node scripts/test-hop-dong-docx.mjs`; sửa salesDocx thì so lại báo giá cụ thể
+  không đổi một byte.
 - **Dò trùng**: `phone_norm` / `tax_norm` (MST bỏ số 0 đầu), so cả với `clients` đang phục vụ.
 - Phòng `rooms.type='kinhdoanh'` (và `phaply` — Phòng Pháp lý, sql/43, 31/10/2026, tạm để gán nhân viên) bị loại khỏi KPI/công
   nợ phòng nghiệp vụ như `hcns` — danh sách DUY NHẤT ở `lib/loaiPhong.js` (`PHONG_NGOAI_NGHIEP_VU`); người chỉ thuộc phòng

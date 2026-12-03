@@ -37,8 +37,8 @@ function PriceChip({ status }) {
   )
 }
 
-async function downloadWord(id, toast) {
-  const r = await api('/api/admin/sales/quotes/export', { method: 'POST', body: { id } })
+async function downloadWord(id, toast, duongDan = '/api/admin/sales/quotes/export') {
+  const r = await api(duongDan, { method: 'POST', body: { id } })
   if (!r.ok) { toast(r.data.error || 'Chưa xuất được file Word', true); return null }
   const bin = atob(r.data.base64)
   const bytes = new Uint8Array(bin.length)
@@ -49,7 +49,23 @@ async function downloadWord(id, toast) {
   document.body.appendChild(a); a.click(); a.remove()
   setTimeout(() => URL.revokeObjectURL(url), 5000)
   if (r.data.drive?.ok) toast('Đã tải file Word và nộp vào thư mục Drive của báo giá')
-  else toast('Đã tải file Word. ' + (r.data.drive?.warning || ''), !!r.data.drive?.warning)
+  else toast('Đã tải file Word' + (r.data.drive?.warning ? '. ' + r.data.drive.warning : ''), !!r.data.drive?.warning)
+  return r.data
+}
+
+// Hợp đồng từ báo giá (03/12/2026): từ bước "Chốt báo giá" trở đi — cùng điều kiện duocXuatHopDong ở lib/salesHopDong.js
+// (không import thẳng để trang khỏi kéo bộ dựng Word vào trình duyệt). Máy chủ kiểm lại.
+const duocHopDong = (q, stage) => stage !== 'that_bai' && (['chot_bao_gia', 'gui_hd', 'chot'].includes(stage) || ['sent', 'signed'].includes(q?.contract_status))
+const HD_URL = '/api/admin/sales/quotes/hop-dong'
+
+// PDF: mở sẵn cửa sổ (tránh trình duyệt chặn cửa sổ bật lên), nộp file Word vào Drive, rồi mở trang in
+async function xuatHopDongPdf(id, toast) {
+  const w = window.open('', '_blank')
+  const r = await api(HD_URL, { method: 'POST', body: { id, chiLuu: true } })
+  if (!r.ok) { if (w) w.close(); toast(r.data.error || 'Chưa xuất được hợp đồng', true); return null }
+  if (w) w.location.href = HD_URL + '?id=' + encodeURIComponent(id)
+  if (r.data.drive?.ok) toast('Đã mở bản in hợp đồng và nộp file Word vào thư mục Drive của báo giá')
+  else toast('Đã mở bản in hợp đồng' + (r.data.drive?.warning ? '. ' + r.data.drive.warning : ''), !!r.data.drive?.warning)
   return r.data
 }
 
@@ -169,6 +185,8 @@ export default function SalesQuotesPage() {
       <div className="px-4 md:px-8 py-5">
         <div className="mb-4">
           <PageHead title="Báo giá" sub="Phí tự tính theo biểu phí Savitax, số báo giá tự đánh theo ngày, xuất Word đúng mẫu SVT.MB03">
+            {res.perms.view && <button onClick={() => downloadWord(null, toast, '/api/admin/sales/quotes/tong-quat')} className={btnGhost}
+              title="Biểu phí chung cho mọi loại hình — gửi khách chưa có phiếu khảo sát">📄 Báo giá tổng quát</button>}
             {res.perms.view && <button onClick={() => setEditor({ mode: 'new' })} className={btnPrimary}>+ Tạo báo giá mới</button>}
           </PageHead>
         </div>
@@ -291,6 +309,10 @@ export default function SalesQuotesPage() {
                             <button onClick={() => setEditor({ mode: 'edit', id: q.id })} className="text-xs px-2.5 py-1 rounded-lg border border-gray-200 hover:bg-gray-50">Mở</button>
                             {exportable && (q.canEdit || res.perms.approve) && (
                               <button onClick={() => downloadWord(q.id, toast)} className="text-xs px-2.5 py-1 rounded-lg border border-gray-200 hover:bg-gray-50">Word</button>
+                            )}
+                            {exportable && (q.canEdit || res.perms.approve) && duocHopDong(q, q.lead_stage) && (
+                              <button onClick={() => downloadWord(q.id, toast, HD_URL)} title="Hợp đồng Word (tự nộp vào Drive của báo giá)"
+                                className="text-xs px-2.5 py-1 rounded-lg border border-[#C9A027] text-[#8A6D12] hover:bg-amber-50">HĐ</button>
                             )}
                             {q.drive_folder_url && <a href={q.drive_folder_url} target="_blank" rel="noopener noreferrer" className="text-xs px-2.5 py-1 rounded-lg border border-gray-200 hover:bg-gray-50">Drive</a>}
                             {q.canEdit && q.contract_status !== 'signed' && (
@@ -936,6 +958,21 @@ function QuoteEditor({ editor, res, toast, onClose, onSavedNew }) {
                 📄 Xuất file Word SVT.MB03
               </button>
             )}
+            {!isNew && (() => {
+              const duoc = exportable && (meta.canEdit || res.perms.approve) && duocHopDong(meta, meta.lead?.stage)
+              const capNhat = r => { if (r?.drive?.folderUrl) setMeta(m => ({ ...m, drive_folder_url: r.drive.folderUrl })) }
+              return (
+                <div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button onClick={() => downloadWord(d.id, toast, HD_URL).then(capNhat)} disabled={!duoc} className={btnGhost + ' !py-2.5'}>📝 Hợp đồng Word</button>
+                    <button onClick={() => xuatHopDongPdf(d.id, toast).then(capNhat)} disabled={!duoc} className={btnGhost + ' !py-2.5'}>📄 Hợp đồng PDF</button>
+                  </div>
+                  {exportable && !duocHopDong(meta, meta.lead?.stage) && (
+                    <p className="text-xs text-gray-500 mt-1">Chuyển tình trạng khách sang “Chốt báo giá” để xuất hợp đồng SVT.MB05.</p>
+                  )}
+                </div>
+              )
+            })()}
             {!isNew && !exportable && (
               <p className="text-xs text-gray-500">
                 {dirty ? 'Lưu thay đổi trước rồi mới xuất file.'
