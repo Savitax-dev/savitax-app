@@ -186,11 +186,14 @@ export default function BangLuong({ quyen }) {
                       <td className="px-3 py-2.5 text-right whitespace-nowrap">{x.kpiApDung ? <><span className={'font-semibold ' + pctMau(x.pctNo)}>{x.pctNo ?? '—'}%</span> → {fmt(x.thuongNo)}</> : <span className="text-xs text-gray-400">nhập tay</span>}</td>
                       <td className="px-3 py-2.5 text-right whitespace-nowrap">
                         <button onClick={() => setMo(mo === x.staff_id ? null : x.staff_id)} className="hover:underline">{fmt(x.doanhThu)}</button>
-                        <span className="text-gray-400"> / {x.laTruongPhong && !x.hcns ? 'TP 20%' : fmt(x.toiThieu)}</span> → <b className="text-violet-800">{fmt(x.thuongDoanhSo)}</b>
+                        <span className="text-gray-400"> / {x.laTruongPhong && !x.hcns && !x.kinhDoanh ? 'TP 20%' : fmt(x.toiThieu)}</span> → <b className="text-violet-800">{fmt(x.thuongDoanhSo)}</b>
                         {/* Phòng HCNS (03/11/2026): thời kỳ lấp tối thiểu trước, phần thời điểm còn dư × 20% */}
                         {x.hcns && <div className="text-[11px] text-gray-500" title={'Thời kỳ lấp mức tối thiểu trước; thiếu thì lấy thời điểm bù; phần thời điểm còn dư × 20%. Thời kỳ vượt không thưởng.'}>
                           TK {fmt(x.hcns.thoiKy)} + TĐ {fmt(x.hcns.thoiDiem)}{x.hcns.thieu ? ' · thiếu ' + fmt(x.hcns.thieu) : ''}{x.hcns.vuot ? ' · vượt ' + fmt(x.hcns.vuot) + ' × 20%' : ''}</div>}
-                        {mo === x.staff_id && <div className="text-left text-xs text-gray-600 mt-1 space-y-0.5 max-h-48 overflow-y-auto">{x.congTyDoanhThu.map(c => <div key={c.id}>{c.ma || c.ten}: {fmt(c.doanhThu)}{c.quy ? ' (quý ÷3)' : ''}{c.khongVat ? ' (không VAT)' : ''}</div>)}
+                        {/* Phòng Kinh doanh (03/12/2026): (doanh số hợp đồng tiền về trong tháng − mốc theo cấp) × tỷ lệ — số của tab Doanh số & thưởng */}
+                        {x.kinhDoanh && <div className={'text-[11px] ' + (x.kinhDoanh.lech ? 'text-red-600' : 'text-gray-500')} title={'Doanh số = tiền hợp đồng về tài khoản trong tháng, chưa VAT (Báo giá → Theo dõi hợp đồng). Mốc + tỷ lệ ở Cài đặt thưởng của Phòng Kinh doanh.'}>
+                          KD {x.kinhDoanh.capDo ? x.kinhDoanh.capDo.toLowerCase() + ' · ' : ''}{x.kinhDoanh.vuot ? 'vượt ' + fmt(x.kinhDoanh.vuot) + ' × ' + x.kinhDoanh.tyLe + '%' : 'chưa đạt mốc'} · {x.kinhDoanh.trangThai}{x.kinhDoanh.lech ? ' (số đã trình khác)' : ''}</div>}
+                        {mo === x.staff_id && <div className="text-left text-xs text-gray-600 mt-1 space-y-0.5 max-h-48 overflow-y-auto">{(x.kinhDoanh?.hopDong || []).map((h, i) => <div key={'kd' + i} className="text-violet-700">{h.cty} · kỳ {h.kyPhi}: về {fmt(h.tienVe)} → DS {fmt(h.doanhSo)}</div>)}{x.congTyDoanhThu.map(c => <div key={c.id}>{c.ma || c.ten}: {fmt(c.doanhThu)}{c.quy ? ' (quý ÷3)' : ''}{c.khongVat ? ' (không VAT)' : ''}</div>)}
                           {(x.hcns?.hoSo || []).map((h, i) => <div key={'td' + i} className="text-violet-700">TĐ · {h.cty} · {h.ten}: {fmt(h.doanhThu)}</div>)}</div>}
                       </td>
                       {/* Bấm số thưởng DVK → từng dòng đã duyệt: dịch vụ · công ty, tiền × % → thưởng (anh yêu cầu 03/11/2026) */}

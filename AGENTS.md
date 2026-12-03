@@ -538,6 +538,10 @@ bộ quy tắc). Anh yêu cầu tách cho dễ sửa: đổi quy tắc bước n
   không thêm dòng lạ; mã ngân hàng nhập ở ô Lương trang nhân viên (sql/36). Chốt = chụp
   nguyên bảng lương vào `luong_bang_chot`; mở chốt bắt buộc lý do. Excel có công thức: KPI tác
   phong tự tính theo phòng; phụ cấp / điều chỉnh ngoại lệ prefill từ app, sửa trên file thì file tự tính.
+- **Thưởng doanh số Phòng Kinh doanh** (anh chốt 03/12/2026, `lib/luong/thuongKinhDoanh.js`): bảng lương tháng N tự tính
+  (doanh số hợp đồng tiền về tháng N − mốc theo cấp) × tỷ lệ — ĐÚNG số tab "Doanh số & thưởng" (revenueByStaff + mốc 30tr thử việc
+  / 35tr chính thức + 10% ở Cài đặt thưởng KD, KHÔNG dùng `doanh_thu_toi_thieu` của hồ sơ lương). Không chờ báo cáo KD duyệt (chỉ
+  hiện trạng thái). Nhân viên phòng KD KHÔNG khai được DVK "Ngoài app" nữa (trước đó khai từng hợp đồng × 10% mà quên trừ mốc).
 - **Lương CTV — phòng remote** (Danxia, Dakshin, CTV Savitax; anh chốt 06/11/2026, sql/51, `lib/luong/luongCtv.js`, tab
   "Lương CTV", API `api/admin/luong/ctv`): TÁCH RIÊNG bảng lương nhân viên (không đụng `luong_bang_chot` / phiếu NV). Không
   chấm công. Hoa hồng = tỷ lệ phòng × doanh thu phí kế toán PHẢI THU theo kỳ, chưa VAT (cùng `doanhThuTheoNhanVien`) —

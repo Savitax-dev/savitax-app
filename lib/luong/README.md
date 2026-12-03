@@ -67,6 +67,11 @@ Dùng chung: `lib/luong/api.js` (quyền, đọc ngày lễ, kiểm tham số �
   GIỮ khai thưởng DVK cho HCNS Thời điểm (anh chọn). TP HCNS (`hcns_leader` ở phòng HCNS, kể cả kiêm nhiệm như chị
   Diệu): thưởng DS phòng = **1% × tổng doanh thu thời kỳ** nhân viên phòng HCNS, **tối đa bằng tổng mức tối thiểu** (anh chốt lại 03/11). Excel ghi số
   app tính cho ô thưởng doanh số HCNS (không công thức). Kiểm: `node --env-file=.env.local scripts/test-luong-hcns.mjs --that`.
+- **Phòng Kinh doanh** (`thuongKinhDoanh.js`, anh chốt 03/12/2026): nhân viên phòng type `kinhdoanh` có doanh thu = doanh số hợp
+  đồng TIỀN VỀ tháng N (Báo giá → Theo dõi hợp đồng, `revenueByStaff` của lib/salesContract.js — chưa VAT, chỉ khoản tính hoa hồng,
+  phí tháng chỉ kỳ đầu); thưởng = (doanh số − mốc theo cấp) × tỷ lệ, mốc + tỷ lệ ở Cài đặt thưởng KD (`sales_bonus_settings`,
+  `sales_staff_bonus`), không cần đặt lương. Không chờ báo cáo thưởng KD duyệt. KD KHÔNG khai DVK "Ngoài app" (route chặn) —
+  khai thêm là cộng trùng. Excel ghi số app tính.
 - **Thưởng dịch vụ khác**: nhân viên tự khai (số tiền × tỉ lệ), trưởng phòng duyệt; dịch vụ ngoài app bắt buộc ghi chú.
 - **Khoản trừ** (chỉ người tham gia BHXH): BHXH 10,5% + KPCĐ 0,5% × lương đóng BHXH + Đoàn phí 40.000.
 - **Công ty đóng** (`congTyDong`, 23/10/2026, KHÔNG trừ lương): BHXH 17,5% + BHYT 3% + BHTN 1% (cùng 10,5% NLĐ = 32% nộp

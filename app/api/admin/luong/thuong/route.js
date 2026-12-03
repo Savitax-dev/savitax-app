@@ -156,6 +156,7 @@ export async function POST(request) {
         const ten = String(body.ten_ngoai || '').trim()
         if (ten.length < 3) return loi('Ghi tên dịch vụ (và công ty) chưa có trên app')
         if (ghiChu.length < 5) return loi('Dịch vụ chưa có trên app thì bắt buộc ghi chú (vd: lý do chưa nhập app, đã thu ngày nào)')
+        if (await laNhanVienKd(supabase, caller.staffId)) return loi(LOI_KD_NGOAI_APP, 403)
         const { data, error } = await supabase.from('luong_dvk_khai').insert({
           staff_id: caller.staffId, nam: nt.nam, thang: nt.thang, service_id: null, client_id: null,
           ten_dv: ('[Ngoài app] ' + ten).slice(0, 300), so_tien: soTien, ty_le: tyLe, tien_thuong: tienThuongDvk(soTien, tyLe),
@@ -200,6 +201,8 @@ export async function POST(request) {
       const ngoaiApp = !d.service_id && !d.hcns_case_service_id
       let tenDv = d.ten_dv
       if (ngoaiApp) {
+        // Dòng KD bị trả lại sửa xong sẽ về "Chờ duyệt" lần nữa → chặn như lúc khai mới
+        if (await laNhanVienKd(supabase, caller.staffId)) return loi(LOI_KD_NGOAI_APP, 403)
         const ten = String(body.ten_ngoai ?? d.ten_dv.replace(/^\[Ngoài app\]\s*/, '')).trim()
         if (ten.length < 3) return loi('Ghi tên dịch vụ (và công ty) chưa có trên app')
         if (ghiChu.length < 5) return loi('Dịch vụ chưa có trên app thì bắt buộc ghi chú')
@@ -244,4 +247,12 @@ export async function POST(request) {
   } catch (e) {
     return loi(e.message || 'Lỗi không rõ', 500)
   }
+}
+
+// Phòng Kinh doanh (anh chốt 03/12/2026): thưởng doanh số tự lên bảng lương từ Báo giá → Theo dõi hợp đồng
+// ((doanh số − mốc) × 10%, lib/luong/thuongKinhDoanh.js) — khai DVK "Ngoài app" là cộng trùng.
+const LOI_KD_NGOAI_APP = 'Phòng Kinh doanh không khai ở đây: thưởng doanh số tự tính trên bảng lương từ tiền về của hợp đồng (Báo giá → Theo dõi hợp đồng). Hợp đồng chưa có thì nhập báo giá + ghi lần thu ở đó.'
+async function laNhanVienKd(supabase, staffId) {
+  const { data } = await supabase.from('staff').select('rooms(type)').eq('id', staffId).maybeSingle()
+  return data?.rooms?.type === 'kinhdoanh'
 }
