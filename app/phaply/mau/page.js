@@ -76,8 +76,13 @@ function SuaChecklist({ tt, sua, toast, load }) {
     <div className="p-panel">
       <div className="p-panel-h">Checklist — {tt.label}</div>
       <div className="p-3 space-y-3">
-        <Field label="Hạn xử lý nội bộ (số ngày, bỏ chủ nhật, ngày nhận là ngày 1)" className="max-w-xs">
-          <input type="number" min="0" className={inputCls + ' num'} value={sla} disabled={!sua} onChange={e => setSla(Number(e.target.value) || 0)} /></Field>
+        {/* một hàng: nhãn · ô số · "ngày" · chú thích xám (trước 03/12/2026 nhãn dài bó trong ô hẹp, xuống dòng xấu) */}
+        <label className="flex items-center gap-2 flex-wrap text-sm">
+          <span className="font-semibold text-gray-700">Hạn xử lý nội bộ</span>
+          <input type="number" min="0" className={inputCls + ' num !w-20 text-center'} value={sla} disabled={!sua} onChange={e => setSla(Number(e.target.value) || 0)} />
+          <span className="text-gray-700">ngày</span>
+          <span className="text-xs text-gray-500">— không tính chủ nhật, ngày nhận hồ sơ là ngày 1</span>
+        </label>
         {BUOC.map(b => {
           const ds = items.map((x, i) => ({ ...x, i })).filter(x => x.stage === b.n)
           return (
