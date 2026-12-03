@@ -2,7 +2,7 @@ import { createClient } from '@supabase/supabase-js'
 import { callerHasPermission } from '@/lib/serverAuth'
 import { classifyTransactions } from '@/lib/bankData'
 import { planSignature, ST_READY, ST_REVIEW } from '@/lib/bankMatch'
-import { executePlan } from '@/lib/bankPost'
+import { executePlan, thangTienVeCua } from '@/lib/bankPost'
 import { tuXuLyGiaoDich } from '@/lib/bankAuto'
 import { phanDaGhi, daGhiCuaGd, conLaiCuaGd, txConLai, themPhan, moTaPhan } from '@/lib/bankPhan'
 
@@ -315,7 +315,7 @@ export async function POST(request) {
     if (!claimed?.length) return Response.json({ error: 'Giao dịch đã được xử lý bởi người khác — tải lại trang' }, { status: 409 })
 
     const note = 'Đối soát NH ' + String(tx.source || '').toUpperCase() + ' ' + fmtDay(tx.tx_time)
-    const res = await executePlan(supabase, c.client.id, c.plan, note, staffId)
+    const res = await executePlan(supabase, c.client.id, c.plan, note, staffId, thangTienVeCua(tx.tx_time))
     const coPhanTruoc = daGhiCuaGd(tx) > 0
     if (!res.ok && !res.done.length) {
       // Chưa ghi được gì -> trả giao dịch về trạng thái mở để thử lại (giữ nguyên các phần đã ghi trước đó).
