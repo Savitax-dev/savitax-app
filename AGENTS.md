@@ -270,7 +270,9 @@ Khách tiềm năng + báo giá SVT.MB03 + báo cáo, dựng 2026-09-11 (commit 
   đổi biểu phí là cả hai đổi. Bên B một chỗ `BEN_B`. Trang Báo giá có nút "Hợp đồng Word / PDF" (route `sales/quotes/hop-dong`,
   `lib/salesHopDong.js`): chỉ khi báo giá xuất được + khách từ bước "Chốt báo giá" (không phải Thất bại); Bên A, phí tháng, khoản phí lấy
   từ báo giá đã lưu; cả hai nút đều nộp file Word vào thư mục Drive của báo giá (PDF không dựng được ở máy chủ — trang in). Kiểm `node scripts/test-hop-dong-docx.mjs`; sửa salesDocx thì so lại báo giá cụ thể
-  không đổi một byte.
+  không đổi một byte. **Nội dung hợp đồng = mẫu SVT.MB05 anh sửa 03/12/2026** (Luật QLT 108/2025, tên tài khoản +
+  PGD Bạch Đằng, Điều 4 trỏ "Báo giá số … ngày …"). Phụ lục 01 của HỢP ĐỒNG khác báo giá vài dòng (chưa phát sinh doanh thu 1tr, tăng/giảm
+  lao động 1tr, mục 14 xin cấp hóa đơn, FDI 3tr…) qua cờ `phanBieuPhi(…, hopDong=true)` — CHỈ đổi chữ in, bảng phí tính báo giá KHÔNG đổi.
 - **Dò trùng**: `phone_norm` / `tax_norm` (MST bỏ số 0 đầu), so cả với `clients` đang phục vụ.
 - Phòng `rooms.type='kinhdoanh'` (và `phaply` — Phòng Pháp lý, sql/43, 31/10/2026, tạm để gán nhân viên) bị loại khỏi KPI/công
   nợ phòng nghiệp vụ như `hcns` — danh sách DUY NHẤT ở `lib/loaiPhong.js` (`PHONG_NGOAI_NGHIEP_VU`); người chỉ thuộc phòng
