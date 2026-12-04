@@ -428,7 +428,8 @@ SQL `sql/40_phantich_xem_phi.sql` (đã chạy). **KHÔNG đưa vào bản clone
   Sheet "BẢNG KÊ HÓA ĐƠN GIẢM THUẾ GTGT THEO NGHỊ QUYẾT…" trong file HTKK là PHỤ LỤC (liệt kê lại hóa đơn bán ra) → bỏ. Sheet
   "TỜ KHAI THUẾ GTGT" trong file phần mềm → `mau: 'tk_pm'` (không có tiền tố `pm_`, không lẫn vào đếm hóa đơn), so từng chỉ
   tiêu với XML đã nộp. Cả năm chỉ cộng kỳ có ĐỦ bảng kê cổng + phần mềm (`gopBangKeKy` kyDu/kyBo). Đổi cách đọc bảng kê thì
-  đổi khoá đệm (`'bangke8|'` ở `docHoSo.js`) — không thì máy nhân viên dùng kết quả đọc cũ.
+  đổi khoá đệm (`'bangke10|'` ở `docHoSo.js`) — không thì máy nhân viên dùng kết quả đọc cũ. Tiêu đề tắt "Số HĐ" / "mẫu HĐ" (bảng
+  kê mua vào tự lập, 04/12/2026) cũng nhận; cột "Trạng thái ĐKT tổ chức" (trạng thái người nộp thuế) KHÔNG phải trạng thái hóa đơn.
 - **Kiểm tra hàng loạt** (`/soatbaocao/hang-loat`, anh yêu cầu 29/11/2026, lõi `lib/phanTich/hangLoat.js`): trỏ MỘT lần thư mục một
   nhân sự / một phòng (tay cầm lưu kho RIÊNG `hang-loat` trong khoMay — KHÔNG ghi chỗ thư mục từng công ty dùng chung với Tờ khai) →
   `timThuMucCongTy` (con có "2. HỒ SƠ KẾ TOÁN" / thư mục năm; xuống tối đa 2 tầng) → `ghepCongTy` (MST tờ khai → mã KH trong tên

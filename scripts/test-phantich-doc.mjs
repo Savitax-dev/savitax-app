@@ -113,6 +113,24 @@ const motCot = docSheetBangKe({ ten: 'Sheet1', hang: [['Ký hiệu hóa đơn', 
   ['C26TMH', '520', '08/04/2026', '0311111111', 'CÔNG TY TNHH VẬT TƯ THÀNH ĐẠT', 1000000, 100000]] }, { chieu: 'mua_vao', mstCty: CTY[0] })
 kiem('chỉ một cột "MST người mua" ở file mua vào → vẫn là MST đối tác', [motCot.hoaDon[0]?.mst, motCot.hoaDon[0]?.ten], ['0311111111', 'CÔNG TY TNHH VẬT TƯ THÀNH ĐẠT'])
 
+// Bảng kê mua vào tự lập kiểu cũ, ĐÃ tra MST một lần (file "kiem tra mua vao" anh gửi 04/12/2026, sheet "TONG HOP"): tiêu đề tắt
+// " mẫu HĐ | Ký hiệu HĐ | Số HĐ | Ngày HĐ", dòng "[2] [3] …" dưới tiêu đề, ngày là số sê-ri Excel, kèm cột "Trạng thái ĐKT tổ chức"
+// của người bán. Trước đây không nhận ra dòng tiêu đề → tải lên Tra cứu tình trạng MST ra 0 hóa đơn.
+console.log('\nBảng kê mua vào tự lập (tiêu đề tắt "Số HĐ", có sẵn cột trạng thái ĐKT người bán):')
+const tuLap = docSheetBangKe({ ten: 'TONG HOP', hang: [
+  [null, null, null, null, null, null, null, null, 14000000, 1, 1400000],
+  [null, ' mẫu HĐ', 'Ký hiệu HĐ', 'Số HĐ', 'Ngày HĐ', 'Tên người bán', 'Mã số thuế người bán', 'Mặt hàng', 'Doanhsốmuachưacóthuế', 'thuế suất', 'ThuếGTGT',
+    'Tổng thanh toán', 'Năm', 'Tên NNT', 'Tên cơ quan thuế', 'Trạng thái ĐKT tổ chức', 'Lý do đóng MST của tổ chức'],
+  [null, '[2]', '[3]', '[4]', '[5]', '[6]', '[7]', '[8]', '[9]', '[10]', '[11]'],
+  ['0311111111-002', 14, 'DA/18P', '4225', 46037, 'CN Cty Vật tư Thành Đạt', '0311111111-002', 'Cân 100kg', 10000000, '10', 1000000, 11000000, 2026,
+    'CHI NHÁNH CÔNG TY VẬT TƯ THÀNH ĐẠT', 'Thuế TP', 'NNT ngừng hoạt động và đã hoàn thành thủ tục chấm dứt hiệu l', 'Giải thể'],
+  [null, 10, null, '408', 46040, 'Cty TNHH Nam Phong', '0333333333', 'Văn phòng phẩm', 4000000, '10', 400000, 4400000, 2026, '', '', 'NNT đang hoạt động', ''],
+] }, { chieu: 'mua_vao' })
+kiem('nhận ra dòng tiêu đề "Số HĐ" → 2 hóa đơn (bỏ dòng "[2] [3] …")', tuLap?.hoaDon?.length, 2)
+kiem('MST + tên người bán, số, mẫu, ngày (số sê-ri Excel)', (h => h && [h.mst, h.ten, h.so, h.mauSo, h.ngay])(tuLap?.hoaDon?.[0]),
+  ['0311111111-002', 'CN Cty Vật tư Thành Đạt', '4225', '14', '2026-01-15'])
+kiem('cột "Trạng thái ĐKT tổ chức" KHÔNG thành trạng thái hóa đơn', tuLap?.hoaDon?.map(h => h.trangThai), ['', ''])
+
 console.log('\nMẫu phần mềm kiểu 1 ("To khai thue GTGT khau tru 01GTGT.xlsx", tiêu đề 2 tầng, dòng nhóm thuế suất):')
 const pm1Mua = [['CÔNG TY TNHH MẪU'], ['Mã số thuế: 0300000001'], ['BẢNG KÊ HOÁ ĐƠN, CHỨNG TỪ CỦA HÀNG HOÁ, DỊCH VỤ MUA VÀO'],
   ['STT', 'Hóa đơn, chứng từ, biên lai nộp thuế', null, null, null, 'Tên người bán', 'Mã số thuế         người bán', 'Giá trị HHDV         mua vào chưa có thuế', 'Thuế GTGT', 'Thuế GTGT         được khấu trừ', 'Ghi chú', 'Diễn giải', 'Hàng hóa, dịch vụ nhập khẩu'],
