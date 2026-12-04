@@ -24,6 +24,7 @@ import {
   coHoTro, chonThuMucCongTy, layThuMucCongTy, quenThuMucCongTy, soatThuMucCongTy, quyenThuMucTreo, CHU_TREO_QUYEN, boCoTreo, ngheHetTreo, boThuMucCuChonLai,
 } from '@/lib/tokhaiLuuDia'
 import { chayGioiHan } from '@/lib/phanTich/hangLoat'
+import OMaCaptcha from '@/components/OMaCaptcha'
 
 const ngayChu = d => d.toISOString().slice(0, 10)
 
@@ -565,9 +566,7 @@ export default function TrangTaiFile() {
             <div className="flex flex-wrap items-center gap-3">
               <img key={captchaDau.khoa} src={captchaDau.anh} alt="Mã captcha"
                 className="bg-white rounded-lg border border-blue-200" style={{ height: 80 }} />
-              <input value={maGo} autoFocus onChange={e => setMaGo(e.target.value)}
-                onKeyDown={e => e.key === 'Enter' && maGo.trim() && traLoiCaptcha(maGo.trim())}
-                placeholder="Gõ mã rồi Enter"
+              <OMaCaptcha value={maGo} onChange={setMaGo} onGui={traLoiCaptcha} anh={captchaDau.anh}
                 className="px-3 py-2 border border-blue-300 rounded-xl text-base font-mono w-52" />
               <button onClick={() => maGo.trim() && traLoiCaptcha(maGo.trim())}
                 className="px-4 py-2 rounded-xl bg-blue-600 text-white text-sm font-medium">Xác nhận</button>

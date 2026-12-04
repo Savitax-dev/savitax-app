@@ -17,6 +17,7 @@ import TabToKhai from '@/components/TabToKhai'
 import { kiemTraTienIch, goiCong, donPhienCu } from '@/lib/portalBridge'
 import { kiemTraKetNoi } from '@/lib/tokhaiKetNoiClient'
 import { moTaTuDoiKy } from '@/lib/tokhaiLich'
+import OMaCaptcha from '@/components/OMaCaptcha'
 
 export default function TrangKetNoi() {
   const router = useRouter()
@@ -193,9 +194,10 @@ function DongCongTy({ cty, dangMo, onMo, onXong, coTienIch }) {
   }
 
   // Người bấm Xác nhận ở ô mã: nếu đang chờ mã cho lượt KIỂM TRA thì trả mã vào Promise kia.
-  function guiCaptcha() {
-    if (!captcha.ma.trim() || !captcha.giaiQuyet) return
-    const ma = captcha.ma.trim()
+  // maTruyen: mã ô OMaCaptcha gửi lên (tự gửi khi gõ đủ ký tự — state chưa kịp cập nhật); bấm nút thì đọc state.
+  function guiCaptcha(maTruyen) {
+    const ma = String(typeof maTruyen === 'string' ? maTruyen : captcha.ma).trim()
+    if (!ma || !captcha.giaiQuyet) return
     const giaiQuyet = captcha.giaiQuyet
     setCaptcha(c => ({ ...c, ma: '', giaiQuyet: null }))
     setThongBao({ loai: 'cho', chu: 'Đang đăng nhập cổng…' })
@@ -212,7 +214,7 @@ function DongCongTy({ cty, dangMo, onMo, onXong, coTienIch }) {
       if (buoc.viec === 'go_captcha') {
         setBuocDongBo('ext:' + buoc.buoc)
         setCaptcha({ maPhien: khoiDau.maPhien, anh: buoc.anhCaptcha, ma: '' })
-        setThongBao({ loai: 'cho', chu: `Gõ mã captcha ${buoc.nhan} rồi Enter.` })
+        setThongBao({ loai: 'cho', chu: `Gõ mã captcha ${buoc.nhan}.` })
         return          // dừng chờ người gõ; guiMaDongBo sẽ gọi tiếp
       }
       if (buoc.viec === 'xong') {
@@ -268,12 +270,13 @@ function DongCongTy({ cty, dangMo, onMo, onXong, coTienIch }) {
 
   // Đồng bộ CHỈ còn đường qua tiện ích — đường máy chủ tự gọi cổng đã bỏ vì không chạy được trên
   // app thật (Vercel bị cổng chặn theo vùng).
-  async function guiMaDongBo() {
-    if (!captcha.ma.trim()) return
+  async function guiMaDongBo(maTruyen) {
+    const ma = String(typeof maTruyen === 'string' ? maTruyen : captcha.ma).trim()
+    if (!ma) return
     setThongBao({ loai: 'cho', chu: 'Đang gửi mã…' })
     const tiep = await fetch('/api/admin/tokhai/sync-ext', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ maPhien: captcha.maPhien, captcha: captcha.ma }),
+      body: JSON.stringify({ maPhien: captcha.maPhien, captcha: ma }),
     }).then(r => r.json())
     if (tiep.error) { setThongBao({ loai: 'loi', chu: tiep.error }); setBuocDongBo(null); return }
     await chayQuaTienIch({ ...tiep, maPhien: captcha.maPhien })
@@ -367,10 +370,9 @@ function DongCongTy({ cty, dangMo, onMo, onXong, coTienIch }) {
               <img src={captcha.anh} alt="Mã captcha" className="bg-white rounded border border-blue-200"
                 style={{ height: 88, imageRendering: 'auto' }} />
               <div className="flex-1 min-w-[180px]">
-                <input value={captcha.ma} autoFocus
-                  onChange={e => setCaptcha(p => ({ ...p, ma: e.target.value }))}
-                  onKeyDown={e => e.key === 'Enter' && (buocDongBo ? guiMaDongBo() : guiCaptcha())}
-                  placeholder="Gõ mã trong ảnh rồi Enter"
+                <OMaCaptcha value={captcha.ma} anh={captcha.anh}
+                  onChange={v => setCaptcha(p => ({ ...p, ma: v }))}
+                  onGui={ma => (buocDongBo ? guiMaDongBo(ma) : guiCaptcha(ma))}
                   className="w-full px-2 py-1.5 border border-blue-300 rounded-lg text-sm font-mono" />
                 <p className="text-[11px] text-gray-500 mt-1">Dễ nhầm: số 0 ↔ chữ o, số 1 ↔ chữ l</p>
                 {buocDongBo === 'tra_cuu' && (

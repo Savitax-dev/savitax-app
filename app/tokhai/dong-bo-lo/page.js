@@ -21,6 +21,7 @@ import { OTong, Chip } from '@/components/tokhaiUI'
 import { kiemTraTienIch } from '@/lib/portalBridge'
 import { chayDongBo } from '@/lib/tokhaiSyncClient'
 import { moTaTuDoiKy } from '@/lib/tokhaiLich'
+import OMaCaptcha from '@/components/OMaCaptcha'
 
 // Mở càng nhiều thì nhân viên gõ được càng xa, nhưng mỗi công ty đang mở là một phiên sống bên
 // cổng, để lâu quá có thể hết phiên. 2 là mức an toàn: gõ xong công ty này là có ngay công ty sau.
@@ -317,9 +318,7 @@ export default function TrangDongBoLo() {
             <div className="flex flex-wrap items-center gap-3">
               <img src={captchaDau.anh} alt="Mã captcha" key={captchaDau.khoa}
                 className="bg-white rounded-lg border border-blue-200" style={{ height: 80 }} />
-              <input value={maGo} autoFocus onChange={e => setMaGo(e.target.value)}
-                onKeyDown={e => e.key === 'Enter' && maGo.trim() && traLoiCaptcha(maGo.trim())}
-                placeholder="Gõ mã rồi Enter"
+              <OMaCaptcha value={maGo} onChange={setMaGo} onGui={traLoiCaptcha} anh={captchaDau.anh}
                 className="px-3 py-2 border border-blue-300 rounded-xl text-base font-mono w-52" />
               <button onClick={() => maGo.trim() && traLoiCaptcha(maGo.trim())}
                 className="px-4 py-2 rounded-xl bg-blue-600 text-white text-sm font-medium">Xác nhận</button>
