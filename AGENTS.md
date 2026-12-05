@@ -581,6 +581,9 @@ LỜI NHẮN (`lib/nhacChungTu.js`, sửa được, nhớ ở localStorage) → 
 nhắn rồi TỰ TICK Checklist. Không gọi máy chủ, không lưu gì. Kiểm: `node scripts/test-nhac-chung-tu.mjs`.
 
 - ⚠ Zalo hiện MỖI lần xuống dòng thành một khoảng cách lớn → lời nhắn tự bỏ dòng trống (`dienLoiNhan`).
+- ⚠ **Chụp ảnh PHẢI qua `chupAnhPng` (`lib/chupAnh.js`)**, đừng gọi html2canvas thẳng: html2canvas đo đường chân chữ bằng một
+  `<img>` mẫu, Tailwind v4 đặt `img{display:block}` → đo sai cả dòng → mọi chữ trên ảnh vẽ thấp xuống (anh báo 05/12/2026 "ảnh
+  trên app chuẩn, chép gửi Zalo lệch dòng"). Helper trả ảnh mẫu về `inline` trong lúc chụp.
 - ⚠ html2canvas vẽ khác trình duyệt: `inline-flex` mất nội dung, `boxShadow` thành lớp phủ xám, chữ trong ô flex lệch xuống →
   khung ảnh dùng `flex` có kích thước cố định, viền thay bóng, số trong vòng tròn căn bằng `lineHeight`.
 - **Zalo Bot ĐANG GÁC** (gỡ khỏi main 26/11, chờ Zalo ra gói Pro): bot chính thức (bot.zapps.me) trong nhóm CHỈ nhận tin có

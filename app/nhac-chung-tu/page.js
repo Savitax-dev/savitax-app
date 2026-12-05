@@ -10,6 +10,7 @@ import { createClient } from '@/lib/supabase'
 import AppShell from '@/components/AppShell'
 import { kyMacDinh, dienLoiNhan, thangChecklist, MAU_LOI_NHAN } from '@/lib/nhacChungTu'
 import AnhThongBao, { RONG, CAO } from '@/components/AnhThongBaoChungTu'
+import { chupAnhPng } from '@/lib/chupAnh'
 
 const KHOA_LOI_NHAN = 'nhacChungTu.loiNhan'
 
@@ -68,11 +69,8 @@ function MotMau({ kyKhai, nhan, ky, loiNhan, doiLoiNhan, veMacDinh }) {
   const tenFile = `thong-bao-chung-tu-${ky.nam}-${String(ky.thang).padStart(2, '0')}-${kyKhai === 'quy' ? 'khai-quy' : 'khai-thang'}.png`
 
   // Chụp khung ảnh cỡ thật (đặt ngoài màn hình) thành PNG
-  async function chup() {
-    await document.fonts.ready
-    const { default: html2canvas } = await import('html2canvas')
-    const cv = await html2canvas(anh.current, { scale: 1, width: RONG, height: CAO, backgroundColor: '#f7f1e7', logging: false })
-    return new Promise((ok, loi) => cv.toBlob(b => (b ? ok(b) : loi(new Error('Không dựng được ảnh'))), 'image/png'))
+  function chup() {
+    return chupAnhPng(anh.current, { width: RONG, height: CAO, backgroundColor: '#f7f1e7' })
   }
   async function chepAnh() {
     try {

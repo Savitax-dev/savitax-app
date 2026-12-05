@@ -5,6 +5,7 @@
 // tab Tài liệu). Chép ảnh / Tải ảnh tự lưu luôn (một thao tác). Nhân viên vẫn TỰ TICK việc trên Checklist.
 import { useEffect, useRef, useState } from 'react'
 import AnhBaoCaoKH, { RONG } from './AnhBaoCaoKH'
+import { chupAnhPng } from '@/lib/chupAnh'
 import {
   DONG, phanTichKy, maKy, nhanKy, khoangKy, tinh, docSo, vietSo, dauKyTuKyTruoc, nhanKetQua, ghiChuKetQua,
   MAU_LOI_NHAN, dienLoiNhan, tenFileAnh, denNgayMacDinh, ngayVN,
@@ -68,12 +69,9 @@ export default function BaoCaoKhachHang({ client, kyBanDau, onDaLuu }) {
   const chu = dienLoiNhan(loiNhanMau, { ky, soLieu, han })
   const baoNhanh = s => { setBao(s); setTimeout(() => setBao(b => (b === s ? '' : b)), 3500) }
 
-  async function chup() {
-    await document.fonts.ready
-    const { default: html2canvas } = await import('html2canvas')
+  function chup() {
     const el = anh.current
-    const cv = await html2canvas(el, { scale: 1, width: RONG, height: el.offsetHeight, backgroundColor: '#ffffff', logging: false, useCORS: true })
-    return new Promise((ok, hong) => cv.toBlob(b => (b ? ok(b) : hong(new Error('Không dựng được ảnh'))), 'image/png'))
+    return chupAnhPng(el, { width: RONG, height: el.offsetHeight, backgroundColor: '#ffffff', useCORS: true })
   }
   // Chép ảnh / Tải ảnh TỰ LƯU số liệu + ảnh vào Tài liệu (anh yêu cầu 28/11/2026: khỏi thao tác 2 lần).
   // Số liệu không đổi so với lần lưu ảnh trước thì không tải thêm ảnh trùng.
