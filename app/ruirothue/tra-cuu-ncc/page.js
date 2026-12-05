@@ -118,8 +118,15 @@ function TraCuuNcc() {
     if (!can.length) return
     huy.current = false
     setChay({ xong: 0, tong: can.length })
-    // Ngủ từng giây để bấm Dừng có tác dụng ngay cả lúc đang chờ VietQR mở khoá
-    const choDem = async ms => { for (let con = ms; con > 0 && !huy.current; con -= 1000) { setChay(c => c && { ...c, choDen: Date.now() + con }); await ngu(Math.min(1000, con)) } setChay(c => c && { ...c, choDen: 0 }) }
+    // Ngủ từng giây để bấm Dừng có tác dụng ngay cả lúc đang chờ VietQR mở khoá. Chờ theo GIỜ THẬT (mốc `den`), không trừ
+    // 1 giây mỗi vòng: tab bị ẩn thì Chrome làm chậm bộ hẹn giờ (sau 5 phút ẩn ~1 phút mới chạy một lần) → đếm theo vòng
+    // thì 5 phút chờ thành hàng giờ, phải để trang trước mặt mới chạy (anh báo 05/12/2026).
+    const choDem = async ms => {
+      const den = Date.now() + ms
+      setChay(c => c && { ...c, choDen: den })
+      while (!huy.current && Date.now() < den) { setChay(c => c && { ...c }); await ngu(Math.min(1000, den - Date.now())) }
+      setChay(c => c && { ...c, choDen: 0 })
+    }
     for (let i = 0; i < can.length; i++) {
       if (huy.current) break
       const kq = await N.traVietQR(can[i].mst, { huy: () => huy.current })
