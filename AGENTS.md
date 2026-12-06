@@ -601,6 +601,24 @@ mới mỗi đêm nên chạy lại mỗi lần), máy chủ thử `pl-dev` cổ
   sơ tiếp theo (hoạt động lại / gia hạn / giải thể) = đã xử lý; nhắc khách được cả khi hồ sơ đã đóng. Dải cảnh báo hiện ở MỌI trang nhóm.
   Kiểm `test-phaply-nhom [--that]`. Hạn thông báo = 3 ngày làm việc (T2–T6, CHƯA trừ ngày lễ).
 
+## Quy trình ISO (`/quy-trinh`, menu "📘 Quy trình ISO")
+
+Anh chốt 06/12/2026: 11 quy trình Savitax V3 (hiệu lực 01/01/2027) đưa lên app cho MỌI nhân viên tự đọc — sơ đồ vòng đời →
+bấm quy trình mở ngăn đọc (Tóm tắt · Các bước · Biểu mẫu · Bản PDF), tìm không dấu trong cả 11 bộ, link thẳng
+`/quy-trinh?qt=QT.06#m-3-4`. **KHÔNG đưa vào bản clone** (bỏ `app/quy-trinh`, `components/iso`, `lib/iso`, `app/api/admin/iso`,
+2 script `iso-*`, mục menu trong Sidebar).
+
+- ⚠ Bộ Savitax là **11 QT** ở `D:\Savitax ISO 9001-2015\Quy Trinh v3`; bộ **8 QT** ("Quy Trinh v3 - Anpha - Savitax") là bản CHUYỂN
+  GIAO cho khách — đừng nạp nhầm (script dừng nếu thư mục không đúng 11 file).
+- **Nội dung = file Word gốc**: `node scripts/iso-nap-noi-dung.mjs` → `lib/iso/noiDung.json` + ảnh sơ đồ `lib/iso/anh/`. Anh sửa
+  Word thì chạy lại, KHÔNG sửa tay JSON. Sơ đồ vòng đời, link "Làm ở đâu" (tên công cụ → trang app), ghi chú "⚠ Đang áp dụng"
+  (luật app đổi mà Word chưa sửa — vd QT.06 khoá ghi tay 03/12) ở `lib/iso/cauHinh.js`.
+- **PDF ban hành** "chỉ xem, không tải" (anh chốt): `scripts/iso-ky-tai-len.mjs <ảnh chữ ký+dấu.png> --tai-len` đóng chữ ký Giám
+  đốc + dấu vào ô PHÊ DUYỆT (dò vị trí bằng pdfjs), cắt phông bằng PyMuPDF (Word nhúng nguyên Segoe UI Emoji 4 MB → quá giới hạn
+  4,5 MB của Vercel), tải lên bucket RIÊNG `iso`. ⛔ Ảnh chữ ký + dấu KHÔNG vào git. Route `/api/admin/iso/pdf` đóng dấu chìm tên
+  người xem + giờ xem lên từng trang (`lib/iso/dauChim.js`) rồi trả `no-store`; trình duyệt vẽ ra canvas, không nút tải / in.
+  Ô Soạn thảo / Kiểm tra để trống (anh chốt). Tên "Đinh Thị Huyền" đã điền trong Word.
+
 ## Phân hệ Hóa đơn điện tử — ĐANG GÁC (13/10/2026)
 
 Cổng hoadondientu.gdt.gov.vn **chặn** cả đăng nhập gửi từ tiện ích lẫn lượt đọc chạy trong tab đã

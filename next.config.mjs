@@ -30,6 +30,9 @@ const nextConfig = {
     '/tokhai/huong-dan': ['./docs/huong-dan-phan-he-to-khai.md'],
     '/phaply/huong-dan': ['./docs/huong-dan-phan-he-phap-ly.md'],
     '/api/admin/tai-lieu/anh/[ten]': ['./docs/img/**'],
+    // Quy trình ISO: ảnh sơ đồ + phông Arimo để đóng dấu chìm tên người xem lên PDF
+    '/api/admin/iso/anh/[ten]': ['./lib/iso/anh/**'],
+    '/api/admin/iso/pdf': ['./public/fonts/Arimo-Regular.ttf'],
   },
 };
 

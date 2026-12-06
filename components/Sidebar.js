@@ -318,6 +318,8 @@ export default function Sidebar({ onClose }) {
         <NavItem href="/dashboard"  icon="🏠" label="Trang chủ"           pathname={pathname} onClose={onClose} />
         <NavItem href="/clients"    icon="🏢" label="Danh sách công ty"   pathname={pathname} onClose={onClose} />
         {canChamCong && <NavItem href="/luong" icon="🗓️" label="Chấm công & Lương" pathname={pathname} onClose={onClose} />}
+        {/* Mọi nhân viên (anh chốt 06/12/2026). Phân hệ riêng Savitax — bản clone bỏ dòng này + app/quy-trinh. */}
+        <NavItem href="/quy-trinh" icon="📘" label="Quy trình ISO" pathname={pathname} onClose={onClose} />
 
         {!noAccounting && <SectionLabel>Kế toán</SectionLabel>}
         {!noAccounting && <NavItem href="/checklist"  icon="📋" label="Checklist công việc" pathname={pathname} onClose={onClose} />}
