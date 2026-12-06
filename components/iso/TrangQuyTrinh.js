@@ -268,9 +268,9 @@ export default function TrangQuyTrinh({ noiDung }) {
           </div>
         </div>
         <div className="cong-cu">
+          <button type="button" className="nut do" onClick={() => moQt('SO-TAY')}>📕 Sổ tay ISO</button>
           <input value={tim} onChange={e => setTim(e.target.value)} placeholder="🔍 Tìm trong 11 quy trình — vd: nợ tồn, ĐNTT, thư mục, bàn giao, KPI…" />
           <span className="hieu-luc">Phiên bản {q0?.phienBan} · hiệu lực {q0?.hieuLuc}</span>
-          <button type="button" className="nut vang" onClick={() => moQt('SO-TAY')}>📗 Sổ tay ISO</button>
         </div>
       </div>
 
@@ -299,7 +299,24 @@ export default function TrangQuyTrinh({ noiDung }) {
         <div className="pha">
           <h3>② PHỤC VỤ HÀNG THÁNG — lặp lại mỗi kỳ</h3>
           <div className="vong">
-            <div className="tron"><div><b>Mỗi tháng / quý</b>theo Checklist công việc<br />mốc ngày 05 → 30</div></div>
+            {/* Vòng elip LIỀN MẠCH chạy qua 3 thẻ (tâm 300,150 · bán trục 215×108 trong khung 600×300 — .vong giữ đúng tỉ lệ
+                này nên thẻ đặt theo % nằm đúng trên vòng). Mỗi đoạn giữa hai thẻ một đầu mũi tên, theo chiều kim đồng hồ:
+                QT.05 (trên) → QT.06 (dưới phải) → QT.04 (dưới trái) → QT.05. */}
+            <svg className="mui-vong" viewBox="0 0 600 300" aria-hidden="true">
+              <defs>
+                <linearGradient id="iso-vong" x1="0" y1="0" x2="600" y2="0" gradientUnits="userSpaceOnUse">
+                  <stop offset="0" stopColor="#223E9F" /><stop offset=".5" stopColor="#1B7EB8" /><stop offset="1" stopColor="#1B9668" />
+                </linearGradient>
+                <marker id="iso-dau" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+                  <path d="M0 0 L10 5 L0 10 z" fill="#1B7EB8" />
+                </marker>
+              </defs>
+              <path className="co-dau" d="M300 42 A215 108 0 0 1 494.9 104.3" />
+              <path className="co-dau" d="M494.9 104.3 A215 108 0 0 1 300 258" />
+              <path className="co-dau" d="M300 258 A215 108 0 0 1 105.1 104.3" />
+              <path d="M105.1 104.3 A215 108 0 0 1 300 42" />
+            </svg>
+            <div className="tron"><div><b>Mỗi tháng / quý</b>theo Checklist<br />mốc ngày 05 → 30</div></div>
             {SO_DO.vong.map((t, i) => veThe({ ...t, lop: 'v' + i }))}
           </div>
         </div>
