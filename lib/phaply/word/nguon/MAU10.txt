@@ -5,6 +5,7 @@
 @ngang
 @co 10
 @le 15/15/15/15
+@ky 4
 #ci Mẫu số 10
 #ci (Ban hành kèm theo Thông tư số 121/2026/TT-BTC ngày 21 tháng 08 năm 2026 của Bộ Tài chính)
 ~

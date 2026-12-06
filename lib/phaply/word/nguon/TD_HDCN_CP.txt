@@ -1,3 +1,4 @@
+@ky 4
 // Hợp đồng chuyển nhượng cổ phần (CP). Bên A = nhóm ô "Bên chuyển nhượng" (tt_cn_), Bên B = "Bên nhận chuyển nhượng" (tt_nb_).
 // Theo bản phòng (2_MẪU HỢP ĐỒNG CHUYỂN NHƯỢNG / 2_…CỔ PHẦN.pdf): 7 điều, lập 03 bản, Tổng giám đốc / Giám đốc ký xác nhận.
 // Một hợp đồng = một cặp chuyển nhượng. Khác bản phòng: "Thẻ Căn cước số" → "Số định danh cá nhân".

@@ -5,6 +5,7 @@
 @co 12
 @gian 70
 @le 20/15/25/15
+@ky 4
 #c Mẫu số: **08-MST**
 #c (Kèm theo Thông tư số 90/2026/TT-BTC ngày 30/6/2026 của Bộ trưởng Bộ Tài chính)
 ~
