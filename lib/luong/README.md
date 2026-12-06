@@ -92,6 +92,11 @@ Dùng chung: `lib/luong/api.js` (quyền, đọc ngày lễ, kiểm tham số �
   nhập}; mỗi khoản BẮT BUỘC nội dung; phụ cấp không âm, điều chỉnh ±. Máy chủ tự cộng ra `phu_cap` / `dieu_chinh` / `ly_do`
   (số TỔNG — thuế, Excel, chốt đọc như cũ). Bảng lương hiện tổng, rê chuột hiện từng khoản; phiếu lương liệt kê từng khoản.
   Bản ghi trước sql/47 dựng lại thành khoản từ hai cột tổng (`dongCuaBanGhi`). Bộ kiểm `scripts/test-luong-dieu-chinh.mjs`.
+- **Hoàn 4% VAT** (anh chốt 06/12/2026, spec `docs/spec/luong-hoan-vat-4.md`): loại khoản thứ ba `hoan_vat` trong cùng hộp
+  nhập — kế toán nhập thẳng SỐ TIỀN HOÀN (số dương) + nội dung (`chuanHoaDong(..., { choHoanVat: true })`; máy chủ chặn
+  người chưa đặt lương tháng đó và người phòng remote). KHÔNG vào thu nhập → không thuế TNCN / BHXH; `tinhThuNhapThucLinh` cộng thẳng vào thực lĩnh (→ file chuyển
+  khoản). Tổng lấy từ `chi_tiet` (`tongHoanVat`), không cột mới, không SQL. Bảng lương: thẻ "Hoàn 4% VAT" + cột chỉ hiện khi
+  tháng có người được hoàn; phiếu lương chỉ hiện khi người đó có; Excel cột ✎ ngay trước THỰC LĨNH. KHÔNG áp Lương CTV.
 - **Phiếu lương**: chốt → "Gửi nhân viên xác nhận" → mỗi người chỉ thấy phiếu mình (tab Phiếu lương của tôi),
   Xác nhận / Báo sai (ghi chú). Mở chốt = thu hồi phiếu. Gửi lại: ai đã xác nhận mà thực lĩnh không đổi thì giữ.
 

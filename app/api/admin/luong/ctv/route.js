@@ -175,12 +175,14 @@ export async function POST(request) {
       if (!st) return loi('Không tìm thấy người')
       const { data: ph } = st.room_id ? await supabase.from('rooms').select('type').eq('id', st.room_id).maybeSingle() : { data: null }
       if (ph?.type !== 'remote') return loi('Người này không thuộc phòng CTV / remote — nhập điều chỉnh ở tab Bảng lương', 400)
-      const dongGui = (Array.isArray(body.dong) ? body.dong : []).map(d => ({ ...d, loai: 'dieu_chinh' }))
+      // dòng Hoàn 4% VAT (chỉ bảng lương nhân viên) KHÔNG bao giờ đổi thành điều chỉnh chịu thuế — bỏ khỏi bản gửi, giữ nguyên bản cũ
+      const dongGui = (Array.isArray(body.dong) ? body.dong : []).filter(d => d?.loai !== 'hoan_vat').map(d => ({ ...d, loai: 'dieu_chinh' }))
       const { data: cu, error: eCu } = await supabase.from('luong_dieu_chinh').select('chi_tiet')
         .eq('nam', nt.nam).eq('thang', nt.thang).eq('staff_id', body.staffId).maybeSingle()
       if (eCu) return loi(/chi_tiet/.test(eCu.message) ? 'Chưa chạy sql/47_luong_dieu_chinh_nhieu_dong.sql' : eCu.message, 500)
       const kq = chuanHoaDong(dongGui, cu?.chi_tiet, caller.staffId, new Date().toISOString())
       if (kq.loi) return loi(kq.loi)
+      kq.dong = [...kq.dong, ...(Array.isArray(cu?.chi_tiet) ? cu.chi_tiet : []).filter(d => d?.loai === 'hoan_vat')]
       const { error } = await supabase.from('luong_dieu_chinh').upsert({
         nam: nt.nam, thang: nt.thang, staff_id: body.staffId, phu_cap: 0, dieu_chinh: kq.dieuChinh,
         ly_do: kq.lyDo, chi_tiet: kq.dong, sua_boi: caller.staffId, sua_luc: new Date().toISOString(),

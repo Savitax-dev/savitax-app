@@ -100,7 +100,7 @@ export default function PhieuLuongCuaToi() {
             <div>
               <div className="text-xs font-bold text-amber-700 uppercase tracking-wide mt-2 mb-1">Khoản khác</div>
               {/* Nhiều khoản (sql/47, 02/11/2026): mỗi khoản một dòng kèm nội dung; phiếu chốt cũ hiện như trước */}
-              {x.dongDieuChinh?.length ? x.dongDieuChinh.map((z, i) => (
+              {x.dongDieuChinh?.filter(z => z.loai !== 'hoan_vat').length ? x.dongDieuChinh.filter(z => z.loai !== 'hoan_vat').map((z, i) => (
                 <Dong key={i} nhan={z.loai === 'phu_cap' ? 'Phụ cấp' : 'Điều chỉnh'} phu={z.noi_dung || null} giaTri={z.so_tien} mau={z.so_tien < 0 ? 'text-rose-600' : 'text-gray-900'} />
               )) : <>
                 <Dong nhan="Phụ cấp" giaTri={x.phuCap} />
@@ -119,6 +119,13 @@ export default function PhieuLuongCuaToi() {
                 <Dong nhan="Thu nhập chịu thuế" giaTri={x.thueTncn.thuNhapChiuThue} />
                 <Dong nhan="Thu nhập tính thuế" giaTri={x.thueTncn.thuNhapTinhThue} />
                 <Dong nhan="Thuế TNCN phải nộp" phu={x.thueTncn.cach === 'luy_tien' ? null : x.thueTncn.cach === 'khong_ap_dung' ? 'Không áp dụng thuế TNCN' : 'Thử việc / học việc: khấu trừ 10%'} giaTri={x.thueTncn.thue} mau="text-red-700" am />
+              </>}
+              {/* Hoàn 4% VAT (anh chốt 06/12/2026): không tính thuế TNCN, cộng thẳng vào thực lĩnh — chỉ hiện khi người này có */}
+              {x.hoanVat > 0 && <>
+                <div className="text-xs font-bold text-teal-700 uppercase tracking-wide mt-3 mb-1">Hoàn 4% VAT (không tính thuế)</div>
+                {(x.dongDieuChinh || []).filter(z => z.loai === 'hoan_vat').map((z, i) => (
+                  <Dong key={'hv' + i} nhan={z.noi_dung || 'Hoàn 4% VAT'} giaTri={z.so_tien} mau="text-teal-700" />
+                ))}
               </>}
               <div className="text-xs font-bold text-cyan-700 uppercase tracking-wide mt-3 mb-1">Tài khoản ngân hàng</div>
               {x.nganHang?.stk ? <>

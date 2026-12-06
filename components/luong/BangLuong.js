@@ -26,13 +26,14 @@ export default function BangLuong({ quyen }) {
   const moSua = x => {
     setLoiSua(null)
     const dong = (x.dongDieuChinh || []).map(d => ({ ...d, khoa: d.id || Math.random(), id: String(d.id || '').startsWith('cu-') ? undefined : d.id }))
-    setSua({ staff_id: x.staff_id, ten: x.ten || '', phong: x.phong || '', thucLinh: x.thucLinh,
+    setSua({ staff_id: x.staff_id, ten: x.ten || '', phong: x.phong || '', thucLinh: x.thucLinh, coLuong: x.luongCoBan != null,
       dong: dong.length ? dong : [{ khoa: Math.random(), loai: 'phu_cap', so_tien: 0, noi_dung: '' }] })
   }
   const luuDieuChinh = async () => {
     setLoiSua(null)
     try {
-      const dong = sua.dong.filter(x => Number(x.so_tien) || String(x.noi_dung || '').trim()).map(x => ({ id: x.id, loai: x.loai, so_tien: Number(x.so_tien) || 0, noi_dung: x.noi_dung }))
+      const dong = sua.dong.filter(x => Number(x.so_tien) || String(x.noi_dung || '').trim())
+        .map(x => ({ id: x.id, loai: x.loai, so_tien: Number(x.so_tien) || 0, noi_dung: x.noi_dung }))
       const res = await fetch('/api/admin/luong/chot', { method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ viec: 'dieu_chinh', nam: ky.nam, thang: ky.thang, staffId: sua.staff_id, dong }) })
       const j = await res.json()
@@ -58,6 +59,8 @@ export default function BangLuong({ quyen }) {
     .sort((a, b) => (a.phong ? 0 : 1) - (b.phong ? 0 : 1) || String(a.phong).localeCompare(String(b.phong), 'vi')
       || (b.laTruongPhong ? 1 : 0) - (a.laTruongPhong ? 1 : 0) || String(a.ten).localeCompare(String(b.ten), 'vi'))
   const tong = f => ds.reduce((a, x) => a + (Number(x[f]) || 0), 0)
+  // Cột Hoàn 4% VAT chỉ hiện khi tháng này có người được hoàn (anh chốt 06/12/2026)
+  const coHoanVat = (d?.dong || []).some(x => x.hoanVat > 0)
 
   const thangChon = []
   for (let i = 0; i < 6; i++) {
@@ -100,7 +103,7 @@ export default function BangLuong({ quyen }) {
             <div key={i} className="flex gap-2 py-1 border-t border-gray-100 first:border-t-0">
               <div className="flex-1 min-w-0">
                 <div className="text-gray-800">{x.noi_dung || <i className="text-amber-600">chưa có nội dung</i>}</div>
-                <div className="text-[11px] text-gray-400">{x.loai === 'phu_cap' ? 'Phụ cấp' : 'Điều chỉnh'}{x.tenNguoi ? ' · Nhập: ' + x.tenNguoi : ''}</div>
+                <div className="text-[11px] text-gray-400">{x.loai === 'phu_cap' ? 'Phụ cấp' : x.loai === 'hoan_vat' ? 'Hoàn 4% VAT' : 'Điều chỉnh'}{x.tenNguoi ? ' · Nhập: ' + x.tenNguoi : ''}</div>
               </div>
               <div className={'font-semibold whitespace-nowrap ' + (x.so_tien < 0 ? 'text-rose-600' : 'text-emerald-700')}>{x.so_tien > 0 ? '+' : ''}{fmt(x.so_tien)}</div>
             </div>
@@ -118,7 +121,7 @@ export default function BangLuong({ quyen }) {
 
       {d && (
         <>
-          {/* 15 thẻ: hàng 1 (8) các khoản thu nhập, hàng 2 (7) tổng / khoản trừ / thực lĩnh — thêm thẻ DS phòng 02/11/2026 */}
+          {/* 16 thẻ: hàng 1 (8) các khoản thu nhập, hàng 2 (8) tổng / khoản trừ / hoàn 4% VAT / thực lĩnh — thêm thẻ DS phòng 02/11/2026, Hoàn VAT 06/12/2026 */}
           <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2">
             {[['Lương theo công', tong('luongTheoCong'), 'bg-blue-50 border-blue-200 text-blue-900'],
               ['Thưởng KPI công việc', tong('thuongViec'), 'bg-emerald-50 border-emerald-200 text-emerald-900'],
@@ -135,6 +138,8 @@ export default function BangLuong({ quyen }) {
               // Phần công ty đóng (không trừ lương) + tổng nộp cơ quan BHXH 32% (anh yêu cầu 23/10/2026).
               ['Cty đóng BH + KPCĐ', ds.reduce((a, x) => a + (x.congTyDong?.tong || 0), 0), 'bg-indigo-50 border-indigo-200 text-indigo-900'],
               ['Tổng nộp BHXH (32%)', ds.reduce((a, x) => a + (x.khauTru?.bhxh || 0) + (x.congTyDong?.nopBhxh || 0), 0), 'bg-indigo-100 border-indigo-300 text-indigo-950'],
+              // Hoàn 4% VAT: không tính thuế, cộng thẳng vào thực lĩnh — lấp ô trống hàng 2 (anh yêu cầu 06/12/2026)
+              ['Hoàn 4% VAT', tong('hoanVat'), 'bg-teal-50 border-teal-200 text-teal-900'],
               ['Thực lĩnh', tong('thucLinh'), 'bg-gray-900 border-gray-900 text-white']].map(([l, v, c]) => (
               <div key={l} className={'rounded-xl border px-3 py-2 ' + c}><div className="text-[11px] font-medium opacity-80 leading-tight truncate">{l}</div><div className="text-lg font-bold leading-tight mt-0.5">{fmt(v)}</div></div>
             ))}
@@ -162,6 +167,7 @@ export default function BangLuong({ quyen }) {
                   <th className="sticky top-0 z-10 bg-gray-50 border-b border-gray-200 px-3 py-3 font-semibold text-right">Tổng thưởng</th>
                   <th className="sticky top-0 z-10 bg-gray-50 border-b border-gray-200 px-3 py-3 font-semibold text-right text-rose-700">Trừ BHXH · KPCĐ · Đoàn</th>
                   <th className="sticky top-0 z-10 bg-gray-50 border-b border-gray-200 px-3 py-3 font-semibold text-right text-red-700">Thuế TNCN</th>
+                  {coHoanVat && <th className="sticky top-0 z-10 bg-gray-50 border-b border-gray-200 px-3 py-3 font-semibold text-right text-teal-700" title="4% giá trị hóa đơn nhân viên mang về — không tính thuế TNCN, cộng thẳng vào thực lĩnh">Hoàn 4% VAT</th>}
                   <th className="sticky top-0 z-10 bg-gray-50 border-b border-gray-200 px-3 py-3 font-semibold text-right">Thực lĩnh</th>
                   {d.daChot?.daGui && <th className="sticky top-0 z-10 bg-gray-50 border-b border-gray-200 px-3 py-3 font-semibold">Nhân viên xác nhận</th>}
                   <th className="sticky top-0 z-10 bg-gray-50 border-b border-gray-200 px-3 py-3 font-semibold">Cần xem</th>
@@ -171,7 +177,7 @@ export default function BangLuong({ quyen }) {
                     <Fragment key={x.staff_id}>
                     {(i === 0 || ds[i - 1].phong !== x.phong) && (
                       <tr className="bg-rose-50/70 border-t-2 border-rose-200">
-                        <td colSpan={19} className="sticky left-0 px-3 py-2 text-sm font-bold text-[#8B1A1A]">
+                        <td colSpan={20} className="sticky left-0 px-3 py-2 text-sm font-bold text-[#8B1A1A]">
                           🏢 {x.phong ? 'Phòng ' + x.phong : 'Chưa xếp phòng'} <span className="font-normal text-gray-500">· {ds.filter(y => y.phong === x.phong).length} người</span>
                         </td>
                       </tr>
@@ -239,7 +245,7 @@ export default function BangLuong({ quyen }) {
                         {(() => {
                           // Bảng lương chỉ hiện TỔNG; rê chuột hiện từng khoản (anh yêu cầu 02/11/2026). Bản chốt cũ chưa có
                           // dongDieuChinh thì dựng lại từ hai cột tổng.
-                          const dong = x.dongDieuChinh || [
+                          const dong = x.dongDieuChinh ? x.dongDieuChinh.filter(z => z.loai !== 'hoan_vat') : [
                             ...(x.phuCap ? [{ loai: 'phu_cap', so_tien: x.phuCap, noi_dung: x.lyDoDieuChinh, tenNguoi: x.nguoiNhapDieuChinh }] : []),
                             ...(x.dieuChinh ? [{ loai: 'dieu_chinh', so_tien: x.dieuChinh, noi_dung: x.lyDoDieuChinh, tenNguoi: x.nguoiNhapDieuChinh }] : [])]
                           const tongDc = (x.phuCap || 0) + (x.dieuChinh || 0)
@@ -253,7 +259,7 @@ export default function BangLuong({ quyen }) {
                             </div>
                           )
                         })()}
-                        {d.duocChot && !d.daChot && <div><button onClick={() => moSua(x)} className="text-xs text-[#8B1A1A] underline">{x.phuCap || x.dieuChinh ? 'Sửa' : 'Nhập'}</button></div>}
+                        {d.duocChot && !d.daChot && <div><button onClick={() => moSua(x)} className="text-xs text-[#8B1A1A] underline">{x.phuCap || x.dieuChinh || x.hoanVat ? 'Sửa' : 'Nhập'}</button></div>}
                       </td>
                       <td className="px-3 py-2.5 text-right font-bold text-gray-900">{fmt(x.tongThuong)}</td>
                       <td className="px-3 py-2.5 text-right text-rose-700 whitespace-nowrap">{x.khauTru?.tong ? <span title={'BHXH ' + fmt(x.khauTru.bhxh) + ' · KPCĐ ' + fmt(x.khauTru.kpcd) + ' · Đoàn phí ' + fmt(x.khauTru.doanPhi)}>−{fmt(x.khauTru.tong)}</span> : <span className="text-xs text-gray-400">không BHXH</span>}</td>
@@ -264,6 +270,16 @@ export default function BangLuong({ quyen }) {
                           : '10% × tổng thu nhập ' + fmt(x.thueTncn.thuNhapChiuThue)}>
                           {x.thueTncn.cach === 'luy_tien' ? 'lũy tiến' + (x.soNguoiPhuThuoc ? ' · ' + x.soNguoiPhuThuoc + ' NPT' : '') : x.thueTncn.cach === 'khong_ap_dung' ? 'không áp dụng thuế' : 'khấu trừ 10%'}</div>
                       </>}</td>
+                      {coHoanVat && <td className="px-3 py-2.5 text-right whitespace-nowrap">{x.hoanVat > 0 ? (() => {
+                        const hv = (x.dongDieuChinh || []).filter(z => z.loai === 'hoan_vat')
+                        return (
+                          <div className="inline-block cursor-help" onMouseLeave={() => setXemDc(null)}
+                            onMouseEnter={e => { const r = e.currentTarget.getBoundingClientRect(); setXemDc({ x: r.right, y: r.bottom + 4, ten: x.ten, dong: hv }) }}>
+                            <div className="font-semibold text-teal-700 border-b border-dotted border-teal-300">+{fmt(x.hoanVat)}</div>
+                            <div className="text-[11px] text-gray-500">{hv.length} hóa đơn</div>
+                          </div>
+                        )
+                      })() : null}</td>}
                       <td className="px-3 py-2.5 text-right font-bold text-gray-900 whitespace-nowrap">{x.luongCoBan === null ? '—' : fmt(x.thucLinh)}
                         {x.nganHang?.stk && <div className="text-[11px] font-normal text-gray-500" title={x.nganHang.ten + ' · ' + x.nganHang.stk + ' · ' + x.nganHang.chu}>🏦 {x.nganHang.ten || 'NH'} ·· {x.nganHang.stk.slice(-4)}</div>}
                       </td>

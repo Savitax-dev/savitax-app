@@ -89,14 +89,26 @@ export async function POST(request) {
       const { data: cu, error: eCu } = await supabase.from('luong_dieu_chinh').select('chi_tiet')
         .eq('nam', nt.nam).eq('thang', nt.thang).eq('staff_id', body.staffId).maybeSingle()
       if (eCu) return loi(/chi_tiet/.test(eCu.message) ? 'Chưa chạy sql/47_luong_dieu_chinh_nhieu_dong.sql — nhờ quản trị chạy trong Supabase rồi thử lại' : eCu.message, 500)
-      const kq = chuanHoaDong(body.dong, cu?.chi_tiet, caller.staffId, new Date().toISOString())
+      // choHoanVat: khoản Hoàn 4% VAT (anh chốt 06/12/2026) — chỉ bảng lương nhân viên, máy chủ tự tính 4% giá trị hóa đơn
+      const kq = chuanHoaDong(body.dong, cu?.chi_tiet, caller.staffId, new Date().toISOString(), { choHoanVat: true })
       if (kq.loi) return loi(kq.loi)
+      if (kq.hoanVat > 0) {
+        // Hoàn VAT chỉ cho người CÓ lương tháng này (không thì thực lĩnh không vào file chuyển khoản / phiếu → tiền không
+        // ai trả) và KHÔNG thuộc phòng remote (lương CTV không có khoản này — lưu bên CTV sẽ thành điều chỉnh chịu thuế).
+        const { data: stR } = await supabase.from('staff').select('room_id').eq('id', body.staffId).maybeSingle()
+        const { data: ph } = stR?.room_id ? await supabase.from('rooms').select('type').eq('id', stR.room_id).maybeSingle() : { data: null }
+        if (ph?.type === 'remote') return loi('Người phòng CTV / remote không áp dụng Hoàn 4% VAT', 400)
+        const { data: ln, error: eLn } = await supabase.from('luong_nhan_vien').select('id').eq('staff_id', body.staffId)
+          .lte('ap_dung_tu', nt.nam + '-' + String(nt.thang).padStart(2, '0') + '-01').limit(1)
+        if (eLn) return loi(eLn.message, 500)
+        if (!ln?.length) return loi('Người này chưa đặt lương tháng ' + nt.thang + '/' + nt.nam + ' — đặt lương trước rồi mới nhập Hoàn 4% VAT', 400)
+      }
       const { error } = await supabase.from('luong_dieu_chinh').upsert({
         nam: nt.nam, thang: nt.thang, staff_id: body.staffId, phu_cap: kq.phuCap, dieu_chinh: kq.dieuChinh,
         ly_do: kq.lyDo, chi_tiet: kq.dong, sua_boi: caller.staffId, sua_luc: new Date().toISOString(),
       }, { onConflict: 'nam,thang,staff_id' })
       if (error) return loi(error.message, 500)
-      return Response.json({ ok: true, phuCap: kq.phuCap, dieuChinh: kq.dieuChinh, soDong: kq.dong.length })
+      return Response.json({ ok: true, phuCap: kq.phuCap, dieuChinh: kq.dieuChinh, hoanVat: kq.hoanVat, soDong: kq.dong.length })
     }
 
     // ── Gửi phiếu lương cho nhân viên xác nhận ────────────────────────────
