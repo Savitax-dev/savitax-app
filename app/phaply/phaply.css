@@ -94,6 +94,11 @@
 
 /* Khối nội dung + tiêu đề khối — nền trắng, chữ đậm, gạch dưới mảnh */
 .pl-ui .p-panel { background: var(--pl-surface); border: 1px solid var(--pl-line); border-radius: 14px; overflow: hidden; }
+/* khung có lớp cuộn của Tailwind (overflow-auto / -x- / -y-) phải cuộn được — trước 06/12/2026 'overflow: hidden' ở trên đè mất (cùng độ ưu
+   tiên cao hơn): khung Xem của Mẫu Word không lướt xuống được, bảng rộng ở Báo cáo pháp lý không kéo ngang được */
+.pl-ui .p-panel.overflow-auto { overflow: auto; }
+.pl-ui .p-panel.overflow-x-auto { overflow-x: auto; overflow-y: hidden; }
+.pl-ui .p-panel.overflow-y-auto { overflow-y: auto; overflow-x: hidden; }
 .pl-ui .p-panel-h { padding: 11px 16px; font-size: 14px; font-weight: 700; background: #fff; color: var(--pl-ink); border-bottom: 1px solid #EEF0F3; }
 .pl-ui .p-card-h { display: flex; align-items: center; gap: 8px; padding: 11px 16px; font-size: 14px; font-weight: 700;
   background: #fff; color: var(--pl-ink); border-bottom: 1px solid #EEF0F3; box-shadow: inset 4px 0 0 var(--pl-primary); }
