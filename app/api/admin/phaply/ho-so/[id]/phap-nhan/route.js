@@ -29,12 +29,16 @@ export async function GET(request, { params }) {
     const donVi = DVPT.includes(hs.entity_type) ? hs.entity_type : null
     const tt = hs.thong_tin || {}
     const { truong } = await docMauSua(auth.admin)
+    // nhân viên pháp lý đã nhập "Thông tin cá nhân" — chọn nhanh làm THƯ KÝ cuộc họp (phòng pháp lý 06/12/2026: thư ký thường là người của phòng,
+    // không nằm trong danh sách thành viên / cổ đông). Chỉ trả TÊN, không trả giấy tờ.
+    const { data: nvPl } = await auth.admin.from('legal_people').select('id, ho_ten').not('staff_id', 'is', null).order('ho_ten').order('id')
     const thieuTt = thieuThongTin(bt, donVi, tt, truong).map(muc => ({ nhom: 'Thông tin thủ tục', muc, chan: true }))
     const thieu = Object.fromEntries(dsBo(bt).map(({ dot }) => [dot, [...conThieu(dauVao, { dot: dot === 'thue' ? 'thue' : 'so', bt }), ...thieuTt]]))
     return Response.json({
       bt, don_vi: donVi, lh_mau: loaiHinhMau(hs.entity_type, d.entity?.entity_type), thong_tin: tt, noi_dung_thay_doi: hs.noi_dung_thay_doi || [], co_thong_tin: oCua(bt, donVi, truong).length > 0, truong_them: truong.filter(o => o.bien_the === bt),
       entity: d.entity, vai_tro: d.vaiTro.map(({ nguoi, ...v }) => ({ ...v, nguoi: anAnh(auth, nguoi) })),
       nganh: d.nganh, uy_quyen: anAnh(auth, d.uyQuyen), goi_y: d.goiY,
+      nv_phap_ly: (nvPl || []).filter(x => (x.ho_ten || '').trim()),
       thieu,
       sua_duoc: suaDuoc(auth, hs),
       drive: { co: coDrive(hs.procedure_code), url: linkThuMuc(hs.drive_folder_id), luc: hs.drive_saved_at },
@@ -140,6 +144,23 @@ export async function PATCH(request, { params }) {
       }
       await ghiNhatKy(admin, id, 'edit', null, null, caller.staffId, `${b.nguoi?.id ? 'Sửa' : 'Thêm'} người: ${f.ho_ten || ''} (${vaiTro.map(v => v.vai_tro).join(', ')})`)
       return Response.json({ ok: true, id: pid })
+    }
+
+    // Thư ký cuộc họp = một NHÂN VIÊN PHÁP LÝ (dòng legal_people có staff_id, người đó tự nhập ở trang "Thông tin cá nhân") — gắn thẳng người
+    // đó vào doanh nghiệp với vai trò thư ký, thay thư ký đang có. Không chép dữ liệu: nhân viên sửa thông tin của mình thì hồ sơ theo.
+    if (b.action === 'thu_ky_nv') {
+      const { data: p } = await admin.from('legal_people').select('id, ho_ten, staff_id').eq('id', b.person_id || '').maybeSingle()
+      if (!p || !p.staff_id) return loi(400, 'Chỉ chọn được nhân viên pháp lý đã nhập "Thông tin cá nhân"')
+      const { data: cu } = await admin.from('legal_entity_people').select('person_id').eq('entity_id', entityId).eq('vai_tro', 'thu_ky')
+      await admin.from('legal_entity_people').delete().eq('entity_id', entityId).eq('vai_tro', 'thu_ky')
+      for (const r of (cu || []).filter(r => r.person_id !== p.id)) {   // thư ký cũ không còn vai trò nào, không phải nhân viên → dọn
+        const { data: con } = await admin.from('legal_entity_people').select('id').eq('person_id', r.person_id).limit(1)
+        if (!con?.length) await admin.from('legal_people').delete().eq('id', r.person_id).is('staff_id', null)
+      }
+      const { error } = await admin.from('legal_entity_people').insert({ ...locVaiTro({ vai_tro: 'thu_ky' }), entity_id: entityId, person_id: p.id, thu_tu: 0 })
+      if (error) throw new Error(error.message)
+      await ghiNhatKy(admin, id, 'edit', null, null, caller.staffId, 'Thư ký cuộc họp: ' + (p.ho_ten || '') + ' (nhân viên pháp lý)')
+      return Response.json({ ok: true })
     }
 
     if (b.action === 'bo_nguoi') {

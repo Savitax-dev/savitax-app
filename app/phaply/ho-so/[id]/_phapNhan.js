@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { Modal, Field, NumInput, inputCls, btnPrimary, btnGhost, api, fmt, Nhan } from '../../_ui'
 import { NguoiForm, DiaChiChon, noiDiaChiNgan } from '../../_nguoi'
-import { VAI_TRO, VAI_TRO_THEO_LOAI, CHUC_DANH, THOI_HAN_GOP } from '@/lib/phaply/phapNhan'
+import { VAI_TRO, VAI_TRO_THEO_LOAI, CHUC_DANH, THOI_HAN_GOP, oBatBuoc, laSauThanhLap } from '@/lib/phaply/phapNhan'
 import { mauCuaBo, luuYInKy } from '@/lib/phaply/word/danhMuc'
 import { inTyLe } from '@/lib/phaply/word/duLieu'
 import { bienThe, dsBo } from '@/lib/phaply/boHoSo'
@@ -43,12 +43,36 @@ export default function PhapNhan({ id, tab, sua, loaiHinh, toast, taiLaiHoSo, do
   return (
     <div className="space-y-4">
       {tab !== 'word' && <ThieuGon thieu={d.thieu} moi={() => doiTab('word')} />}
+      {d.bt === 'tlm' && <HanGopVon tt={d.thong_tin} />}
+      {(tab === 'doanh_nghiep' || tab === 'nguoi') && laSauThanhLap(d.bt) && (
+        <div className="text-xs px-3 py-2 rounded-lg bg-sky-50 border border-sky-200 text-sky-900">
+          {tab === 'doanh_nghiep'
+            ? 'Thủ tục này chỉ BẮT BUỘC các ô có dấu * (tên, mã số, trụ sở) và ô có dấu * ở phần thông tin thủ tục. Vốn, ngành nghề, điện thoại… không cần nhập.'
+            : 'Thủ tục này chỉ cần HỌ TÊN người ký hồ sơ (người đại diện theo pháp luật / chủ sở hữu / Chủ tịch HĐTV, HĐQT / chủ hộ). Giấy tờ, địa chỉ của từng người không bắt buộc — ô nào mẫu có in mà chưa nhập thì ra chấm để viết tay.'}
+        </div>
+      )}
       {tab === 'doanh_nghiep' && <DoanhNghiep d={d} lh={lh} sua={coSua} goi={goi} />}
       {tab === 'doanh_nghiep' && d.co_thong_tin && <ThongTinThuTuc d={d} sua={coSua} goi={goi} />}
       {tab === 'nguoi' && <Nguoi d={d} lh={lh} sua={coSua} goi={goi} id={id} toast={toast} />}
       {tab === 'nganh' && <Nganh d={d} sua={coSua} goi={goi} />}
       {tab === 'thu_tuc' && <ThongTinThuTuc d={d} sua={coSua} goi={goi} />}
       {tab === 'word' && <XuatWord d={d} id={id} lh={lh} toast={toast} sua={coSua} taiLai={load} doiTab={doiTab} />}
+    </div>
+  )
+}
+
+// Nhắc HẠN GÓP VỐN (ô "Hạn góp đủ vốn" ở khung Theo dõi sau khi có GPKD): còn ≤ 30 ngày thì vàng, quá hạn thì đỏ; đã bàn giao kế toán vẫn nhắc
+// vì người góp là khách. Ngày theo giờ máy người dùng (Việt Nam).
+function HanGopVon({ tt }) {
+  const m = String(tt?.han_gop_von || '').match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/)
+  if (!m) return null
+  const han = new Date(+m[3], +m[2] - 1, +m[1]), nay = new Date()
+  const con = Math.round((han - new Date(nay.getFullYear(), nay.getMonth(), nay.getDate())) / 86400000)
+  if (con > 30) return null
+  const qua = con < 0
+  return (
+    <div className={'text-xs px-3 py-2 rounded-lg border ' + (qua ? 'bg-red-50 border-red-200 text-red-800' : 'bg-amber-50 border-amber-200 text-amber-900')}>
+      ⏰ Hạn góp đủ vốn {tt.han_gop_von} — {qua ? 'ĐÃ QUÁ ' + (-con) + ' ngày' : con === 0 ? 'HÔM NAY' : 'còn ' + con + ' ngày'}. Nhắc khách góp vốn{tt.hinh_thuc_gop_von ? ' (' + tt.hinh_thuc_gop_von + ')' : ' và chốt hình thức góp vốn'}{tt.da_ban_giao_gop_von ? '' : '; chưa bàn giao kế toán về hình thức góp vốn'}.
     </div>
   )
 }
@@ -132,8 +156,10 @@ function DoanhNghiep({ d, lh, sua, goi }) {
     const { tru_so: ts, ...con } = f
     goi({ action: 'cty', fields: { ...con, tru_so_so_nha: ts.so_nha, tru_so_ma_xa: ts.ma_xa, tru_so_xa: ts.xa, tru_so_ma_tinh: ts.ma_tinh, tru_so_tinh: ts.tinh } }, 'Đã lưu thông tin doanh nghiệp')
   }
+  const bb = oBatBuoc(d.bt)
+  const sao = k => (bb.has(k) ? ' *' : '')
   const o = (lb, k, them = {}) => (
-    <Field label={lb} hint={them.hint} className={them.cls}>
+    <Field label={lb + sao(k)} hint={them.hint} className={them.cls}>
       <input className={inputCls + (them.so ? ' num' : '')} value={f[k] ?? ''} disabled={!sua} placeholder={them.ph} onChange={ev => set(k, ev.target.value)} />
     </Field>
   )
@@ -148,14 +174,14 @@ function DoanhNghiep({ d, lh, sua, goi }) {
       <div className="p-4 space-y-4">
         <div className="grid grid-cols-1 md:grid-cols-6 gap-3">
           {o('Tên công ty (tiếng Việt)', 'name', { cls: 'md:col-span-4', hint: 'tự in hoa khi lưu' })}
-          {o('Mã số doanh nghiệp', 'tax_code', { cls: 'md:col-span-2', so: true, hint: 'có sau khi được cấp GCN' })}
+          {o('Mã số doanh nghiệp', 'tax_code', { cls: 'md:col-span-2', so: true, hint: bb.has('tax_code') ? '' : 'có sau khi được cấp GCN' })}
           {o('Tên tiếng nước ngoài', 'name_en', { cls: 'md:col-span-4' })}
           {o('Tên viết tắt', 'name_short', { cls: 'md:col-span-2' })}
         </div>
-        <DiaChiChon nhan="Trụ sở chính" value={f.tru_so} disabled={!sua} onChange={doiTruSo} />
+        <DiaChiChon nhan={"Trụ sở chính" + sao('tru_so')} value={f.tru_so} disabled={!sua} onChange={doiTruSo} />
         <div className="grid grid-cols-2 md:grid-cols-6 gap-3">
           {o('Điện thoại', 'phone', { so: true })}{o('Email', 'email', { cls: 'md:col-span-2' })}{o('Fax', 'fax', { so: true })}{o('Website', 'website', { cls: 'md:col-span-2' })}
-          <Field label="Vốn điều lệ (đồng)" className="col-span-2"><NumInput value={f.von_dieu_le} disabled={!sua} onChange={v => set('von_dieu_le', v)} /></Field>
+          <Field label={"Vốn điều lệ (đồng)" + sao('von_dieu_le')} className="col-span-2"><NumInput value={f.von_dieu_le} disabled={!sua} onChange={v => set('von_dieu_le', v)} /></Field>
           {lh === 'cp' && <Field label="Mệnh giá cổ phần"><NumInput value={f.menh_gia} disabled={!sua} onChange={v => set('menh_gia', v)} /></Field>}
           {lh === 'cp' && <Field label="Tổng số cổ phần"><input className={inputCls + ' num text-right'} disabled value={f.menh_gia ? fmt(Math.round(f.von_dieu_le / f.menh_gia)) : ''} /></Field>}
           {o('Số lao động dự kiến', 'so_lao_dong', { so: true })}
@@ -215,6 +241,32 @@ function DoanhNghiep({ d, lh, sua, goi }) {
   )
 }
 
+// Thư ký cuộc họp là NHÂN VIÊN PHÁP LÝ (không nằm trong danh sách thành viên / cổ đông): chọn một lần, lần sau bấm "mặc định" là xong.
+// Người mặc định nhớ theo máy (localStorage) — mỗi nhân viên thường dùng một thư ký quen.
+const KHOA_THU_KY = 'pl-thu-ky-mac-dinh'
+function ThuKyNhanVien({ d, goi }) {
+  const ds = d.nv_phap_ly || []
+  const [macDinh, setMacDinh] = useState('')
+  useEffect(() => { try { setMacDinh(localStorage.getItem(KHOA_THU_KY) || '') } catch {} }, [])
+  if (!ds.length) return <span className="text-xs font-normal text-gray-400">chưa nhân viên pháp lý nào nhập "Thông tin cá nhân"</span>
+  const dangLa = new Set(d.vai_tro.filter(v => v.vai_tro === 'thu_ky').map(v => v.person_id))
+  const chon = async pid => {
+    if (!pid) return
+    const r = await goi({ action: 'thu_ky_nv', person_id: pid }, 'Đã đặt thư ký cuộc họp')
+    if (r) { try { localStorage.setItem(KHOA_THU_KY, pid) } catch {} setMacDinh(pid) }
+  }
+  const md = ds.find(x => x.id === macDinh)
+  return (
+    <>
+      {md && !dangLa.has(md.id) && <button className="p-btn p-btn-sm" onClick={() => chon(md.id)} title="Thư ký bạn chọn lần gần nhất">Thư ký mặc định: {md.ho_ten}</button>}
+      <select className="text-xs font-normal border border-gray-300 rounded px-2 py-1 bg-white" value="" onChange={e => chon(e.target.value)} aria-label="Chọn nhân viên pháp lý làm thư ký">
+        <option value="">Nhân viên pháp lý làm thư ký…</option>
+        {ds.map(x => <option key={x.id} value={x.id}>{x.ho_ten}{dangLa.has(x.id) ? ' ✓' : ''}</option>)}
+      </select>
+    </>
+  )
+}
+
 // ─── Người & CCCD ─────────────────────────────────────────────────────────────────────────────────────────
 function Nguoi({ d, lh, sua, goi, id, toast }) {
   const [mo, setMo] = useState(null)   // { nguoi, vai_tro: [] } đang sửa
@@ -243,12 +295,15 @@ function Nguoi({ d, lh, sua, goi, id, toast }) {
     <div className="space-y-4">
       {choPhep.map(k => {
         const ds = d.vai_tro.filter(v => v.vai_tro === k)
-        if (!ds.length && ['thu_ky', 'giam_doc'].includes(k)) return null
+        if (!ds.length && k === 'giam_doc') return null
         return (
           <div key={k} className="p-panel">
             <div className="p-panel-h flex items-center justify-between gap-2">
               <span>{VAI_TRO[k]}{k === 'thanh_vien' && vdl ? ` — đã góp ${fmt(tongTv)} / ${fmt(vdl)}` : ''}{k === 'co_dong' && vdl ? ` — ${fmt(tongCp)} cổ phần = ${fmt(tongCp * menh)} / ${fmt(vdl)}` : ''}</span>
-              {sua && <button className="p-btn p-btn-sm" onClick={() => setMo({ nguoi: { loai_giay_to: 'Căn cước công dân', quoc_tich: 'Việt Nam', dan_toc: 'Kinh' }, vai_tro: [{ vai_tro: k, thoi_han_gop: ['thanh_vien', 'co_dong'].includes(k) ? THOI_HAN_GOP : '' }] })}>+ Thêm</button>}
+              <span className="flex items-center gap-2">
+                {sua && k === 'thu_ky' && <ThuKyNhanVien d={d} goi={goi} />}
+                {sua && <button className="p-btn p-btn-sm" onClick={() => setMo({ nguoi: { loai_giay_to: 'Căn cước công dân', quoc_tich: 'Việt Nam', dan_toc: 'Kinh' }, vai_tro: [{ vai_tro: k, thoi_han_gop: ['thanh_vien', 'co_dong'].includes(k) ? THOI_HAN_GOP : '' }] })}>+ Thêm</button>}
+              </span>
             </div>
             {lechVon(k) && <div className="mx-4 mt-3 text-sm rounded border border-red-300 bg-red-50 text-red-800 px-3 py-2">⚠ {lechVon(k)}</div>}
             {!ds.length ? <div className="px-4 py-3 text-sm text-gray-400">Chưa có.</div> : (
@@ -509,7 +564,7 @@ function ThongTinThuTuc({ d, sua, goi }) {
   }
   return (
     <div className="p-panel">
-      <div className="p-panel-h">Thông tin riêng của thủ tục{d.don_vi ? ' — đơn vị phụ thuộc' : ''}</div>
+      <div className="p-panel-h">{d.bt === 'tlm' ? 'Theo dõi sau khi có GPKD (dịch vụ kế toán · góp vốn · tài khoản ngân hàng)' : 'Thông tin riêng của thủ tục' + (d.don_vi ? ' — đơn vị phụ thuộc' : '')}</div>
       <div className="p-4 grid grid-cols-1 md:grid-cols-2 gap-3">{ds.map(o1)}</div>
       {d.don_vi && <div className="px-4 text-xs text-gray-500">Doanh nghiệp, người đại diện, chủ sở hữu / thành viên / cổ đông lấy từ <b>công ty mẹ</b> (tab Doanh nghiệp, Người & CCCD). Người đứng đầu đơn vị thêm ở tab Người & CCCD với vai trò “Người đứng đầu”.</div>}
       {sua && <div className="px-4 py-3 flex justify-end gap-2">
