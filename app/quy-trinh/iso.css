@@ -26,6 +26,8 @@
 .iso-ui .cong-cu input:focus { border-color: var(--troi); box-shadow: 0 0 0 3px rgba(27, 126, 184, .15); }
 .iso-ui .nut { border: 0; border-radius: 12px; padding: 8px 14px; font-size: 13px; font-weight: 700; cursor: pointer; white-space: nowrap; }
 .iso-ui .nut.vang { background: linear-gradient(90deg, var(--vang), #D4A24A); color: #fff; }
+.iso-ui .nut.do { background: linear-gradient(90deg, var(--do-dam), var(--do) 55%, #C8331F); color: #fff; padding: 9px 16px; box-shadow: 0 2px 8px rgba(165, 8, 6, .25); }
+.iso-ui .nut.do:hover { filter: brightness(1.08); }
 .iso-ui .nut.trang { background: #fff; border: 1px solid #D1D5DB; color: #374151; }
 .iso-ui .nut.chinh { background: var(--grad); color: #fff; }
 .iso-ui .nut:disabled { opacity: .45; cursor: default; }
@@ -41,7 +43,7 @@
 /* Sơ đồ vòng đời */
 .iso-ui .sodo { display: grid; grid-template-columns: 1fr; gap: 10px; }
 @media (min-width: 1200px) { .iso-ui .sodo { grid-template-columns: 1fr 40px 1.55fr 40px .9fr; gap: 0; align-items: stretch; } }
-.iso-ui .pha { background: #fff; border: 1px solid #DCE2EB; border-radius: 16px; padding: 12px; }
+.iso-ui .pha { container-type: inline-size; background: #fff; border: 1px solid #DCE2EB; border-radius: 16px; padding: 12px; }
 .iso-ui .pha h3 { margin: 0 0 12px; background: var(--grad); color: #fff; text-align: center; border-radius: 999px; padding: 8px; font-size: 14px; font-weight: 700; letter-spacing: .02em; }
 .iso-ui .mui { display: none; align-items: center; justify-content: center; font-size: 26px; color: var(--troi); }
 @media (min-width: 1200px) { .iso-ui .mui { display: flex; } }
@@ -54,22 +56,32 @@
 .iso-ui .the small { font-size: 11.5px; color: #6B7280; display: block; }
 .iso-ui .xuong { text-align: center; color: var(--troi); font-size: 14px; margin: 4px 0; }
 .iso-ui .vong { display: grid; gap: 10px; }
-@media (min-width: 1200px) {
-  .iso-ui .vong { display: block; position: relative; height: 340px; }
-  .iso-ui .vong .tron { position: absolute; left: 50%; top: 50%; width: 180px; height: 180px; transform: translate(-50%, -50%); border: 5px dashed #A8C6E0; border-radius: 50%; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 12px; color: #4B5563; }
-  .iso-ui .vong .the { position: absolute; width: 46%; }
-  .iso-ui .vong .v0 { left: 50%; top: 0; transform: translateX(-50%); width: 56%; }
-  .iso-ui .vong .v0:hover { transform: translateX(-50%) translateY(-1px); }
-  .iso-ui .vong .v1 { left: 0; bottom: 0; }
-  .iso-ui .vong .v2 { right: 0; bottom: 0; }
+.iso-ui .vong .mui-vong { display: none; }
+/* Vẽ vòng khi KHUNG pha đủ rộng (≥ 620px), không theo bề rộng màn hình: màn 1200px có menu trái thì cột giữa chỉ ~410px; hẹp hơn 620 là tên quy trình xuống 3 dòng. */
+@container (min-width: 620px) {
+  /* Vòng: khung giữ tỉ lệ 600×300 như viewBox; thẻ căn TÂM vào 3 điểm trên elip (300,42), (465,219), (135,219) nên thẻ cao
+     thấp khác nhau vẫn nằm đúng trên vòng. Chiều chạy: QT.05 → QT.06 (dưới phải) → QT.04 (dưới trái). */
+  .iso-ui .vong { display: block; position: relative; aspect-ratio: 600 / 300; margin-top: 4px; }
+  .iso-ui .vong .mui-vong { display: block; position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; overflow: visible; }
+  .iso-ui .vong .mui-vong path { fill: none; stroke: url(#iso-vong); stroke-width: 2.5; stroke-linecap: round; }
+  .iso-ui .vong .mui-vong path.co-dau { marker-end: url(#iso-dau); }
+  .iso-ui .vong .the { position: absolute; transform: translate(-50%, -50%); z-index: 1; padding: 8px 10px; box-shadow: 0 2px 8px rgba(34, 62, 159, .08); }
+  .iso-ui .vong .the:hover { transform: translate(-50%, calc(-50% - 1px)); }
+  .iso-ui .vong .the { gap: 8px; }
+  .iso-ui .vong .ma { min-width: 48px; padding: 8px 6px; }
+  .iso-ui .vong .the b { font-size: 13.5px; white-space: nowrap; }
+  .iso-ui .vong .v0 { left: 50%; top: 14%; width: 46%; }
+  .iso-ui .vong .v1 { left: 77.45%; top: 73.13%; width: 44%; }
+  .iso-ui .vong .v2 { left: 22.55%; top: 73.13%; width: 44%; }
+  .iso-ui .vong .tron { position: absolute; left: 50%; top: 50%; width: 18%; aspect-ratio: 1; transform: translate(-50%, -50%); background: radial-gradient(circle, #FFFFFF 0%, #EAF3FA 100%); border: 1px solid #CFE0EE; border-radius: 50%; display: flex; align-items: center; justify-content: center; line-height: 1.35; }
 }
-.iso-ui .vong .tron { font-size: 12px; color: #4B5563; text-align: center; }
+.iso-ui .vong .tron { font-size: 11.5px; color: #4B5563; text-align: center; }
 .iso-ui .vong .tron b { color: var(--xanh); font-size: 14px; display: block; margin-bottom: 4px; }
 .iso-ui .xs { margin-top: 12px; background: linear-gradient(90deg, #FFF7DD, #FFFDF5); border: 1px solid var(--vang-nhat); }
 .iso-ui .xs .ma { background: linear-gradient(90deg, var(--vang), #D4A24A); }
 .iso-ui .xs b { color: #7A5317; }
 .iso-ui .cl { margin-top: 12px; background: linear-gradient(90deg, var(--nen1), var(--nen2)); border-radius: 16px; padding: 10px 14px; display: grid; grid-template-columns: 1fr; gap: 10px; align-items: center; }
-@media (min-width: 1000px) { .iso-ui .cl { grid-template-columns: 170px 1fr 1fr 1fr; } }
+@media (min-width: 1000px) { .iso-ui .cl { grid-template-columns: max-content 1fr 1fr 1fr; } .iso-ui .cl .tieu { white-space: nowrap; padding-right: 4px; } }
 .iso-ui .cl .tieu { font-size: 13px; font-weight: 700; color: var(--xanh); }
 .iso-ui .cl .tieu small { display: block; font-weight: 400; color: #6B7280; font-size: 11px; }
 
