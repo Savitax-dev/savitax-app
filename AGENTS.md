@@ -30,6 +30,11 @@ công việc hàng tháng/quý, công nợ dịch vụ, KPI nhân viên/phòng b
   công việc + % công nợ) — đã bỏ theo yêu cầu, chỉ hiển thị 2 chỉ số riêng.
   - **Một hàm duy nhất** `lib/kpiTongQuan.js` (`tinhKpiToanCty`) — Báo cáo KPI, Trang chủ và phân hệ
     Tiền lương đều gọi hàm này; trang Phòng (`/api/admin/room`) tự tính nhưng phải giữ cùng quy tắc.
+  - **Tab "Doanh số nhân sự"** (Báo cáo KPI, anh duyệt 06/12/2026, spec `docs/spec/bao-cao-doanh-so-nhan-su.md`): doanh số
+    từng người theo tháng (gồm VAT / chưa VAT) so với `doanh_thu_toi_thieu` của hồ sơ lương → thiếu / vượt + gợi ý "≈ N công ty".
+    Số = ĐÚNG doanh thu bảng lương: `docDuLieuDoanhThu` (đọc một lần) + `tinhDoanhThuThang` (thuần) ở `lib/luong/bangLuong.js`,
+    `doanhThuTheoNhanVien` chỉ là vỏ của hai hàm này. Route `api/admin/doanh-so-nhan-su`: admin / view_payroll mọi phòng nghiệp vụ
+    (bỏ remote), TP phòng mình (`roomsWithRole`); KHÔNG trả lương / cấp bậc / thưởng. Bộ kiểm KHOÁ: `test-doanh-so-nhan-su --that`.
   - **Trung bình phòng BỎ QUA người không có gì để chấm** (anh duyệt 17/10/2026): không có công ty
     nào trong tháng (tài khoản dùng chung "TP …", chưa nhận công ty) thì không vào trung bình cả hai
     chỉ số; chỉ ôm công ty "chỉ Dịch vụ khác" thì bỏ khỏi %-công việc nhưng VẪN tính %-công nợ (loại
@@ -668,3 +673,27 @@ vụ) + Supabase `db-backups`; thứ Bảy thêm email kèm file; đêm khác ch
   nợ...), luôn dùng tài khoản/bản ghi tạm rồi xóa sạch ngay sau khi xác nhận, không để lại dữ
   liệu rác, không sửa trực tiếp tài khoản/dữ liệu thật của nhân viên đang dùng.
 - Toàn bộ giao diện/giao tiếp bằng tiếng Việt.
+
+### Hai cỡ việc (anh chốt 06/12/2026)
+
+- **Sửa lỗi nhỏ**: làm như cũ (kế hoạch → thử trên máy → anh bảo "đẩy" mới đẩy), nhưng TRƯỚC KHI BÁO anh phải tự rà
+  danh sách ca hiếm bên dưới, ca nào dính thì nói rõ đã kiểm hay chưa.
+- **Tính năng lớn / quy tắc dính tiền** (công nợ, lương, KPI, hoa hồng, thưởng): TRƯỚC KHI CODE viết một trang ngắn
+  `docs/spec/<tên>.md`: làm gì · quy tắc · câu hỏi còn mơ hồ (anh trả lời thì ghi vào đây) · ca hiếm · **bảng ví dụ bằng số
+  thật** (bảng này chính là bộ kiểm). Anh duyệt **2 lần**: (1) duyệt trang spec, (2) duyệt kết quả. Bộ kiểm anh đã duyệt
+  thì **KHÔNG tự sửa cho xanh** — code sai thì sửa code, muốn đổi ví dụ phải hỏi anh. Làm xong so lại spec từng dòng; việc dính
+  tiền có thêm một lượt soát độc lập (trợ lý khác đọc code, không biết kết luận của mình).
+
+### Danh sách ca hiếm của app (rà trước khi báo xong)
+
+1. **Quá 1000 dòng** — truy vấn không giới hạn phải lật trang + `.order('id')` (PostgREST cắt im lặng).
+2. **Giờ Việt Nam** — Vercel chạy giờ quốc tế; ngày hạn / số báo giá / kỳ phí phải tính theo giờ VN.
+3. **Mốc ngày 10 + nợ tồn** — kỳ còn trong hạn vs đã chuyển nợ tồn, gia hạn N tháng, bất biến Σ remaining ≤ other_debt,
+   công ty thêm muộn mà phí ghi lùi trước `created_at` (ca The Wall).
+4. **Quyền theo phòng** — nhân viên / trưởng phòng / quản trị / kiêm nhiệm; phòng suy từ nhân viên phụ trách, không đọc `clients.room_id`.
+5. **Nhiều trang cùng một số** — KPI, dòng tiền 5 thẻ, %-công nợ phải ra giống nhau ở mọi trang (một hàm tính chung).
+6. **Tab bị ẩn / chuyển trang** — Chrome làm chậm bộ hẹn giờ của tab ẩn: chờ phải theo giờ thật, không đếm vòng.
+7. **Ảnh / file xuất ra so với màn hình** — ảnh chụp (`lib/chupAnh.js`), Excel, Word, PDF phải đúng như trên app.
+8. **Bản clone + bản HTML riêng** — thay đổi có làm gãy ABS / NYD / Linh Phong hay `banRoi/` (route mới, chữ bị `vaChu` thay) không.
+9. **Dữ liệu production thật** — sao lưu trước khi ghi, dùng bản ghi tạm rồi xoá sạch, không để rác.
+10. **Bấm 2 lần / 2 người cùng lúc** — ghi tiền, chốt lương, ghi đối soát không được ghi trùng.

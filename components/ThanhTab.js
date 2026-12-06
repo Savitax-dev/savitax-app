@@ -8,18 +8,19 @@ import Link from 'next/link'
 
 const COT = { 3: 'lg:grid-cols-3', 4: 'lg:grid-cols-4', 5: 'lg:grid-cols-5', 6: 'lg:grid-cols-6', 7: 'lg:grid-cols-7' }
 
-export default function ThanhTab({ muc }) {
+// onChon(key) có → nút đổi tab TẠI CHỖ (trang giữ tab bằng state, vd Báo cáo KPI); không có → liên kết href.
+export default function ThanhTab({ muc, onChon }) {
   return (
     <div className={'grid grid-cols-2 sm:grid-cols-3 gap-1 p-1 mb-4 rounded-2xl border border-gray-200 bg-white shadow-sm ' + (COT[muc.length] || 'lg:grid-cols-6')}>
-      {muc.map(m => (
-        <Link key={m.key || m.href} href={m.href} title={m.mo}
-          className={'flex items-center justify-center gap-1.5 h-10 px-2 rounded-xl text-sm font-semibold whitespace-nowrap transition-colors ' + (m.dangMo
-            ? 'bg-[#8B1A1A] text-white shadow-sm'
-            : 'text-gray-600 hover:bg-red-50 hover:text-[#8B1A1A]')}>
-          <span className="text-base leading-none">{m.icon}</span>
-          <span className="truncate">{m.nhan}</span>
-        </Link>
-      ))}
+      {muc.map(m => {
+        const lop = 'flex items-center justify-center gap-1.5 h-10 px-2 rounded-xl text-sm font-semibold whitespace-nowrap transition-colors ' + (m.dangMo
+          ? 'bg-[#8B1A1A] text-white shadow-sm'
+          : 'text-gray-600 hover:bg-red-50 hover:text-[#8B1A1A]')
+        const noiDung = <><span className="text-base leading-none">{m.icon}</span><span className="truncate">{m.nhan}</span></>
+        return onChon
+          ? <button key={m.key} type="button" onClick={() => onChon(m.key)} title={m.mo} className={lop}>{noiDung}</button>
+          : <Link key={m.key || m.href} href={m.href} title={m.mo} className={lop}>{noiDung}</Link>
+      })}
     </div>
   )
 }

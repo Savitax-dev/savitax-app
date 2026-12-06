@@ -3,6 +3,8 @@ import { useEffect, useState } from 'react'
 import BaoCaoPhiDaThu from '@/components/BaoCaoPhiDaThu'
 import BaoCaoThamNien from '@/components/BaoCaoThamNien'
 import BaoCaoHoaHong from '@/components/BaoCaoHoaHong'
+import BaoCaoDoanhSoNhanSu from '@/components/BaoCaoDoanhSoNhanSu'
+import ThanhTab from '@/components/ThanhTab'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
 import AppShell from '@/components/AppShell'
@@ -88,6 +90,7 @@ export default function ReportPage() {
     load()
   }, [router, year, month])
 
+  const xemLaDoanhSo = xemLuong || (myRoles || []).includes('leader') || (myRoles || []).includes('admin')
   const isAdminOrManager = can(myRoles?.length ? myRoles : myStaff?.role, 'view_kpi_report', permData)
 
   // Tab 2: filter + sort theo % hoàn thành công việc
@@ -105,10 +108,10 @@ export default function ReportPage() {
 
   return (
     <AppShell>
-      <div className="px-4 md:px-8 py-5">
+      <div className="p-4 md:p-6 w-full">
 
         {/* Header */}
-        <div className="flex items-start justify-between mb-5 gap-3">
+        <div className="flex items-start justify-between mb-4 gap-3">
           <div>
             <h1 className="text-xl font-bold text-gray-900">Báo cáo KPI</h1>
             <p className="text-sm text-gray-500 mt-0.5">Tháng {month}/{year}</p>
@@ -127,25 +130,21 @@ export default function ReportPage() {
           </div>
         </div>
 
-        {/* Tabs */}
-        <div className="flex gap-1 mb-5 bg-gray-100 p-1 rounded-xl w-fit">
-          {[
-            { k: 'room', l: 'Theo phòng' },
-            { k: 'staff', l: 'Theo nhân viên' },
-            // Báo cáo riêng, có bộ lọc ngày của nó — không theo ô Tháng/Năm ở góc trên.
-            { k: 'fee', l: 'Phí đã thu' },
-            ...(xemLuong ? [{ k: 'hoahong', l: 'Hoa hồng giới thiệu' }, { k: 'thamnien', l: 'Thâm niên' }] : []),
-          ].map(t => (
-            <button key={t.k} onClick={() => setTab(t.k)}
-              className={`px-4 py-1.5 rounded-lg text-sm font-medium transition-all ${
-                tab === t.k ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700'
-              }`}>{t.l}</button>
-          ))}
-        </div>
+        {/* Tabs — thanh tab chung của app (chia đều một khung, tab đang mở nền đỏ đô; chuẩn giao diện anh chốt) */}
+        <ThanhTab onChon={setTab} muc={[
+          { key: 'room', icon: '🏢', nhan: 'Theo phòng' },
+          { key: 'staff', icon: '👤', nhan: 'Theo nhân viên' },
+          // Báo cáo riêng, có bộ lọc ngày của nó — không theo ô Tháng/Năm ở góc trên.
+          { key: 'fee', icon: '💵', nhan: 'Phí đã thu' },
+          // Doanh số nhân sự (06/12/2026): TP xem phòng mình, người xem lương xem mọi phòng — máy chủ lọc phạm vi.
+          ...(xemLaDoanhSo ? [{ key: 'doanhso', icon: '📈', nhan: 'Doanh số nhân sự' }] : []),
+          ...(xemLuong ? [{ key: 'hoahong', icon: '🤝', nhan: 'Hoa hồng giới thiệu' }, { key: 'thamnien', icon: '🎖️', nhan: 'Thâm niên' }] : []),
+        ].map(m => ({ ...m, dangMo: tab === m.key }))} />
 
         {tab === 'fee' && <BaoCaoPhiDaThu />}
         {tab === 'thamnien' && xemLuong && <BaoCaoThamNien />}
         {tab === 'hoahong' && xemLuong && <BaoCaoHoaHong />}
+        {tab === 'doanhso' && xemLaDoanhSo && <BaoCaoDoanhSoNhanSu nam={year} thang={month} />}
 
         {/* ── TAB 1: Theo phòng ── */}
         {tab === 'room' && (

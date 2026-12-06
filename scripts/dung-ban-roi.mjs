@@ -15,7 +15,7 @@ import { VA_CHU, apVaChu } from '../banRoi/vaChu.mjs'
 const GOC = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const RA = path.join(GOC, 'dist-ban-roi')
 const NGAY = new Date().toLocaleDateString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })
-const PHIEN_BAN = '1.0'   // hiện trên màn hình; ngày dựng chỉ ghi trong chú thích ẩn của file HTML
+const PHIEN_BAN = '1.1'   // hiện trên màn hình; ngày dựng chỉ ghi trong chú thích ẩn của file HTML
 
 // Những chỗ mã app dựa vào Next.js / máy chủ → bản chạy trên máy
 const THAY = {
