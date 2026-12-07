@@ -1,4 +1,5 @@
-// Giấy ủy quyền CÔNG CHỨNG — CHẤM DỨT HỘ KINH DOANH, nộp cơ quan đăng ký kinh doanh cấp xã. Chủ hộ (csh_) ủy quyền cho nhân viên pháp
+// Giấy ủy quyền CÔNG CHỨNG — CHẤM DỨT HỘ KINH DOANH, dùng chung cho hồ sơ Thuế + Ủy ban (phòng chốt 07/12/2026: công chứng 1 lần;
+// nằm ở bộ THUẾ vì Thuế làm trước). Chủ hộ (csh_) ủy quyền cho nhân viên pháp
 // lý Savitax phụ trách hồ sơ (uq_, in sẵn) làm TRỌN thủ tục chấm dứt / giải thể hộ cả bên đăng ký kinh doanh lẫn thuế. Lập + ký tại Văn
 // phòng công chứng (phòng pháp lý chốt 06/12/2026: "hồ sơ giải thể để chắc chắn cần Giấy ủy quyền công chứng" — thay hẳn bản "chứng thực
 // chữ ký" cũ, không thêm mã mới vì bộ cấp xã chỉ cần MỘT giấy ủy quyền). Theo bản phòng gửi 06/12/2026 (Pháp lý\GUQ_GT_HKD_CONGCHUNG):

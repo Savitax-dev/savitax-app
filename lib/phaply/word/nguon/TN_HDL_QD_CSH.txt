@@ -1,7 +1,7 @@
 // Quyết định của CHỦ SỞ HỮU về việc TIẾP TỤC KINH DOANH TRƯỚC THỜI HẠN (hoạt động lại) — công ty TNHH một thành viên. Theo bản phòng pháp lý
 // Phòng chưa gửi bản hoạt động lại → chép bố cục bản tạm ngừng (TN_QD_CSH), đổi trích yếu + Điều 1 (ngày tiếp tục kinh doanh + thời gian tạm ngừng đã thông báo: chỗ chấm viết tay).
 // (PHONGPHAPLY_BIEUMAU\7_TẠM NGỪNG\TẠM NGỪNG CÔNG TY\3_QD_CSH_1TV): 4 điều, ký "Chủ sở hữu", Nơi nhận ở bên trái khối chữ ký.
-// Khối ký thống nhất của "Quyết định của chủ sở hữu" ({ky_qd_…}, pháp lý chốt 06/12/2026) — như TN_QD_CSH.
+// Khối ký thống nhất của "Quyết định của chủ sở hữu" ({ky_csh_…}, pháp lý chốt 06/12/2026) — như TN_QD_CSH.
 // Ngày tiếp tục kinh doanh + thời gian tạm ngừng đã thông báo: chỗ chấm viết tay (06/12/2026 — CHỜ phòng xác nhận cho hoạt động lại).
 @co 12
 ::cot 42/58
@@ -40,9 +40,9 @@ Lý do tiếp tục kinh doanh: {tt_ly_do}{^tt_ly_do}[...]{/tt_ly_do}
 #l - Phòng ĐKKD;
 #l - Lưu: VT.
 ||
-#cb {ky_qd_chuc_danh}
-#ci {ky_qd_ghi_chu}
+#cb {ky_csh_chuc_danh}
+#ci {ky_csh_ghi_chu}
 ~
 ~
-#cb {ky_qd_ten}{^ky_qd_ten}……………………………{/ky_qd_ten}
+#cb {ky_csh_ten}{^ky_csh_ten}……………………………{/ky_csh_ten}
 ::

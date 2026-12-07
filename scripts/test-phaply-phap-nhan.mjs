@@ -17,7 +17,7 @@ const veDb = p => ({
   thuong_tru: { ...p.thuong_tru, ma_xa: '26734', ma_tinh: '79' },
   lien_lac: p.lien_lac === p.thuong_tru ? {} : { ...p.lien_lac }, dien_thoai: p.dien_thoai, email: p.email,
   la_to_chuc: !!p.la_to_chuc, ma_so_dn: p.ma_so_dn, ngay_cap_dn: p.ngay_cap_dn, noi_cap_dn: p.noi_cap_dn,
-  dai_dien_ten: p.dai_dien_ten, dai_dien_chuc_danh: p.dai_dien_chuc_danh,
+  dai_dien_ten: p.dai_dien_ten, dai_dien_chuc_danh: p.dai_dien_chuc_danh, loai_hinh_tc: p.loai_hinh_tc,
 })
 
 function tachDb(hs) {

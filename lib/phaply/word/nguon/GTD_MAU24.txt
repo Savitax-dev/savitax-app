@@ -1,4 +1,4 @@
-// Mẫu số 24/ĐK-TCT (TT 90/2026/TT-BTC) — Văn bản đề nghị chấm dứt hiệu lực mã số thuế của CHI NHÁNH / VPĐD. Dùng chung 1TV / 2TV / CP.
+// Mẫu số 24/ĐKT (TT 90/2026/TT-BTC — phòng pháp lý chốt 07/12/2026: mọi Mẫu 24 ghi "24/ĐKT") — Văn bản đề nghị chấm dứt hiệu lực mã số thuế của CHI NHÁNH / VPĐD. Dùng chung 1TV / 2TV / CP.
 // Theo bản phòng pháp lý (2_CHI NHÁNH\1_HS_THUE\3_MAU_24, 3_VPĐD\1_THUE\3_MAU_24): đầu trang bên trái là tên CÔNG TY MẸ (người ký là
 // người đại diện theo pháp luật của công ty), người nộp thuế = đơn vị phụ thuộc (tên, mã số thuế, địa chỉ của đơn vị).
 @co 12
@@ -6,7 +6,7 @@
 ::cot 55/45
 ~
 ||
-#c Mẫu số: **24/ĐK-TCT**
+#c Mẫu số: **24/ĐKT**
 #ci (Kèm theo Thông tư số 90/2026/TT-BTC ngày 30 tháng 6 năm 2026 của Bộ trưởng Bộ Tài chính)
 ::
 ~
@@ -45,10 +45,13 @@
 #cb NGƯỜI ĐẠI DIỆN THEO PHÁP LUẬT
 #cb CỦA DOANH NGHIỆP
 #c {dd_chuc_danh}
-#ci (Ký, ghi rõ họ tên và đóng dấu)
+#ci (Ký, ghi rõ họ tên, đóng dấu (nếu có)/Ký điện tử/Xác nhận điện tử)
 ~
 ~
 ~
 ~
 #cb {dd_ho_ten}
 ::
+~
+#lb11 Ghi chú:
+#l11 - Trường hợp đơn vị chủ quản thực hiện thủ tục đăng ký thuế cho đơn vị phụ thuộc theo quy định thì người đại diện pháp luật của đơn vị chủ quản ký và đóng dấu (nếu có) vào mẫu biểu này.

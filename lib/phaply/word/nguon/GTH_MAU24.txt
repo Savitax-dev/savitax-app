@@ -4,7 +4,7 @@
 // kinh doanh" riêng — mục 3 "Địa chỉ trụ sở" ghi địa chỉ của hộ), cam kết, khối ký mới ("…/Ký điện tử/Xác nhận điện tử"), Ghi chú cuối.
 // Lý do (mục 4) = ô thông tin thủ tục "ly_do" — mặc định câu phòng dùng ("Chấm dứt mã số thuế để hoàn thiện thủ tục chấm dứt hoạt động
 // cho hộ kinh doanh."), nhân viên sửa theo từng hồ sơ.
-// Ký hiệu mẫu ghi đúng như bản phòng: "24/ĐKT" (bản đơn vị phụ thuộc GTD_MAU24 còn ghi "24/ĐK-TCT").
+// Ký hiệu mẫu "24/ĐKT" — phòng pháp lý chốt 07/12/2026 cho MỌI Mẫu 24 (công ty, đơn vị phụ thuộc, hộ kinh doanh).
 @co 12
 @gian 60
 ::cot 55/45

@@ -1,5 +1,5 @@
 // Giải thể công ty TNHH một thành viên — Quyết định giải thể của Chủ sở hữu (hồ sơ THUẾ — đóng mã số thuế).
-// BẢN SAO của GT_QD_CSH (Sở bước 1) — khối ký thống nhất {ky_qd_…} như bản Sở (bản phòng gửi cho hồ sơ thuế cũng ghi "(Ký, ghi rõ họ tên)").
+// BẢN SAO của GT_QD_CSH (Sở bước 1) — khối ký thống nhất {ky_csh_…} như bản Sở (bản phòng gửi cho hồ sơ thuế cũng ghi "(Ký, ghi rõ họ tên)").
 // Sửa câu chữ ở GT_QD_CSH.txt thì sửa y hệt bản này.
 @gian 60
 ::cot 45/55
@@ -46,9 +46,9 @@
 ::cot 45/55
 ~
 ||
-#cb {ky_qd_chuc_danh}
-#ci {ky_qd_ghi_chu}
+#cb {ky_csh_chuc_danh}
+#ci {ky_csh_ghi_chu}
 ~
 ~
-#cb {ky_qd_ten}
+#cb {ky_csh_ten}
 ::

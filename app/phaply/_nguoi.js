@@ -3,6 +3,7 @@
 // (họ tên, giấy tờ, thường trú, liên lạc). Dùng ở tab Người của hồ sơ và trang Thông tin cá nhân (người được ủy quyền).
 import { useEffect, useState } from 'react'
 import { Field, inputCls, api } from './_ui'
+import { LOAI_HINH_TO_CHUC } from '@/lib/phaply/loaiHinhToChuc'
 
 export const NOI_CAP_CCCD = 'Cục Cảnh sát Quản lý hành chính về trật tự xã hội'
 const LOAI_GIAY_TO = ['Căn cước công dân', 'Căn cước', 'Hộ chiếu', 'Chứng minh nhân dân', 'Giấy tờ khác']
@@ -83,6 +84,13 @@ function ToChucForm({ p, set, disabled, noiBat }) {
       <div className="grid grid-cols-2 md:grid-cols-6 gap-2">
         {o('Tên tổ chức', 'ho_ten', { cls: 'col-span-2 md:col-span-4', ph: 'CÔNG TY …' })}
         {o('Mã số doanh nghiệp / Số QĐ thành lập', 'ma_so_dn', { cls: 'col-span-2' })}
+        {/* loại hình của tổ chức (sql/68, phòng pháp lý chốt 07/12/2026) — chọn mẫu văn bản cử người đại diện (công ty cổ phần có mẫu riêng) */}
+        <Field label="Loại hình tổ chức" className="col-span-2 md:col-span-3">
+          <select className={inputCls} value={p.loai_hinh_tc || ''} disabled={disabled} onChange={e => set('loai_hinh_tc', e.target.value || null)}>
+            <option value="">— chọn loại hình —</option>
+            {LOAI_HINH_TO_CHUC.map(([k, t]) => <option key={k} value={k}>{t}</option>)}
+          </select>
+        </Field>
         {o('Ngày cấp', 'ngay_cap_dn', { ngay: true, ph: 'dd/mm/yyyy' })}
         {o('Nơi cấp', 'noi_cap_dn', { cls: 'col-span-2 md:col-span-5', ph: 'Phòng Đăng ký kinh doanh thuộc Sở Tài chính …' })}
         {o('Người đại diện theo pháp luật của tổ chức', 'dai_dien_ten', { cls: 'col-span-2 md:col-span-3' })}

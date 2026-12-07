@@ -50,3 +50,6 @@ Người nộp thuế cam kết về tính chính xác, trung thực và hoàn t
 ~
 #cb {dd_ho_ten}
 ::
+~
+#lb11 Ghi chú:
+#l11 - Trường hợp đơn vị chủ quản thực hiện thủ tục đăng ký thuế cho đơn vị phụ thuộc theo quy định thì người đại diện pháp luật của đơn vị chủ quản ký và đóng dấu (nếu có) vào mẫu biểu này.

@@ -522,6 +522,14 @@ mới mỗi đêm nên chạy lại mỗi lần), máy chủ thử `pl-dev` cổ
     da_ban_giao_gop_von) — chỉ theo dõi, không mẫu nào in; còn ≤ 30 ngày tới hạn góp vốn thì dải nhắc vàng / đỏ. Checklist mặc định
     thêm việc tư vấn sau GPKD + bàn giao file scan (hồ sơ Sở, HSPLBĐ, CCCD, GPKD) — mẫu mặc định chỉ nạp khi phòng CHƯA có mẫu, phòng
     đã có checklist thì trưởng phòng tự thêm ở Mẫu & checklist.
+  - **Phòng chốt 07/12/2026**: (1) quyết định chủ sở hữu 1TV là tổ chức — QĐ bổ nhiệm GĐ của THÀNH LẬP MỚI (`QD_GD_CSH`): dòng dưới tiêu
+    đề + người ký theo mô hình (`ky_qd_co_quan`, `ky_qd_*`: CHỦ TỊCH CÔNG TY / HỘI ĐỒNG THÀNH VIÊN); QĐ của thay đổi / giải thể / tạm ngừng /
+    hoạt động lại / đơn vị phụ thuộc: dòng "CHỦ SỞ HỮU" giữ nguyên, người ký "ĐẠI DIỆN CHỦ SỞ HỮU CÔNG TY" = người đại diện theo pháp luật
+    của tổ chức chủ sở hữu (`kyCsh` → `ky_csh_*`, kyBoi `kycsh`). (2) Mẫu 10: tổ chức từ 25% mà không cá nhân nào đạt → ƯU TIÊN hàng trống
+    chủ sở hữu hưởng lợi gián tiếp; chỉ khi tick `thong_tin.hl_ql_dn` (tlm + thay_doi) mới in người quản lý doanh nghiệp. (4) MỌI Mẫu 24
+    ghi "24/ĐKT". (5) Giải thể hộ kinh doanh: MỘT giấy ủy quyền công chứng (`GTH_UQ_SO`) cho cả Thuế + Ủy ban, nằm ở bộ THUẾ (làm trước),
+    khách không ký trước; `GTH_UQ_THUE(_DP)` ẩn. (6) Số quyết định ở văn bản khoá MST để chấm. (8) Ô **loại hình tổ chức**
+    `legal_people.loai_hinh_tc` (`sql/68`, nhãn ở `lib/phaply/loaiHinhToChuc.js`) — `tc_la_cp` theo ô này, trống mới đoán theo tên.
   - Danh mục: Quảng Ninh (NQ 36/2026/QH16, từ 01/9/2026) và Bắc Ninh (NQ 39/2026/QH16, từ 20/9/2026) là thành phố trực thuộc trung ương —
     tên cơ quan thuế "Thuế (cơ sở n) thành phố …" là SUY RA theo Hà Nội / TP HCM. Nạp lại demo: `phaply-nap-danh-muc.mjs --ghi`.
 - GĐ 2 (17/11/2026, `sql/57_phap_ly_phap_nhan.sql`): doanh nghiệp (cột thêm vào `legal_entities`), người `legal_people` (cả hồ sơ cá nhân

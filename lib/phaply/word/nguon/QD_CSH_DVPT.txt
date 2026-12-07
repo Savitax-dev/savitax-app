@@ -56,9 +56,9 @@ STT | Tên ngành, nghề kinh doanh | Mã ngành | Ngành, nghề kinh doanh ch
 ::cot 45/55
 ~
 ||
-#cb {ky_qd_chuc_danh}
-#ci {ky_qd_ghi_chu}
+#cb {ky_csh_chuc_danh}
+#ci {ky_csh_ghi_chu}
 ~
 ~
-#cb {ky_qd_ten}
+#cb {ky_csh_ten}
 ::

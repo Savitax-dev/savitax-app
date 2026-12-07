@@ -1,7 +1,7 @@
 // Quyết định bổ nhiệm Giám đốc — công ty TNHH một thành viên (Chủ sở hữu ký). Theo bản phòng nộp 10/2026.
 // Người ký (phòng pháp lý 06/12/2026, khối ký thống nhất ky_qd_* ở duLieu.js): chủ sở hữu cá nhân → CHỦ SỞ HỮU; chủ sở hữu là
-// tổ chức → mô hình Chủ tịch công ty: CHỦ TỊCH CÔNG TY ký; mô hình Hội đồng thành viên: Chủ tịch HĐTV ký. Dòng "CHỦ SỞ HỮU" đầu quyết
-// định + số "QĐ-CSH" GIỮ như bản phòng — đang hỏi phòng có đổi theo mô hình không.
+// tổ chức → mô hình Chủ tịch công ty: CHỦ TỊCH CÔNG TY ký; mô hình Hội đồng thành viên: Chủ tịch HĐTV ký. Dòng "CHỦ SỞ HỮU" dưới tiêu đề
+// đổi theo mô hình (phòng chốt 07/12/2026: CHỦ TỊCH CÔNG TY / HỘI ĐỒNG THÀNH VIÊN); số "QĐ-CSH" phòng chưa nói → giữ.
 ::cot 45/55
 #cb {ten_cty}
 #c --------------------
@@ -18,7 +18,7 @@
 # QUYẾT ĐỊNH
 #cb V/v: Bổ nhiệm chức danh {gd_chuc_danh}
 ~
-#cb CHỦ SỞ HỮU
+#cb {ky_qd_co_quan}
 ~
 - Căn cứ Luật Doanh nghiệp số 59/2020/QH14 được Quốc hội thông qua ngày 17 tháng 06 năm 2020; Luật sửa đổi bổ sung một số điều của Luật Doanh nghiệp ngày 17/06/2025;
 - Căn cứ Điều lệ {ten_cty};

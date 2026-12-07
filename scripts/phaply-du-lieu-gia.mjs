@@ -63,7 +63,7 @@ export const DU_LIEU_GIA = {
 // ── Biến thể Điều lệ bổ sung (25/11/2026) — DANH_MUC.duLieuThu chọn bộ dữ liệu này cho mẫu tương ứng ──
 // Tổ chức GIẢ (MST 0399…, không có thật)
 const TO_CHUC = {
-  ho_ten: 'Công ty Cổ phần Đầu tư Mẫu Thử', la_to_chuc: true, ma_so_dn: '0399000001', ngay_cap_dn: '10/01/2020',
+  ho_ten: 'Công ty Cổ phần Đầu tư Mẫu Thử', la_to_chuc: true, loai_hinh_tc: 'cp', ma_so_dn: '0399000001', ngay_cap_dn: '10/01/2020',
   noi_cap_dn: 'Phòng Đăng ký kinh doanh thuộc Sở Tài chính Thành phố Hồ Chí Minh', thuong_tru: hcm('200 Đường Mẫu', 'Phường Bến Nghé'),
   dien_thoai: '0287777777', email: 'mauthu@vidu.vn', dai_dien_ten: 'Đỗ Văn Em', dai_dien_chuc_danh: 'Tổng giám đốc', person_id: 'tc1',
 }
@@ -92,7 +92,7 @@ DU_LIEU_GIA['cp_tc'] = { ...DU_LIEU_GIA.cp,
 
 // ── Phòng pháp lý 06/12/2026: tổ chức góp vốn là công ty TNHH (văn bản cử người đại diện mẫu VB_CU_DD_TV — tổ chức là công ty cổ phần
 //    thì mẫu VB_CU_DD_CP) + các ca Mẫu 10 (chủ sở hữu hưởng lợi chỉ là cá nhân) ──
-const TO_CHUC_TNHH = { ...TO_CHUC, ho_ten: 'Công ty TNHH Đầu tư Mẫu Thử Hai', ma_so_dn: '0399000002', thuong_tru: hcm('300 Đường Mẫu', 'Phường Bến Nghé'),
+const TO_CHUC_TNHH = { ...TO_CHUC, ho_ten: 'Công ty TNHH Đầu tư Mẫu Thử Hai', loai_hinh_tc: 'tnhh2', ma_so_dn: '0399000002', thuong_tru: hcm('300 Đường Mẫu', 'Phường Bến Nghé'),
   email: 'mauthu2@vidu.vn', dai_dien_ten: 'Võ Thị Dung', dai_dien_chuc_danh: 'Giám đốc', person_id: 'tc2' }
 const UQ2 = (p, von) => ({ ...UQ(p, von, 'tc2'), cua_ten: TO_CHUC_TNHH.ho_ten })
 // 2TV — thành viên tổ chức là công ty TNHH (25%), cá nhân AN 40% + BÌNH 35% vẫn là chủ sở hữu hưởng lợi
