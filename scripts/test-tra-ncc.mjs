@@ -79,6 +79,10 @@ const traLoi = (status, j) => ({ status, json: async () => j })
   kiem('đọc trạng thái + ngày dữ liệu', [kq.loai, kq.trangThai, kq.capNhat], ['ok', 'NNT không hoạt động tại địa chỉ đã đăng ký', '2026-11-07T00:42:57.000Z'])
   const kq51 = await traVietQR('0000000001', { fetchFn: async () => traLoi(200, { code: '51', desc: 'not found' }), cho: async () => {} })
   kiem('mã 51 → không có MST', kq51.loai, 'khong_co')
+  // Đo thật 07/12/2026: MST sai số kiểm tra → mã 52 "Mã số thuế không chính xác" — phải là kết quả (nhớ được), không phải lỗi
+  const kq52 = await traVietQR('0100109107', { fetchFn: async () => traLoi(200, { code: '52', desc: 'Tax invalid - Mã số thuế không chính xác' }), cho: async () => {} })
+  kiem('mã 52 → MST không chính xác (có lúc tra để nhớ)', [kq52.loai, !!kq52.luc], ['sai_mst', true])
+  kiem('mã 52 → mức Cần xem, không còn "Chưa tra"', ketQuaNcc(kq52, null).muc, 'canh_bao')
   // Đo thật 19/11/2026: ~20 lượt là bị khoá ~10 phút, 429 kèm Retry-After
   const kq429 = await traVietQR('0317550595', { fetchFn: async () => ({ status: 429, headers: new Map([['retry-after', '544']]), json: async () => ({}) }), cho: async () => {} })
   kiem('429 đọc được → bị chặn, kèm số giây chờ', [kq429.loai, kq429.choGiay], ['bi_chan', 544])
