@@ -1,7 +1,8 @@
 // Quyết định của CHỦ SỞ HỮU về việc TIẾP TỤC KINH DOANH TRƯỚC THỜI HẠN (hoạt động lại) — công ty TNHH một thành viên. Theo bản phòng pháp lý
-// Phòng chưa gửi bản hoạt động lại → chép bố cục bản tạm ngừng (TN_QD_CSH), đổi trích yếu + Điều 1 (ngày tiếp tục kinh doanh = cột hồ sơ hoat_dong_lai_tu; nhắc lại thời gian tạm ngừng đã thông báo).
+// Phòng chưa gửi bản hoạt động lại → chép bố cục bản tạm ngừng (TN_QD_CSH), đổi trích yếu + Điều 1 (ngày tiếp tục kinh doanh + thời gian tạm ngừng đã thông báo: chỗ chấm viết tay).
 // (PHONGPHAPLY_BIEUMAU\7_TẠM NGỪNG\TẠM NGỪNG CÔNG TY\3_QD_CSH_1TV): 4 điều, ký "Chủ sở hữu", Nơi nhận ở bên trái khối chữ ký.
-// Chủ sở hữu là tổ chức: in tên tổ chức + người đại diện của tổ chức ký (như QD_CU_DD).
+// Khối ký thống nhất của "Quyết định của chủ sở hữu" ({ky_qd_…}, pháp lý chốt 06/12/2026) — như TN_QD_CSH.
+// Ngày tiếp tục kinh doanh + thời gian tạm ngừng đã thông báo: chỗ chấm viết tay (06/12/2026 — CHỜ phòng xác nhận cho hoạt động lại).
 @co 12
 ::cot 42/58
 #cb {ten_cty}
@@ -26,7 +27,7 @@
 ~
 #cb QUYẾT ĐỊNH
 ~
-**Điều 1:** Công ty tiếp tục kinh doanh trước thời hạn đã thông báo, kể từ ngày {hdl_tu}{^hdl_tu}……/……/………{/hdl_tu}. Thời gian tạm ngừng kinh doanh đã thông báo: từ ngày {tn_tu}{^tn_tu}……/……/………{/tn_tu} đến ngày {tn_den}{^tn_den}……/……/………{/tn_den}.
+**Điều 1:** Công ty tiếp tục kinh doanh trước thời hạn đã thông báo, kể từ ngày ……/……/……… Thời gian tạm ngừng kinh doanh đã thông báo: từ ngày ……/……/……… đến ngày ……/……/………
 Lý do tiếp tục kinh doanh: {tt_ly_do}{^tt_ly_do}[...]{/tt_ly_do}
 **Điều 2:** Giao cho Người đại diện theo pháp luật tiến hành các thủ tục cần thiết theo quy định của pháp luật.
 **Điều 3:** Người đại diện theo pháp luật của công ty có trách nhiệm thi hành Quyết định này.
@@ -39,15 +40,9 @@ Lý do tiếp tục kinh doanh: {tt_ly_do}{^tt_ly_do}[...]{/tt_ly_do}
 #l - Phòng ĐKKD;
 #l - Lưu: VT.
 ||
-#cb CHỦ SỞ HỮU
-{#csh_la_to_chuc}
-#cb {csh_ho_ten}
-#cb {csh_dai_dien_chuc_danh}
-{/csh_la_to_chuc}
-#ci (Ký, ghi rõ họ tên{#csh_la_to_chuc}, đóng dấu{/csh_la_to_chuc})
+#cb {ky_qd_chuc_danh}
+#ci {ky_qd_ghi_chu}
 ~
 ~
-~
-~
-#cb {#csh_la_to_chuc}{csh_dai_dien_ten}{/csh_la_to_chuc}{^csh_la_to_chuc}{csh_ho_ten}{/csh_la_to_chuc}
+#cb {ky_qd_ten}{^ky_qd_ten}……………………………{/ky_qd_ten}
 ::

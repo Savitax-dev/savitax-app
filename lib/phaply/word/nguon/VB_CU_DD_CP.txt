@@ -1,0 +1,76 @@
+// Văn bản cử người đại diện theo ủy quyền phần vốn góp / cổ phần — thành viên (TNHH 2TV) hoặc cổ đông (CP) là CÔNG TY CỔ PHẦN.
+// Theo mẫu phòng pháp lý gửi 06/12/2026 ("Mau van ban cu nguoi dai dien phan von gop.docx"): căn cứ Nghị quyết của HỘI ĐỒNG QUẢN TRỊ
+// của tổ chức, Bên ủy quyền ghi "Doanh nghiệp:", người đại diện theo pháp luật không kèm chức vụ. Lề 20/20/30/20 mm như file gốc.
+// danhMuc.js: VB_CU_DD_TV.thayBang đổi sang mẫu này khi tổ chức góp vốn ĐẦU TIÊN (tiền tố tc_) có tên chứa "cổ phần" (tc_la_cp).
+// Chữ "chủ sở hữu/thành viên/cổ đông", "phần vốn góp/cổ phần" của mẫu chọn theo loại hình công ty nhận vốn (2TV / CP).
+// Số / ngày nghị quyết, thời hạn ủy quyền: không có dữ liệu → chấm viết tay (mẫu gốc để […]).
+@co 12
+@le 20/20/30/20
+@truoc 80
+@gian 80
+@dong 240
+#cb CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM
+#cb Độc lập – Tự do – Hạnh phúc
+#c --------------------
+#ri ………….., ngày ….. tháng ….. năm ………
+~
+# VĂN BẢN CỬ NGƯỜI ĐẠI DIỆN THEO ỦY QUYỀN
+~
+#ti Căn cứ Luật Doanh nghiệp số 59/2020/QH14 được Quốc hội thông qua ngày 17/6/2020;
+#ti Căn cứ Điều lệ của {tc_ho_ten};
+#ti Căn cứ Nghị quyết của Hội đồng quản trị {tc_ho_ten} số ………… ngày ………… về việc thông qua cử người đại diện theo ủy quyền thực hiện quyền của {#la_2tv}thành viên{/la_2tv}{#la_cp}cổ đông{/la_cp} tại {ten_cty}.
+~
+#bt BÊN ỦY QUYỀN:
+#t Doanh nghiệp: **{tc_ho_ten};**
+#t Mã số doanh nghiệp: {tc_ma_so_dn} do {tc_noi_cap_dn} cấp lần đầu ngày {tc_ngay_cap_dn};
+#t Địa chỉ trụ sở chính: {tc_dia_chi_thuong_tru};
+#t Người đại diện theo pháp luật: Ông/bà {tc_dai_dien_ten};
+#t Điện thoại: {tc_dien_thoai}[>55]Email: {tc_email}.
+#bt BÊN NHẬN ỦY QUYỀN:
+{#tc_uq}
+#t {stt}. Họ và tên: {ho_ten};[>55]Giới tính: {gioi_tinh};
+#t Sinh ngày: {ngay_sinh};[>55]Quốc tịch: {quoc_tich};
+#t Số thẻ căn cước/ hộ chiếu: {so_giay_to}
+#t Ngày cấp: {ngay_cap};[>55]Nơi cấp: {noi_cap};
+#t Địa chỉ thường trú: {dia_chi_thuong_tru};
+#t Địa chỉ liên lạc: {dia_chi_lien_lac}.
+{/tc_uq}
+#cbk NỘI DUNG ỦY QUYỀN
+#bk ĐIỀU 1. NỘI DUNG VÀ PHẠM VI ỦY QUYỀN
+#t Bên ủy quyền ủy quyền cho Bên nhận ủy quyền thực hiện các công việc sau đây:
+#t 1. Bên nhận ủy quyền đại diện theo ủy quyền cho {#la_2tv}{tc_von} đồng phần vốn góp{/la_2tv}{#la_cp}{tc_so_co_phan} cổ phần{/la_cp} của {tc_ho_ten} tại {ten_cty}, tỷ lệ {#la_2tv}phần vốn góp{/la_2tv}{#la_cp}cổ phần{/la_cp} được ủy quyền:
+{#tc_uq}
+#t - {danh_xung} {ho_ten} thay mặt {tc_ho_ten} quản lý {ty_le_uq}, tương ứng {von_uy_quyen} đồng *(Bằng chữ: {von_uy_quyen_chu})*, chiếm tỷ lệ {ty_le_uq_vdl} vốn điều lệ của {ten_cty}.
+{/tc_uq}
+#t 2. Tương ứng với tỷ lệ {#la_2tv}phần vốn góp{/la_2tv}{#la_cp}cổ phần{/la_cp} được đại diện, Bên nhận ủy quyền chịu trách nhiệm quản lý, bảo toàn toàn bộ nguồn vốn của {tc_ho_ten} tại {ten_cty}; thực hiện các quyền lợi và nghĩa vụ liên quan tới {#la_2tv}phần vốn góp{/la_2tv}{#la_cp}cổ phần{/la_cp} được ủy quyền đại diện tại {ten_cty}.
+#bk ĐIỀU 2. THỜI HẠN ỦY QUYỀN
+#t Thời hạn ủy quyền đại diện là:
+{#tc_uq}
+#t - Thời hạn ủy quyền đại diện cho {danh_xung} {ho_ten} là: ……………………, kể từ ngày …………………….
+{/tc_uq}
+#bk ĐIỀU 3. NGHĨA VỤ CỦA CÁC BÊN
+#t Bên ủy quyền và Bên nhận ủy quyền chịu trách nhiệm trước pháp luật về những lời cam đoan sau đây:
+#t 1. Bên ủy quyền chịu trách nhiệm khi Bên nhận ủy quyền thực hiện các công việc trong phạm vi ủy quyền.
+#t 2. Bên nhận ủy quyền thực hiện công việc theo ủy quyền phải thông báo cho Bên ủy quyền về việc thực hiện các công việc nêu trên.
+#t 3. Việc giao kết văn bản này hoàn toàn tự nguyện, không bị lừa dối hoặc ép buộc.
+#t 4. Hai bên cam kết thực hiện đúng và đầy đủ tất cả các thỏa thuận đã ghi trong văn bản này.
+#bk ĐIỀU 4. ĐIỀU KHOẢN CUỐI CÙNG
+#t 1. Hai bên đã hiểu rõ quyền, nghĩa vụ và lợi ích hợp pháp của mình, ý nghĩa và hậu quả pháp lý của việc giao kết văn bản này.
+#t 2. Hai bên đã tự đọc, đã hiểu và đồng ý tất cả các điều khoản ghi trong văn bản này, và ký vào văn bản này.
+#t 3. Văn bản này có hiệu lực từ ngày hai bên ký./.
+~
+::cot 50/50
+#cb ĐẠI DIỆN BÊN ỦY QUYỀN
+#ci (ký, ghi rõ họ và tên, đóng dấu)
+~
+~
+#cb {tc_dai_dien_ten}
+||
+#cb BÊN NHẬN ỦY QUYỀN
+#ci (ký, ghi rõ họ và tên)
+{#tc_uq}
+~
+~
+#cb {ho_ten}
+{/tc_uq}
+::

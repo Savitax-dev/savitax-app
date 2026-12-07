@@ -30,7 +30,7 @@
 #l Mã số thuế: {ma_dn}{^ma_dn}…………………{/ma_dn}[>55]Ngày thành lập: {tt_ngay_thanh_lap}{^tt_ngay_thanh_lap}……/……/………{/tt_ngay_thanh_lap}
 #l Nơi cấp: {phong_dkkd}{^phong_dkkd}[...]{/phong_dkkd}
 Địa chỉ trụ sở chính: {dia_chi_tru_so}
-#l **Điều 2.** Lý do giải thể: {tt_ly_do}
+#l **Điều 2.** Lý do giải thể: {tt_ly_do}{^tt_ly_do}[...]{/tt_ly_do}
 #l **Điều 3.** Thời hạn, thủ tục thanh lý các hợp đồng đã ký kết:
 - {tt_hop_dong}
 - Kể từ thời điểm quyết định giải thể, doanh nghiệp không ký kết hợp đồng mới không phải là hợp đồng nhằm thực hiện giải thể doanh nghiệp.

@@ -2,6 +2,8 @@
 // cách trình bày theo bản phòng pháp lý (PHONGPHAPLY_BIEUMAU\7_TẠM NGỪNG\TẠM NGỪNG HỘ KINH DOANH\2_MẪU 03): giữ CẢ HAI mục như mẫu,
 // điền mục 1 (tạm ngừng), mục 2 (tiếp tục kinh doanh) để chỗ chấm. Hoạt động lại: TN_HDL_MAU03_HKD (điền mục 2, mục 1 chỗ chấm).
 // Chưa in chú thích cuối trang "Chủ hộ kinh doanh ký trực tiếp vào phần này" (bộ dựng chưa hỗ trợ chú thích — như MAU01_HKD).
+// Phòng pháp lý 06/12/2026: ngày tạm ngừng / kết thúc và đơn vị hành chính ở dòng ngày tháng KHÔNG in sẵn — chỗ chấm viết tay (như
+// bản phòng; app vẫn lưu ngày để nhắc hạn).
 @co 12
 #rb Mẫu số 3
 ::cot 42/58
@@ -14,7 +16,7 @@
 ==
 #c Số: …………
 ||
-#ci {tru_so_tinh}{^tru_so_tinh}……………..{/tru_so_tinh}, ngày…… tháng…… năm……
+#ci ……………….., ngày…… tháng…… năm……
 ::
 ~
 # GIẤY ĐỀ NGHỊ
@@ -26,7 +28,7 @@
 #t Mã số hộ kinh doanh: {ma_dn}{^ma_dn}[...]{/ma_dn}
 #t Đăng ký tạm ngừng kinh doanh/tiếp tục kinh doanh trước thời hạn đã đăng ký như sau:
 #tk 1. Trường hợp tạm ngừng kinh doanh thì ghi:
-#t Thời gian tạm ngừng kinh doanh: kể từ ngày {tn_tu}{^tn_tu}……/……/………{/tn_tu} đến hết ngày {tn_den}{^tn_den}……/……/………{/tn_den}
+#t Thời gian tạm ngừng kinh doanh: kể từ ngày ……/……/……… đến hết ngày ……/……/………
 #t Lý do tạm ngừng kinh doanh: {tt_ly_do}{^tt_ly_do}[...]{/tt_ly_do}
 #tk 2. Trường hợp tiếp tục kinh doanh trước thời hạn đã đăng ký thì ghi:
 #t Thời gian tiếp tục kinh doanh: kể từ ngày ……… tháng ……… năm ………
@@ -42,5 +44,5 @@
 ~
 ~
 ~
-#cb {csh_ho_ten}
+#cb {csh_ho_ten}{^csh_ho_ten}……………………………{/csh_ho_ten}
 ::

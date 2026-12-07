@@ -104,11 +104,9 @@
 #l - Phòng ĐKKD - Sở Tài chính (để đăng ký);
 #l - Lưu: VT.
 ||
-#cb CHỦ SỞ HỮU
-#ci (Ký, ghi rõ họ tên)
+#cb {ky_qd_chuc_danh}
+#ci {ky_qd_ghi_chu}
 ~
 ~
-~
-~
-#cb {csh_ho_ten}
+#cb {ky_qd_ten}
 ::

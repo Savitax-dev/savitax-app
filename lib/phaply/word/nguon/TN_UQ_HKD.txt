@@ -1,7 +1,11 @@
 // Giấy ủy quyền — TẠM NGỪNG KINH DOANH hộ kinh doanh: chủ hộ (Bên A) ủy quyền cho nhân viên pháp lý Savitax (Bên B). Theo bản phòng
 // pháp lý (PHONGPHAPLY_BIEUMAU\7_TẠM NGỪNG\TẠM NGỪNG HỘ KINH DOANH\1_GUQ): cùng khung 4 điều với UQ_HKD (thành lập), chỉ khác Điều 1.
 // Khác bản phòng: "Số CCCD" → "Số định danh cá nhân"; bỏ chữ "cá thể" ("hộ kinh doanh cá thể" — luật hiện hành gọi "hộ kinh doanh").
+// Giãn dòng theo chuẩn Giấy ủy quyền hộ kinh doanh (phòng pháp lý 06/12/2026): trước 3 pt, sau 3 pt, Multiple 1,3.
 @co 12
+@truoc 60
+@gian 60
+@dong 312
 #cb CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM
 #cb Độc lập - Tự do - Hạnh phúc
 #c --------------------
@@ -44,7 +48,7 @@ Bên A và Bên B chịu trách nhiệm trước pháp luật về những lời
 ~
 ~
 ~
-#cb {uq_ho_ten}
+#cb {uq_ho_ten}{^uq_ho_ten}……………………………{/uq_ho_ten}
 ||
 #cb BÊN ỦY QUYỀN
 #ci (Ký, ghi rõ họ tên)
@@ -52,5 +56,5 @@ Bên A và Bên B chịu trách nhiệm trước pháp luật về những lời
 ~
 ~
 ~
-#cb {csh_ho_ten}
+#cb {csh_ho_ten}{^csh_ho_ten}……………………………{/csh_ho_ten}
 ::

@@ -56,22 +56,9 @@ STT | Tên ngành, nghề kinh doanh | Mã ngành | Ngành, nghề kinh doanh ch
 ::cot 45/55
 ~
 ||
-#cb CHỦ SỞ HỮU
-{#csh_la_ca_nhan}
-#ci (Ký, ghi rõ họ tên)
+#cb {ky_qd_chuc_danh}
+#ci {ky_qd_ghi_chu}
 ~
 ~
-~
-~
-#cb {csh_ho_ten}
-{/csh_la_ca_nhan}
-{#csh_la_to_chuc}
-#cb {csh_ho_ten}
-#ci (Người đại diện ký, ghi rõ họ tên, đóng dấu)
-~
-~
-~
-~
-#cb {csh_dai_dien_ten}
-{/csh_la_to_chuc}
+#cb {ky_qd_ten}
 ::

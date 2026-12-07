@@ -1,6 +1,7 @@
 // Quyết định của HỘI ĐỒNG QUẢN TRỊ về việc tạm ngừng kinh doanh — công ty cổ phần. Theo bản phòng pháp lý
 // (PHONGPHAPLY_BIEUMAU\7_TẠM NGỪNG\TẠM NGỪNG CÔNG TY\5_QD_HDQT_CP): căn cứ Biên bản họp HĐQT (số, ngày để trống viết tay —
-// bộ hồ sơ của phòng KHÔNG kèm biên bản họp), 4 điều, Chủ tịch HĐQT ký.
+// bộ hồ sơ của phòng KHÔNG kèm biên bản họp), 4 điều, Chủ tịch HĐQT ký (chưa có Chủ tịch trong hồ sơ → chỗ chấm viết tên).
+// Ngày tạm ngừng: chỗ chấm viết tay (phòng 06/12/2026 — app vẫn lưu để nhắc hạn).
 @co 12
 ::cot 42/58
 #cb {ten_cty}
@@ -26,7 +27,7 @@
 ~
 #cb QUYẾT ĐỊNH
 ~
-**Điều 1:** Tạm ngừng kinh doanh từ ngày {tn_tu}{^tn_tu}……/……/………{/tn_tu} đến ngày {tn_den}{^tn_den}……/……/………{/tn_den}.
+**Điều 1:** Tạm ngừng kinh doanh từ ngày ……/……/……… đến ngày ……/……/………
 Lý do tạm ngừng: {tt_ly_do}{^tt_ly_do}[...]{/tt_ly_do}
 **Điều 2:** Giao cho Người đại diện theo pháp luật tiến hành các thủ tục cần thiết theo quy định của pháp luật.
 **Điều 3:** Người đại diện theo pháp luật của công ty, các thành viên Hội đồng quản trị có trách nhiệm thi hành Quyết định này.
@@ -46,5 +47,5 @@ Lý do tạm ngừng: {tt_ly_do}{^tt_ly_do}[...]{/tt_ly_do}
 ~
 ~
 ~
-#cb {ct_ho_ten}
+#cb {ct_ho_ten}{^ct_ho_ten}……………………………{/ct_ho_ten}
 ::

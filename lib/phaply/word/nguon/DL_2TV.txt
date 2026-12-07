@@ -6,6 +6,8 @@
 // ⚠ Đổi số điều thì sửa cả hai câu dẫn chiếu ở Điều 5 (khối một người + khối nhiều người).
 // Chức danh Giám đốc / Tổng giám đốc đi theo chuc_danh_gd.
 // Chỗ ký trang cuối: từng cặp 2 thành viên một hàng (thanh_vien_ky), thành viên lẻ cuối cùng đứng giữa (thanh_vien_ky_le).
+// Thành viên là TỔ CHỨC (phòng pháp lý 06/12/2026): dưới chỗ ký in tên NGƯỜI ĐẠI DIỆN THEO ỦY QUYỀN (ho_ten_* = nguoi_ky) + dòng
+// "(ĐẠI DIỆN CÔNG TY …)" (ky_thay_*); cá nhân không có dòng này.
 @co 12
 @le 18/18/22/18
 #cb CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM
@@ -302,7 +304,7 @@ Mọi sự sao chép phải được ký xác nhận của Chủ tịch Hội đ
 #ri …………………., ngày …… tháng …… năm ………
 #c (Họ tên, chữ ký của tất cả các thành viên của công ty)
 ::bang khong-vien 50^ 50^
-#cb Thành viên{#thanh_vien_ky} // #ci (Ký, ghi rõ họ tên) //  //  //  //  // #cb {ho_ten_1} | #cb Thành viên // #ci (Ký, ghi rõ họ tên) //  //  //  //  // #cb {ho_ten_2}{/thanh_vien_ky}
+#cb Thành viên{#thanh_vien_ky} // #ci (Ký, ghi rõ họ tên) //  //  //  //  // #cb {ho_ten_1} // {#ky_thay_1} // #cb {ky_thay_1} // {/ky_thay_1} | #cb Thành viên // #ci (Ký, ghi rõ họ tên) //  //  //  //  // #cb {ho_ten_2} // {#ky_thay_2} // #cb {ky_thay_2} // {/ky_thay_2}{/thanh_vien_ky}
 ::
 {#thanh_vien_ky_le}
 ~
@@ -313,6 +315,9 @@ Mọi sự sao chép phải được ký xác nhận của Chủ tịch Hội đ
 ~
 ~
 #cb {ho_ten_le}
+{#ky_thay_le}
+#cb {ky_thay_le}
+{/ky_thay_le}
 {/thanh_vien_ky_le}
 // đoạn cuối: khi số thành viên chẵn, bảng chữ ký nằm cuối văn bản — Word cần một đoạn sau bảng
 ~

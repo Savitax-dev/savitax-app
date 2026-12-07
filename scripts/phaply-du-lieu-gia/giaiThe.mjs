@@ -17,11 +17,15 @@ export default (G, h) => {
     // chủ sở hữu là tổ chức (1TV) / thành viên là tổ chức (2TV)
     gt_1tv_tc: gt('1tv_tc'),
     gt_2tv_tc: gt('2tv_tc'),
+    // 1TV chủ sở hữu là tổ chức, mô hình Hội đồng thành viên → quyết định do TM. HĐTV / Chủ tịch HĐTV ký; lý do giải thể để trống → in chấm
+    gt_1tv_tc_hdtv: gt('1tv_tc_hdtv', { ly_do: '' }),
+    // CP có cổ đông là TỔ CHỨC (người đại diện theo ủy quyền dự họp); chưa nhập thư ký + lý do → biên bản in chấm cho viết tay
+    gt_cp_tc: { ...gt('cp_tc', { ly_do: '' }), thu_ky: undefined },
     // bật các cam kết "không phát sinh doanh thu / hóa đơn / xuất nhập khẩu"
     gt_1tv_kps: gt('1tv', KPS),
     gt_2tv_kps: gt('2tv', KPS),
     gt_cp_kps: gt('cp', { ...KPS, ...CO_PS }),
     // có lao động / chủ nợ / tài sản; các ô thông tin chính để trống → mẫu in chỗ chấm
-    gt_1tv_ps: gt('1tv', { ...CO_PS, ngay_thanh_lap: '', ngay_qd: '', so_qd: '', linh_vuc: '', hai_quan: '' }),
+    gt_1tv_ps: gt('1tv', { ...CO_PS, ngay_thanh_lap: '', ngay_qd: '', so_qd: '', ly_do: '', linh_vuc: '', hai_quan: '' }),
   }
 }

@@ -1,6 +1,10 @@
 // Giấy ủy quyền — TIẾP TỤC KINH DOANH TRƯỚC THỜI HẠN (hoạt động lại) hộ kinh doanh. Phòng chưa gửi bản hoạt động lại → chép
 // bản tạm ngừng (TN_UQ_HKD), chỉ đổi nội dung thủ tục ở Điều 1.
+// Giãn dòng theo chuẩn Giấy ủy quyền hộ kinh doanh (phòng pháp lý 06/12/2026): trước 3 pt, sau 3 pt, Multiple 1,3.
 @co 12
+@truoc 60
+@gian 60
+@dong 312
 #cb CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM
 #cb Độc lập - Tự do - Hạnh phúc
 #c --------------------
@@ -43,7 +47,7 @@ Bên A và Bên B chịu trách nhiệm trước pháp luật về những lời
 ~
 ~
 ~
-#cb {uq_ho_ten}
+#cb {uq_ho_ten}{^uq_ho_ten}……………………………{/uq_ho_ten}
 ||
 #cb BÊN ỦY QUYỀN
 #ci (Ký, ghi rõ họ tên)
@@ -51,5 +55,5 @@ Bên A và Bên B chịu trách nhiệm trước pháp luật về những lời
 ~
 ~
 ~
-#cb {csh_ho_ten}
+#cb {csh_ho_ten}{^csh_ho_ten}……………………………{/csh_ho_ten}
 ::

@@ -2,6 +2,8 @@
 // Chép theo bản phòng pháp lý đã nộp 09–10/2026 (1_1TV\1_HS_TLM\3_MAU_2.pdf). Phần chỉ kê khai trong trường hợp đặc biệt
 // (chia/tách/hợp nhất, chuyển đổi hộ kinh doanh, cơ sở bảo trợ xã hội, nhà đầu tư nước ngoài, chủ sở hữu là tổ chức…)
 // giữ nguyên chữ + chỗ chấm như bản PDF. Mẹo "{x}{^x}[...]{/x}" = có dữ liệu thì in, trống thì in dòng chấm.
+// Mục 5 (phòng pháp lý 06/12/2026): chủ sở hữu là TỔ CHỨC (csh_to_chuc) → điền 5.b (tên, mã số doanh nghiệp, ngày + nơi cấp, trụ sở,
+// bảng người đại diện theo ủy quyền = csh_uq), 5.a để chấm; chủ sở hữu là cá nhân thì ngược lại.
 @co 12
 @le 15/15/20/12
 #cb MẪU SỐ 2
@@ -114,16 +116,16 @@ STT | Tên ngành | Mã ngành | Ngành chính
 #b 5. Chủ sở hữu:
 #b a) Đối với chủ sở hữu là cá nhân:
 #l - Thông tin về chủ sở hữu:
-#l Họ, chữ đệm và tên chủ sở hữu (ghi bằng chữ in hoa): {csh_ho_ten}
-#l Ngày, tháng, năm sinh: {csh_ngay_sinh}
-#l Giới tính: {csh_gioi_tinh}
-#l Số định danh cá nhân: {csh_so_giay_to}
+#l Họ, chữ đệm và tên chủ sở hữu (ghi bằng chữ in hoa): {^csh_to_chuc}{csh_ho_ten}{/csh_to_chuc}{#csh_to_chuc}[...]{/csh_to_chuc}
+#l Ngày, tháng, năm sinh: {^csh_to_chuc}{csh_ngay_sinh}{/csh_to_chuc}{#csh_to_chuc}[...]{/csh_to_chuc}
+#l Giới tính: {^csh_to_chuc}{csh_gioi_tinh}{/csh_to_chuc}{#csh_to_chuc}[...]{/csh_to_chuc}
+#l Số định danh cá nhân: {^csh_to_chuc}{csh_so_giay_to}{/csh_to_chuc}{#csh_to_chuc}[...]{/csh_to_chuc}
 #l Địa chỉ liên lạc:
-#l Số nhà/phòng, ngách/hẻm, ngõ/kiệt, đường/phố/đại lộ, tổ/xóm/ấp/thôn: {csh_ll_so_nha}
-#l Xã/Phường/Đặc khu: {csh_ll_xa}
-#l Tỉnh/Thành phố trực thuộc trung ương: {csh_ll_tinh}
-#l Quốc gia: {csh_ll_quoc_gia}
-#l Điện thoại (nếu có): {csh_dien_thoai}{^csh_dien_thoai}[..45]{/csh_dien_thoai}[>47]Thư điện tử (nếu có): {csh_email}{^csh_email}[...]{/csh_email}
+#l Số nhà/phòng, ngách/hẻm, ngõ/kiệt, đường/phố/đại lộ, tổ/xóm/ấp/thôn: {^csh_to_chuc}{csh_ll_so_nha}{/csh_to_chuc}{#csh_to_chuc}[...]{/csh_to_chuc}
+#l Xã/Phường/Đặc khu: {^csh_to_chuc}{csh_ll_xa}{/csh_to_chuc}{#csh_to_chuc}[...]{/csh_to_chuc}
+#l Tỉnh/Thành phố trực thuộc trung ương: {^csh_to_chuc}{csh_ll_tinh}{/csh_to_chuc}{#csh_to_chuc}[...]{/csh_to_chuc}
+#l Quốc gia: {^csh_to_chuc}{csh_ll_quoc_gia}{/csh_to_chuc}{#csh_to_chuc}[...]{/csh_to_chuc}
+#l Điện thoại (nếu có): {^csh_to_chuc}{csh_dien_thoai}{^csh_dien_thoai}[..45]{/csh_dien_thoai}{/csh_to_chuc}{#csh_to_chuc}[..45]{/csh_to_chuc}[>47]Thư điện tử (nếu có): {^csh_to_chuc}{csh_email}{^csh_email}[...]{/csh_email}{/csh_to_chuc}{#csh_to_chuc}[...]{/csh_to_chuc}
 *Trường hợp không có số định danh cá nhân hoặc việc kết nối giữa Cơ sở dữ liệu quốc gia về đăng ký doanh nghiệp với Cơ sở dữ liệu quốc gia về dân cư bị gián đoạn thì đề nghị kê khai các thông tin cá nhân dưới đây:*
 #l Dân tộc: [..45] Quốc tịch:[...]
 Số Hộ chiếu (đối với cá nhân Việt Nam không có số định danh cá nhân)/Số Hộ chiếu nước ngoài hoặc giấy tờ có giá trị thay thế hộ chiếu nước ngoài (đối với cá nhân là người nước ngoài):
@@ -139,22 +141,23 @@ Số Hộ chiếu (đối với cá nhân Việt Nam không có số định dan
 #l Cơ quan cấp:[...]
 #b b) Đối với chủ sở hữu là tổ chức:
 #l - Thông tin về chủ sở hữu:
-#l Tên tổ chức (ghi bằng chữ in hoa):[...]
-#l Mã số doanh nghiệp/Số Quyết định thành lập: [...]
-#l Ngày cấp: [..40] Nơi cấp:[...]
+#l Tên tổ chức (ghi bằng chữ in hoa): {#csh_to_chuc}{csh_ho_ten}{/csh_to_chuc}{^csh_to_chuc}[...]{/csh_to_chuc}
+#l Mã số doanh nghiệp/Số Quyết định thành lập: {#csh_to_chuc}{csh_ma_so_dn}{/csh_to_chuc}{^csh_to_chuc}[...]{/csh_to_chuc}
+#l Ngày cấp: {#csh_to_chuc}{csh_ngay_cap_dn}{/csh_to_chuc}{^csh_to_chuc}[..40]{/csh_to_chuc} Nơi cấp: {#csh_to_chuc}{csh_noi_cap_dn}{/csh_to_chuc}{^csh_to_chuc}[...]{/csh_to_chuc}
 #l Địa chỉ trụ sở chính:
-#l Số nhà/phòng, ngách/hẻm, ngõ/kiệt, đường/phố/đại lộ, tổ/xóm/ấp/thôn:[...]
-#l Xã/Phường/Đặc khu:[...]
-#l Tỉnh/Thành phố trực thuộc trung ương: [...]
-#l Quốc gia: [...]
-#l Điện thoại (nếu có): [..35] Số fax (nếu có):[...]
-#l Thư điện tử (nếu có):[..35] Website (nếu có):[...]
+#l Số nhà/phòng, ngách/hẻm, ngõ/kiệt, đường/phố/đại lộ, tổ/xóm/ấp/thôn: {#csh_to_chuc}{csh_tt_so_nha}{/csh_to_chuc}{^csh_to_chuc}[...]{/csh_to_chuc}
+#l Xã/Phường/Đặc khu: {#csh_to_chuc}{csh_tt_xa}{/csh_to_chuc}{^csh_to_chuc}[...]{/csh_to_chuc}
+#l Tỉnh/Thành phố trực thuộc trung ương: {#csh_to_chuc}{csh_tt_tinh}{/csh_to_chuc}{^csh_to_chuc}[...]{/csh_to_chuc}
+#l Quốc gia: {#csh_to_chuc}{csh_tt_quoc_gia}{/csh_to_chuc}{^csh_to_chuc}[...]{/csh_to_chuc}
+#l Điện thoại (nếu có): {#csh_to_chuc}{csh_dien_thoai}{^csh_dien_thoai}[..35]{/csh_dien_thoai}{/csh_to_chuc}{^csh_to_chuc}[..35]{/csh_to_chuc}[>37]Số fax (nếu có): [...]
+#l Thư điện tử (nếu có): {#csh_to_chuc}{csh_email}{^csh_email}[..35]{/csh_email}{/csh_to_chuc}{^csh_to_chuc}[..35]{/csh_to_chuc}[>37]Website (nếu có): [...]
 #lk - Thông tin về người đại diện theo pháp luật/người đại diện theo uỷ quyền của chủ sở hữu:
 ::bang vien 5^ 9^ 7^ 6^ 10^ 7^ 6^ 7^ 13^ 6^ 7^ 10^ 7^ co=9
 STT | Tên người đại diện theo pháp luật/ người đại diện theo uỷ quyền | Ngày, tháng, năm sinh | Giới tính | Số, ngày cấp, cơ quan cấp Giấy tờ pháp lý của cá nhân | Quốc tịch | Dân tộc | Địa chỉ liên lạc | Vốn được uỷ quyền | << | << | Chữ ký của người đại diện theo pháp luật/ người đại diện theo uỷ quyền | Ghi chú (nếu có)
 ^^ | ^^ | ^^ | ^^ | ^^ | ^^ | ^^ | ^^ | Tổng giá trị vốn được đại diện (bằng số; VNĐ và giá trị tương đương theo đơn vị tiền nước ngoài, nếu có) | Tỷ lệ (%) | Thời điểm đại diện phần vốn | ^^ | ^^
 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13
-#c | #c | #c | #c | #c | #c | #c | #c | #c | #c | #c | #c | #c
+{#csh_uq}{stt} | {ho_ten} | #c {ngay_sinh} | #c {gioi_tinh} | {giay_to_ngan} số: // {so_giay_to} // Ngày cấp: // {ngay_cap} // Nơi cấp: // {noi_cap} | #c {qt_bang} | #c {dt_bang} | {dia_chi_lien_lac} | #r {von_uy_quyen} | #c {ty_le_uq} | {thoi_diem_dai_dien} | #c | #c {/csh_uq}
+{^co_csh_uq} | | | | | | | | | | | | {/co_csh_uq}
 ::
 - Thông tin về Giấy chứng nhận đăng ký đầu tư *(chỉ kê khai nếu chủ sở hữu là nhà đầu tư nước ngoài được cấp Giấy chứng nhận đăng ký dự án đầu tư theo quy định của pháp luật – nếu có):*
 #l Mã số dự án: [...]

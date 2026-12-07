@@ -1,6 +1,7 @@
 // Mẫu số 1 (Phụ lục II) — Giấy đề nghị đăng ký hộ kinh doanh. Chữ theo bản trắng chính thức, cách trình bày theo bản phòng
 // pháp lý đã làm thật (PHONGPHAPLY_BIEUMAU\3_TLM_HỘ KINH DOANH\2_MAU01_v1.pdf):
-// - ngày tháng ghi tỉnh/thành của trụ sở; thông tin chủ hộ thẳng cột dấu ":"; khối "Dân tộc … Nơi ở hiện tại" đóng khung, ĐIỀN SẴN;
+// - dòng "<đơn vị hành chính>, ngày … tháng … năm …": BỎ TRỐNG đơn vị hành chính, chấm viết tay (phòng pháp lý chốt 06/12/2026 —
+//   trước đó in tỉnh/thành của trụ sở); thông tin chủ hộ thẳng cột dấu ":"; khối "Dân tộc … Nơi ở hiện tại" đóng khung, ĐIỀN SẴN;
 // - "Nơi ở hiện tại" = địa chỉ liên lạc của chủ hộ; cam kết chỉ giữ vế đúng chủ thể (cá nhân: "Bản thân"); câu trụ sở bỏ khi
 //   "Không kinh doanh tại trụ sở".
 // - Bảng mục 7: chủ thể "Các thành viên hộ gia đình" → hàng 1 là chủ hộ, sau đó thành viên; cột 6–9 để trống khi giấy tờ là căn
@@ -12,7 +13,7 @@
 #cb CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM
 #cb Độc lập - Tự do - Hạnh phúc
 #c --------------------
-#ri {tru_so_tinh}{^tru_so_tinh}……………..{/tru_so_tinh}, ngày….. tháng….. năm…..
+#ri ……………….., ngày….. tháng….. năm…..
 ~
 # GIẤY ĐỀ NGHỊ ĐĂNG KÝ HỘ KINH DOANH
 #c Kính gửi: {tt_co_quan_dk}{^tt_co_quan_dk}{phong_dkkd}{^phong_dkkd}…………………………………{/phong_dkkd}{/tt_co_quan_dk}
@@ -87,5 +88,5 @@ STT | Họ tên | Ngày, tháng, năm sinh | Số định danh cá nhân | Giớ
 ~
 ~
 ~
-#cb {csh_ho_ten}
+#cb {csh_ho_ten}{^csh_ho_ten}……………………………{/csh_ho_ten}
 ::

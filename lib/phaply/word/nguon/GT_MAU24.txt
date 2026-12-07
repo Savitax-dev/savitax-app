@@ -30,7 +30,7 @@
 #l 2. Mã số thuế: {ma_dn}{^ma_dn}[...]{/ma_dn}
 3. Địa chỉ trụ sở *(ghi theo địa chỉ trụ sở của người nộp thuế đã đăng ký)*:
 #l {dia_chi_tru_so}
-#l 4. Lý do chấm dứt hiệu lực mã số thuế: {tt_ly_do}
+#l 4. Lý do chấm dứt hiệu lực mã số thuế: {tt_ly_do}{^tt_ly_do}[...]{/tt_ly_do}
 #l 5. Hồ sơ đính kèm: [...]
 #l [...]
 Người nộp thuế cam kết về tính chính xác, trung thực và hoàn toàn chịu trách nhiệm trước pháp luật về nội dung của văn bản này.

@@ -1,53 +1,52 @@
-// Mẫu số 24/ĐK-TCT — Văn bản đề nghị chấm dứt hiệu lực mã số thuế của HỘ KINH DOANH (hồ sơ thuế). Chủ hộ ký "Người nộp thuế".
-// Theo bản phòng pháp lý (6_GIẢI THỂ_HỘ KINH DOANH\1. Thuế\2_MAU24_VB_CHAMDUT_MST): bản phòng còn ghi căn cứ Thông tư 86/2024/TT-BTC
-// (6 mục, có "4. Địa chỉ kinh doanh" cho hộ kinh doanh) trong khi bản đơn vị phụ thuộc đã theo TT 90/2026 — giữ như phòng, CHỜ phòng chốt.
-// Mục 3 "Địa chỉ trụ sở" dành cho tổ chức → để chấm như bản phòng; địa chỉ kinh doanh = địa chỉ của hộ.
+// Mẫu số 24/ĐKT (Thông tư 90/2026/TT-BTC) — Văn bản đề nghị chấm dứt hiệu lực mã số thuế của HỘ KINH DOANH (hồ sơ thuế). Chủ hộ ký
+// "Người nộp thuế hoặc người đại diện theo pháp luật". Theo bản phòng pháp lý gửi 06/12/2026 (Pháp lý\2_MAU24_VB_CHAMDUT_MST — cập nhật
+// theo TT 90, thay bản TT 86/2024 cũ 6 mục): góc trái tên hộ kinh doanh, "Số: …, ngày … tháng … năm …" một dòng, 5 mục (bỏ mục "Địa chỉ
+// kinh doanh" riêng — mục 3 "Địa chỉ trụ sở" ghi địa chỉ của hộ), cam kết, khối ký mới ("…/Ký điện tử/Xác nhận điện tử"), Ghi chú cuối.
+// Lý do (mục 4) = ô thông tin thủ tục "ly_do" — mặc định câu phòng dùng ("Chấm dứt mã số thuế để hoàn thiện thủ tục chấm dứt hoạt động
+// cho hộ kinh doanh."), nhân viên sửa theo từng hồ sơ.
+// Ký hiệu mẫu ghi đúng như bản phòng: "24/ĐKT" (bản đơn vị phụ thuộc GTD_MAU24 còn ghi "24/ĐK-TCT").
 @co 12
 @gian 60
 ::cot 55/45
 ~
 ||
-#c Mẫu số: **24/ĐK-TCT**
-#ci (Kèm theo Thông tư số 86/2024/TT-BTC ngày 23/12/2024 của Bộ trưởng Bộ Tài chính)
+#c Mẫu số: **24/ĐKT**
+#ci (Kèm theo Thông tư số 90/2026/TT-BTC ngày 30 tháng 6 năm 2026 của Bộ trưởng Bộ Tài chính)
 ::
 ~
 ::cot 42/58
 #cb {ten_cty}
-#c ----------
 ||
 #cb CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM
 #cb Độc lập - Tự do - Hạnh phúc
 #c --------------------
-==
-#c Số: …………
-||
-#ci …………….., ngày….. tháng….. năm………
 ::
+#l [>15]Số: ………………, ngày…… tháng…… năm………
 ~
 # VĂN BẢN
 #cb Đề nghị chấm dứt hiệu lực mã số thuế
 ~
 #c Kính gửi: {tt_cqt_quan_ly}{^tt_cqt_quan_ly}{co_quan_thue}{^co_quan_thue}……………………………………………………………{/co_quan_thue}{/tt_cqt_quan_ly}
 ~
-1. Tên người nộp thuế *(ghi theo tên NNT đã đăng ký thuế hoặc đăng ký doanh nghiệp)*: **{ten_cty}**
+1. Tên người nộp thuế *(ghi theo tên NNT đã đăng ký thuế hoặc đăng ký doanh nghiệp/hợp tác xã/hộ kinh doanh/tổ hợp tác/tổ chức khác)*: **{ten_cty}**
 #l 2. Mã số thuế: {ma_dn}{^ma_dn}[...]{/ma_dn}
-3. Địa chỉ trụ sở *(ghi theo địa chỉ trụ sở của tổ chức đã đăng ký thuế hoặc của doanh nghiệp, hợp tác xã đã đăng ký doanh nghiệp, đăng ký hợp tác xã)*:
-#l [...]
-4. Địa chỉ kinh doanh *(ghi địa chỉ kinh doanh của hộ kinh doanh, cá nhân kinh doanh đã đăng ký thuế)*: {dia_chi_tru_so}{^dia_chi_tru_so}[...]{/dia_chi_tru_so}
-5. Lý do chấm dứt hiệu lực mã số thuế: {tt_ly_do}{^tt_ly_do}[...]{/tt_ly_do}
-#l 6. Hồ sơ đính kèm:
-#l [...]
-#l [...]
+3. Địa chỉ trụ sở *(ghi theo địa chỉ trụ sở của người nộp thuế đã đăng ký)*: {dia_chi_tru_so}{^dia_chi_tru_so}[...]{/dia_chi_tru_so}
+4. Lý do chấm dứt hiệu lực mã số thuế: {tt_ly_do}{^tt_ly_do}[...]{/tt_ly_do}
+#l 5. Hồ sơ đính kèm: [...]
 #k Người nộp thuế cam kết về tính chính xác, trung thực và hoàn toàn chịu trách nhiệm trước pháp luật về nội dung của văn bản này./.
-::cot 42/58
+::cot 40/60
 ~
-#li11 Ghi chú: Người nộp thuế là tổ chức không phải đóng dấu khi đăng ký thuế và hộ kinh doanh, cá nhân kinh doanh không phải đóng dấu vào văn bản này.
 ||
 #cb NGƯỜI NỘP THUẾ
-#ci (Ký, ghi rõ họ tên)
+#cb hoặc NGƯỜI ĐẠI DIỆN THEO PHÁP LUẬT
+#ci (Ký, ghi rõ họ tên, đóng dấu (nếu có)
+#ci /Ký điện tử/Xác nhận điện tử)
 ~
 ~
 ~
 ~
-#cb {csh_ho_ten}
+#cb {csh_ho_ten}{^csh_ho_ten}……………………………{/csh_ho_ten}
 ::
+~
+#lb11 Ghi chú:
+#l11 - Trường hợp đơn vị chủ quản thực hiện thủ tục đăng ký thuế cho đơn vị phụ thuộc theo quy định thì người đại diện pháp luật của đơn vị chủ quản ký và đóng dấu (nếu có) vào mẫu biểu này.

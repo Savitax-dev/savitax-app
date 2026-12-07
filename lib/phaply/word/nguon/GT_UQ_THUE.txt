@@ -1,6 +1,7 @@
 // Giải thể công ty — Giấy ủy quyền làm việc với cơ quan thuế (hồ sơ thuế). Dùng chung 1TV / 2TV / CP.
 // Theo bản phòng pháp lý (4_GIẢI THỂ_CÔNG TY\2_THUẾ\1_CÁC HỒ SƠ CỐ ĐỊNH PHẢI CÓ\2_GUQ): người được ủy quyền để chỗ chấm viết tay
-// (thường là người khách cử đi làm việc với cán bộ thuế), cơ quan thuế in sẵn.
+// (thường là người khách cử đi làm việc với cán bộ thuế), cơ quan thuế in sẵn. Dưới chỗ ký người được ủy quyền: dòng chấm ghi họ tên
+// (chưa biết người nên không in sẵn tên — rà "mọi chỗ ký có tên" 06/12/2026; 7 dòng trống để dòng tên thẳng hàng bên phải).
 #cb CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM
 #cb Độc lập - Tự do - Hạnh phúc
 #c --------------------
@@ -32,6 +33,14 @@ Bằng giấy này, chúng tôi ủy quyền cho:
 ::cot 45/55
 #cb NGƯỜI ĐƯỢC ỦY QUYỀN
 #ci (Ký, ghi rõ họ tên)
+~
+~
+~
+~
+~
+~
+~
+#c ……………………………………
 ||
 #cb NGƯỜI ĐẠI DIỆN THEO PHÁP LUẬT
 #cb CỦA DOANH NGHIỆP

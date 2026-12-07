@@ -16,7 +16,7 @@ Tôi: **{dd_ho_ten}** là người đại diện theo pháp luật của **{ten_
 Địa chỉ trụ sở: {dia_chi_tru_so}
 #l Giấy CNĐKDN số *(chỉ kê khai nếu không có mã số doanh nghiệp/mã số thuế)*: [...]
 Tôi xin gửi đến {co_quan_thue}{^co_quan_thue}……………………………{/co_quan_thue} với những nội dung như sau:
-#l - Căn cứ quyết định giải thể của doanh nghiệp ngày {tt_ngay_qd}{^tt_ngay_qd}……/……/………{/tt_ngay_qd}
+#l - Căn cứ quyết định giải thể của doanh nghiệp ngày ……/……/………
 nay doanh nghiệp chúng tôi xác định người đại diện doanh nghiệp tiếp tục chịu trách nhiệm pháp lý sau giải thể là:
 #l {dd_danh_xung}: **{dd_ho_ten}**
 #l {dd_giay_to_ngan} số: {dd_so_giay_to}[>55]Cấp ngày: {dd_ngay_cap}

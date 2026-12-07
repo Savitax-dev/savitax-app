@@ -2,7 +2,8 @@
 // (hoạt động lại; 1TV / 2TV / CP dùng chung). Phòng pháp lý chốt dùng chung Mẫu 27 với tạm ngừng nhưng CHƯA gửi bản hoạt động lại
 // → dựng theo bố cục bản tạm ngừng của phòng (TN_MAU27): chỉ giữ mục của đúng trường hợp (mục 2.a "Đối với doanh nghiệp").
 // ⚠ Câu chữ mục 2 chưa đối chiếu được với bản trắng chính thức Mẫu 27 (chưa có trong bộ mẫu chính thức) — phòng soát lại.
-// Ngày tiếp tục kinh doanh lấy từ cột hồ sơ hoat_dong_lai_tu; để trống thì in chỗ chấm.
+// Ngày tiếp tục kinh doanh: KHÔNG in sẵn — chỗ chấm viết tay như ngày tạm ngừng (phòng pháp lý 06/12/2026 cho tạm ngừng, áp luôn cho
+// hoạt động lại — CHỜ phòng xác nhận); app vẫn lưu hoat_dong_lai_tu.
 @co 12
 @gian 60
 #c Mẫu số 27
@@ -31,7 +32,7 @@ Tên doanh nghiệp *(ghi bằng chữ in hoa)*: **{ten_cty}**
 Mã số doanh nghiệp/Mã số thuế: {ma_dn}{^ma_dn}[...]{/ma_dn}
 #bk 2. Trường hợp tiếp tục kinh doanh/hoạt động trước thời hạn đã thông báo:
 #bk a) Đối với doanh nghiệp:
-Thông báo tiếp tục kinh doanh kể từ ngày {hdl_tu_ngay}{^hdl_tu_ngay}……{/hdl_tu_ngay} tháng {hdl_tu_thang}{^hdl_tu_thang}……{/hdl_tu_thang} năm {hdl_tu_nam}{^hdl_tu_nam}………{/hdl_tu_nam}
+Thông báo tiếp tục kinh doanh kể từ ngày …… tháng …… năm ………
 Sau khi doanh nghiệp tiếp tục kinh doanh, đề nghị Quý Cơ quan chuyển tình trạng của tất cả các chi nhánh/văn phòng đại diện/địa điểm kinh doanh của doanh nghiệp trong Cơ sở dữ liệu quốc gia về đăng ký doanh nghiệp sang tình trạng “Đang hoạt động”.
 #bk Thông tin người đại diện theo pháp luật của doanh nghiệp:
 Họ, chữ đệm và tên: {dd_ho_ten}
@@ -53,5 +54,5 @@ Doanh nghiệp cam kết hoàn toàn chịu trách nhiệm trước pháp luật
 ~
 ~
 ~
-#cb {dd_ho_ten}
+#cb {dd_ho_ten}{^dd_ho_ten}……………………………{/dd_ho_ten}
 ::

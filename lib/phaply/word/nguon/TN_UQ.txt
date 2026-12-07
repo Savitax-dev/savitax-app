@@ -38,7 +38,7 @@ Bằng giấy này, chúng tôi ủy quyền cho:
 ~
 ~
 ~
-#cb {uq_ho_ten}
+#cb {uq_ho_ten}{^uq_ho_ten}……………………………{/uq_ho_ten}
 ||
 #cb NGƯỜI ĐẠI DIỆN THEO PHÁP LUẬT
 #cb CỦA DOANH NGHIỆP
@@ -47,5 +47,5 @@ Bằng giấy này, chúng tôi ủy quyền cho:
 ~
 ~
 ~
-#cb {dd_ho_ten}
+#cb {dd_ho_ten}{^dd_ho_ten}……………………………{/dd_ho_ten}
 ::

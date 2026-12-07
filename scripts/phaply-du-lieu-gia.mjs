@@ -90,6 +90,29 @@ DU_LIEU_GIA['cp_tc'] = { ...DU_LIEU_GIA.cp,
   co_dong: [...DU_LIEU_GIA.cp.co_dong.slice(0, 3), { ...TO_CHUC, so_co_phan: 8000, thoi_han_gop: DU_LIEU_GIA.cp.co_dong[3].thoi_han_gop }, DU_LIEU_GIA.cp.co_dong[4]],
   dai_dien_uy_quyen: [UQ(AN, 80000000)] }
 
+// ── Phòng pháp lý 06/12/2026: tổ chức góp vốn là công ty TNHH (văn bản cử người đại diện mẫu VB_CU_DD_TV — tổ chức là công ty cổ phần
+//    thì mẫu VB_CU_DD_CP) + các ca Mẫu 10 (chủ sở hữu hưởng lợi chỉ là cá nhân) ──
+const TO_CHUC_TNHH = { ...TO_CHUC, ho_ten: 'Công ty TNHH Đầu tư Mẫu Thử Hai', ma_so_dn: '0399000002', thuong_tru: hcm('300 Đường Mẫu', 'Phường Bến Nghé'),
+  email: 'mauthu2@vidu.vn', dai_dien_ten: 'Võ Thị Dung', dai_dien_chuc_danh: 'Giám đốc', person_id: 'tc2' }
+const UQ2 = (p, von) => ({ ...UQ(p, von, 'tc2'), cua_ten: TO_CHUC_TNHH.ho_ten })
+// 2TV — thành viên tổ chức là công ty TNHH (25%), cá nhân AN 40% + BÌNH 35% vẫn là chủ sở hữu hưởng lợi
+DU_LIEU_GIA['2tv_tc_tnhh'] = { ...DU_LIEU_GIA['2tv_tc'],
+  thanh_vien: [...DU_LIEU_GIA['2tv'].thanh_vien.slice(0, 2), { ...TO_CHUC_TNHH, von_gop: 250000000, thoi_han_gop: DU_LIEU_GIA['2tv'].thanh_vien[2].thoi_han_gop }],
+  dai_dien_uy_quyen: [UQ2(EM, 250000000)] }
+// 2TV — tổ chức (công ty TNHH) nắm 60% và làm Chủ tịch HĐTV qua người đại diện theo ủy quyền Đỗ Văn Em; hai cá nhân 20% → Mẫu 10 không còn
+// cá nhân nào từ 25%: hàng trống (chủ sở hữu gián tiếp) + người quản lý doanh nghiệp
+const DD_2TV_TC = [{ ...EM, chuc_danh: 'Chủ tịch Hội đồng thành viên' }, DD_2TV[1]]
+DU_LIEU_GIA['2tv_tc_chi_phoi'] = { ...DU_LIEU_GIA['2tv'], ds_dai_dien: DD_2TV_TC, dai_dien: DD_2TV_TC[0], giam_doc: DD_2TV_TC[1],
+  thanh_vien: [
+    { ...TO_CHUC_TNHH, von_gop: 600000000, chu_tich: true, thoi_han_gop: DU_LIEU_GIA['2tv'].thanh_vien[0].thoi_han_gop },
+    { ...AN, von_gop: 200000000, thoi_han_gop: DU_LIEU_GIA['2tv'].thanh_vien[0].thoi_han_gop },
+    { ...BINH, von_gop: 200000000, thoi_han_gop: DU_LIEU_GIA['2tv'].thanh_vien[0].thoi_han_gop },
+  ],
+  dai_dien_uy_quyen: [UQ2(EM, 600000000)] }
+// CP — không cổ đông nào từ 25% (22,5% / 22,5% / 22,5% / 20% / 12,5%) → Mẫu 10 chỉ in người quản lý doanh nghiệp
+DU_LIEU_GIA['cp_duoi_25'] = { ...DU_LIEU_GIA.cp,
+  co_dong: DU_LIEU_GIA.cp.co_dong.map((v, i) => ({ ...v, so_co_phan: [9000, 9000, 9000, 8000, 5000][i] })) }
+
 // ── Hộ kinh doanh (1b) — chủ hộ = chu_so_huu, thành viên hộ gia đình = thanh_vien_ho ──
 DU_LIEU_GIA.hkd = { loai_hinh: 'hkd', bien_the: 'tlm_hkd',
   cty: { ten: 'Hộ kinh doanh Mẫu Thử An Bình', tru_so: hcm('15 Đường Mẫu Số 3', 'Phường Xuân Hòa'), dien_thoai: '0909000111', email: '',

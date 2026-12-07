@@ -2,7 +2,8 @@
 // Theo bản phòng pháp lý (PHONGPHAPLY_BIEUMAU\7_TẠM NGỪNG\TẠM NGỪNG CÔNG TY\2_MAU_27_1TV_2TV_CP): phòng chỉ giữ phần của đúng
 // trường hợp (mục 1.a "Đối với doanh nghiệp"), bỏ mục 1.b (chi nhánh / VPĐD / ĐĐKD) và mục 2 (tiếp tục kinh doanh) của mẫu gốc;
 // tiêu đề rút còn "Về việc tạm ngừng kinh doanh". Hoạt động lại dùng TN_HDL_MAU27 (cùng Mẫu 27, mục 2).
-// Ngày tạm ngừng lấy từ cột hồ sơ (tam_ngung_tu / tam_ngung_den); để trống thì in chỗ chấm như bản phòng.
+// Ngày tạm ngừng / ngày kết thúc: KHÔNG in sẵn — chỗ chấm viết tay như bản phòng (phòng pháp lý 06/12/2026; app vẫn lưu
+// tam_ngung_tu / tam_ngung_den để nhắc hạn).
 @co 12
 @gian 60
 #c Mẫu số 27
@@ -31,7 +32,7 @@ Tên doanh nghiệp *(ghi bằng chữ in hoa)*: **{ten_cty}**
 Mã số doanh nghiệp/Mã số thuế: {ma_dn}{^ma_dn}[...]{/ma_dn}
 #bk 1. Trường hợp tạm ngừng kinh doanh/hoạt động:
 #bk a) Đối với doanh nghiệp:
-Thông báo tạm ngừng kinh doanh kể từ ngày {tn_tu_ngay}{^tn_tu_ngay}……{/tn_tu_ngay} tháng {tn_tu_thang}{^tn_tu_thang}……{/tn_tu_thang} năm {tn_tu_nam}{^tn_tu_nam}………{/tn_tu_nam} đến hết ngày {tn_den_ngay}{^tn_den_ngay}……{/tn_den_ngay} tháng {tn_den_thang}{^tn_den_thang}……{/tn_den_thang} năm {tn_den_nam}{^tn_den_nam}………{/tn_den_nam}
+Thông báo tạm ngừng kinh doanh kể từ ngày …… tháng …… năm ……… đến hết ngày …… tháng …… năm ………
 Lý do tạm ngừng: {tt_ly_do}{^tt_ly_do}[...]{/tt_ly_do}
 Sau khi doanh nghiệp tạm ngừng kinh doanh, đề nghị Quý Cơ quan chuyển tình trạng của tất cả các chi nhánh/văn phòng đại diện/địa điểm kinh doanh của doanh nghiệp trong Cơ sở dữ liệu quốc gia về đăng ký doanh nghiệp sang tình trạng “Tạm ngừng kinh doanh, hoạt động”.
 #bk Thông tin người đại diện theo pháp luật của doanh nghiệp:
@@ -54,5 +55,5 @@ Doanh nghiệp cam kết hoàn toàn chịu trách nhiệm trước pháp luật
 ~
 ~
 ~
-#cb {dd_ho_ten}
+#cb {dd_ho_ten}{^dd_ho_ten}……………………………{/dd_ho_ten}
 ::

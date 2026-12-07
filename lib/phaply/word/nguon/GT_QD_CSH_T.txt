@@ -1,5 +1,5 @@
 // Giải thể công ty TNHH một thành viên — Quyết định giải thể của Chủ sở hữu (hồ sơ THUẾ — đóng mã số thuế).
-// BẢN SAO của GT_QD_CSH (Sở bước 1), chỉ khác dòng ký: hồ sơ thuế ký tên, đóng dấu, giáp lai (hướng dẫn in ký hồ sơ thuế của phòng).
+// BẢN SAO của GT_QD_CSH (Sở bước 1) — khối ký thống nhất {ky_qd_…} như bản Sở (bản phòng gửi cho hồ sơ thuế cũng ghi "(Ký, ghi rõ họ tên)").
 // Sửa câu chữ ở GT_QD_CSH.txt thì sửa y hệt bản này.
 @gian 60
 ::cot 45/55
@@ -29,7 +29,7 @@
 #l Mã số thuế: {ma_dn}{^ma_dn}…………………{/ma_dn}[>55]Ngày cấp: {tt_ngay_thanh_lap}{^tt_ngay_thanh_lap}……/……/………{/tt_ngay_thanh_lap}
 #l Nơi cấp: {phong_dkkd}{^phong_dkkd}[...]{/phong_dkkd}
 Địa chỉ trụ sở chính: {dia_chi_tru_so}
-#l **Điều 2.** Lý do giải thể: {tt_ly_do}
+#l **Điều 2.** Lý do giải thể: {tt_ly_do}{^tt_ly_do}[...]{/tt_ly_do}
 #l **Điều 3.** Thời hạn, thủ tục thanh lý các hợp đồng đã ký kết:
 - {tt_hop_dong}
 - Kể từ thời điểm quyết định giải thể, doanh nghiệp không ký kết hợp đồng mới không phải là hợp đồng nhằm thực hiện giải thể doanh nghiệp.
@@ -46,21 +46,9 @@
 ::cot 45/55
 ~
 ||
-#cb CHỦ SỞ HỮU
-{#csh_la_to_chuc}
-#cb {csh_ho_ten}
-#cb NGƯỜI ĐẠI DIỆN THEO PHÁP LUẬT
-#ci (Ký tên, đóng dấu)
+#cb {ky_qd_chuc_danh}
+#ci {ky_qd_ghi_chu}
 ~
 ~
-~
-#cb {csh_dai_dien_ten}
-{/csh_la_to_chuc}
-{^csh_la_to_chuc}
-#ci (Ký tên, đóng dấu)
-~
-~
-~
-#cb {csh_ho_ten}
-{/csh_la_to_chuc}
+#cb {ky_qd_ten}
 ::

@@ -1,6 +1,7 @@
 // Mẫu số 3 (Phụ lục II) — Giấy đề nghị đăng ký TIẾP TỤC KINH DOANH TRƯỚC THỜI HẠN đã đăng ký của hộ kinh doanh (hoạt động lại).
-// Cùng mẫu với tạm ngừng (TN_MAU03_HKD): giữ cả hai mục, mục 1 (tạm ngừng) để chỗ chấm, điền mục 2 (ngày = cột hồ sơ
-// hoat_dong_lai_tu, lý do = ô thông tin thủ tục). Phòng chưa gửi bản hoạt động lại → chép bố cục bản tạm ngừng của phòng.
+// Cùng mẫu với tạm ngừng (TN_MAU03_HKD): giữ cả hai mục, mục 1 (tạm ngừng) để chỗ chấm, điền mục 2 (lý do = ô thông tin thủ tục;
+// ngày tiếp tục kinh doanh + đơn vị hành chính ở dòng ngày tháng: chỗ chấm viết tay — phòng 06/12/2026, CHỜ phòng xác nhận cho hoạt
+// động lại). Phòng chưa gửi bản hoạt động lại → chép bố cục bản tạm ngừng của phòng.
 @co 12
 #rb Mẫu số 3
 ::cot 42/58
@@ -13,7 +14,7 @@
 ==
 #c Số: …………
 ||
-#ci {tru_so_tinh}{^tru_so_tinh}……………..{/tru_so_tinh}, ngày…… tháng…… năm……
+#ci ……………….., ngày…… tháng…… năm……
 ::
 ~
 # GIẤY ĐỀ NGHỊ
@@ -28,7 +29,7 @@
 #t Thời gian tạm ngừng kinh doanh: kể từ ngày ……/……/……… đến hết ngày ……/……/………
 #t Lý do tạm ngừng kinh doanh: [...]
 #tk 2. Trường hợp tiếp tục kinh doanh trước thời hạn đã đăng ký thì ghi:
-#t Thời gian tiếp tục kinh doanh: kể từ ngày {hdl_tu_ngay}{^hdl_tu_ngay}………{/hdl_tu_ngay} tháng {hdl_tu_thang}{^hdl_tu_thang}………{/hdl_tu_thang} năm {hdl_tu_nam}{^hdl_tu_nam}………{/hdl_tu_nam}
+#t Thời gian tiếp tục kinh doanh: kể từ ngày ……… tháng ……… năm ………
 #t Lý do tiếp tục kinh doanh: {tt_ly_do}{^tt_ly_do}[...]{/tt_ly_do}
 #t Hộ kinh doanh cam kết về tính hợp pháp, chính xác, trung thực và hoàn toàn chịu trách nhiệm trước pháp luật về nội dung của Giấy đề nghị này.
 ~
@@ -41,5 +42,5 @@
 ~
 ~
 ~
-#cb {csh_ho_ten}
+#cb {csh_ho_ten}{^csh_ho_ten}……………………………{/csh_ho_ten}
 ::

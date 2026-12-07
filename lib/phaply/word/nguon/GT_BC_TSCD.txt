@@ -14,7 +14,7 @@
 #l Nơi cấp: {phong_dkkd}{^phong_dkkd}[...]{/phong_dkkd}
 Địa chỉ trụ sở: {dia_chi_tru_so}
 #l Giấy CNĐKDN số *(chỉ kê khai nếu không có mã số doanh nghiệp/mã số thuế)*: [...]
-#l - Căn cứ quyết định giải thể của doanh nghiệp ngày {tt_ngay_qd}{^tt_ngay_qd}……/……/………{/tt_ngay_qd}
+#l - Căn cứ quyết định giải thể của doanh nghiệp ngày ……/……/………
 #l Nay doanh nghiệp chúng tôi gửi văn bản này đến {co_quan_thue}{^co_quan_thue}……………………………{/co_quan_thue}
 {^tt_co_tscd}
 Cam kết doanh nghiệp không có tài sản cố định nào còn lại tại thời điểm làm thủ tục giải thể.

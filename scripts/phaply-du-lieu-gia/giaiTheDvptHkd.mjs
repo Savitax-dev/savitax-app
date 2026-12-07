@@ -29,5 +29,8 @@ export default (G, h) => {
     gth_hkd: { ...G.hkd, bien_the: 'giai_the_hkd', cty: { ...G.hkd.cty, ma_so: '079085000111' },
       co_quan_thue: 'Thuế cơ sở 3 Thành phố Hồ Chí Minh',
       thong_tin: { ngay_cap_gcn: '15/08/2025', noi_cap_gcn: 'Ủy ban nhân dân phường Xuân Hòa', khong_phat_sinh_dt: true, khong_hoa_don: true } },
+    // Giấy chứng nhận CŨ có số riêng (khác mã số hộ), chưa nhập ngày / nơi cấp → chỗ chấm + cơ quan đăng ký của hồ sơ; lý do tự gõ
+    gth_hkd_gcn_cu: { ...G.hkd, bien_the: 'giai_the_hkd', cty: { ...G.hkd.cty, ma_so: '079085000111' }, co_quan_thue: '',
+      thong_tin: { so_gcn: '41X9000001', ly_do: 'Hộ kinh doanh không còn nhu cầu kinh doanh, đề nghị chấm dứt hiệu lực mã số thuế.' } },
   }
 }

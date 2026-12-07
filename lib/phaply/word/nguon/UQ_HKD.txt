@@ -2,7 +2,11 @@
 // cơ quan đăng ký kinh doanh cấp xã + làm thủ tục thuế ban đầu của hộ. Theo bản phòng pháp lý đã làm thật
 // (PHONGPHAPLY_BIEUMAU\3_TLM_HỘ KINH DOANH\1_GUQ.pdf): 4 điều, Bên B có cả địa chỉ thường trú lẫn liên lạc, không có điện thoại.
 // Khác bản phòng: "Số CCCD" → "Số định danh cá nhân" (như UQ_SO, đúng cho cả thẻ Căn cước mới); thêm "(Ký, ghi rõ họ tên)".
+// Phòng pháp lý 06/12/2026 ("Form chưa chuẩn chỉnh"): Spacing Before 3 pt, After 3 pt, Line spacing Multiple 1,3 → @truoc/@gian/@dong.
 @co 12
+@truoc 60
+@gian 60
+@dong 312
 #cb CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM
 #cb Độc lập - Tự do - Hạnh phúc
 #c --------------------
@@ -45,7 +49,7 @@ Bên A và Bên B chịu trách nhiệm trước pháp luật về những lời
 ~
 ~
 ~
-#cb {uq_ho_ten}
+#cb {uq_ho_ten}{^uq_ho_ten}……………………………{/uq_ho_ten}
 ||
 #cb BÊN ỦY QUYỀN
 #ci (Ký, ghi rõ họ tên)
@@ -53,5 +57,5 @@ Bên A và Bên B chịu trách nhiệm trước pháp luật về những lời
 ~
 ~
 ~
-#cb {csh_ho_ten}
+#cb {csh_ho_ten}{^csh_ho_ten}……………………………{/csh_ho_ten}
 ::

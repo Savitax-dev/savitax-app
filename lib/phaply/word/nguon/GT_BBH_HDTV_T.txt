@@ -1,6 +1,8 @@
 // Giải thể công ty TNHH hai thành viên trở lên — Biên bản họp Hội đồng thành viên về việc giải thể (hồ sơ THUẾ — đóng mã số thuế).
 // BẢN SAO của GT_BBH_HDTV (Sở bước 1), chỉ khác dòng ký: hồ sơ thuế ký tên, đóng dấu, giáp lai (hướng dẫn in ký hồ sơ thuế của phòng).
 // Sửa câu chữ ở GT_BBH_HDTV.txt thì sửa y hệt bản này.
+// 06/12/2026 (phòng pháp lý): thư ký = nhóm tk_ (người có thể NGOÀI danh sách thành viên — thường là nhân viên phòng), chưa nhập thì in chấm;
+// thành viên là TỔ CHỨC: dòng 1 tên tổ chức, dòng 2 "Người đại diện theo ủy quyền tham dự"; lý do giải thể không có câu mặc định (trống → chấm).
 @gian 60
 ::cot 45/55
 #cb {ten_cty}
@@ -27,15 +29,18 @@ tiến hành họp Hội đồng thành viên về việc giải thể doanh ngh
 #l - Quy ước: {quy_uoc_phieu} đồng tương ứng 1 phiếu biểu quyết
 #l - Thành phần tham dự:
 {#thanh_vien}
-#l {stt}. {#la_ca_nhan}{danh_xung} {/la_ca_nhan}**{ho_ten}** - {vai_tro}
-{#nguoi_uq}
-#l Người đại diện theo ủy quyền: {nguoi_uq}
-{/nguoi_uq}
+{#la_ca_nhan}
+#l {stt}. {danh_xung} **{ho_ten}** - {vai_tro}
+{/la_ca_nhan}
+{#la_to_chuc}
+#l {stt}. **{ho_ten}** - {vai_tro}
+#l Người đại diện theo ủy quyền tham dự: **{nguoi_uq}{^nguoi_uq}…………………………{/nguoi_uq}**
+{/la_to_chuc}
 #l Sở hữu phần vốn góp {von_gop} đồng, chiếm tỷ lệ {ty_le} vốn điều lệ
 #l Tương ứng: {so_phieu} phiếu biểu quyết
 #l Giấy chứng nhận phần vốn góp số ……………, cấp ngày ……/……/………
 {/thanh_vien}
-#l - Thư ký cuộc họp: {tk_ho_ten}
+#l - Thư ký cuộc họp: {tk_ho_ten}{^tk_ho_ten}…………………………{/tk_ho_ten}
 #l - Chủ tọa cuộc họp: {ct_ho_ten}
 tuyên bố việc triệu tập họp Hội đồng thành viên, điều kiện và thể thức tiến hành họp Hội đồng thành viên phù hợp theo quy định của Luật Doanh nghiệp và Điều lệ công ty; số thành viên dự họp đạt 100% vốn điều lệ đủ điều kiện tiến hành họp Hội đồng thành viên.
 #lbk A. Nội dung cuộc họp:
@@ -44,7 +49,7 @@ Hội đồng thành viên lấy ý kiến của các thành viên dự họp v�
 #l Mã số thuế: {ma_dn}{^ma_dn}…………………{/ma_dn}[>55]Ngày thành lập: {tt_ngay_thanh_lap}{^tt_ngay_thanh_lap}……/……/………{/tt_ngay_thanh_lap}
 #l Nơi cấp: {phong_dkkd}{^phong_dkkd}[...]{/phong_dkkd}
 Địa chỉ trụ sở chính: {dia_chi_tru_so}
-#l 2. Lý do giải thể: {tt_ly_do}
+#l 2. Lý do giải thể: {tt_ly_do}{^tt_ly_do}[...]{/tt_ly_do}
 #l 3. Thời hạn, thủ tục thanh lý các hợp đồng đã ký kết:
 - {tt_hop_dong}
 - Kể từ thời điểm quyết định giải thể, doanh nghiệp không ký kết hợp đồng mới không phải là hợp đồng nhằm thực hiện giải thể doanh nghiệp.
@@ -77,7 +82,7 @@ Hoàn toàn đồng ý về việc giải thể doanh nghiệp tại mục A nê
 ~
 ~
 ~
-#cb {tk_ho_ten}
+#cb {tk_ho_ten}{^tk_ho_ten}…………………………{/tk_ho_ten}
 ||
 #cb Chủ tọa cuộc họp
 #ci (Ký tên, đóng dấu)

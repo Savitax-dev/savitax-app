@@ -542,8 +542,10 @@ Mọi sự sao chép, trích lục phải được ký xác nhận của thành 
 #ri …………………., ngày …… tháng …… năm ………
 #c (Họ tên, chữ ký của tất cả các cổ đông sáng lập của công ty)
 // Chỗ ký: mỗi hàng 2 cổ đông (co_dong_ky), khoảng trống để ký phía trên tên. "[>]" ở đầu ô phải chỉ để ô không bắt đầu bằng " // ".
+// Cổ đông là TỔ CHỨC (phòng pháp lý 06/12/2026): tên in dưới chỗ ký = người đại diện theo ủy quyền (ho_ten_* = nguoi_ky) + dòng
+// "(ĐẠI DIỆN CÔNG TY …)" (ky_thay_*).
 ::bang khong-vien 50^ 50^
-{#co_dong_ky} //  //  //  // #cb {ho_ten_1} | [>] //  //  //  // #cb {ho_ten_2}{/co_dong_ky}
+{#co_dong_ky} //  //  //  // #cb {ho_ten_1} // {#ky_thay_1} // #cb {ky_thay_1} // {/ky_thay_1} | [>] //  //  //  // #cb {ho_ten_2} // {#ky_thay_2} // #cb {ky_thay_2} // {/ky_thay_2}{/co_dong_ky}
 ::
 // đoạn cuối: bảng chữ ký nằm cuối văn bản — Word cần một đoạn sau bảng
 ~

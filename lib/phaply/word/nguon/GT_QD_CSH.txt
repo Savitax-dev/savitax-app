@@ -1,6 +1,8 @@
 // Giải thể công ty TNHH một thành viên — Quyết định giải thể của Chủ sở hữu (Sở bước 1).
-// Theo bản phòng pháp lý (4_GIẢI THỂ_CÔNG TY\1_HỒ SƠ SỞ BƯỚC 1\6_QD_CSH). Bản sao GT_QD_CSH_T (hồ sơ thuế) khác dòng ký "(Ký tên, đóng dấu)" —
-// sửa một bản nhớ sửa bản kia. Nội dung Điều 2–6 lấy từ ô thông tin thủ tục (mặc định = câu chữ phòng hay dùng).
+// Theo bản phòng pháp lý (4_GIẢI THỂ_CÔNG TY\1_HỒ SƠ SỞ BƯỚC 1\6_QD_CSH). Bản sao GT_QD_CSH_T (hồ sơ thuế) cùng chữ — sửa một bản nhớ sửa bản kia.
+// Lý do giải thể (Điều 2) KHÔNG có câu mặc định — nhân viên nhập theo hồ sơ, để trống thì in chấm (phòng pháp lý 06/12/2026).
+// Người ký (phòng pháp lý 06/12/2026, duLieu.js kyQuyetDinh): chủ sở hữu cá nhân → CHỦ SỞ HỮU ký; chủ sở hữu là tổ chức → mô hình Chủ tịch
+// công ty: CHỦ TỊCH CÔNG TY ký; mô hình HĐTV: TM. HĐTV / CHỦ TỊCH HĐTV ký (khối ký thống nhất {ky_qd_…}).
 @gian 60
 ::cot 45/55
 #cb {ten_cty}
@@ -29,7 +31,7 @@
 #l Mã số thuế: {ma_dn}{^ma_dn}…………………{/ma_dn}[>55]Ngày cấp: {tt_ngay_thanh_lap}{^tt_ngay_thanh_lap}……/……/………{/tt_ngay_thanh_lap}
 #l Nơi cấp: {phong_dkkd}{^phong_dkkd}[...]{/phong_dkkd}
 Địa chỉ trụ sở chính: {dia_chi_tru_so}
-#l **Điều 2.** Lý do giải thể: {tt_ly_do}
+#l **Điều 2.** Lý do giải thể: {tt_ly_do}{^tt_ly_do}[...]{/tt_ly_do}
 #l **Điều 3.** Thời hạn, thủ tục thanh lý các hợp đồng đã ký kết:
 - {tt_hop_dong}
 - Kể từ thời điểm quyết định giải thể, doanh nghiệp không ký kết hợp đồng mới không phải là hợp đồng nhằm thực hiện giải thể doanh nghiệp.
@@ -46,21 +48,9 @@
 ::cot 45/55
 ~
 ||
-#cb CHỦ SỞ HỮU
-{#csh_la_to_chuc}
-#cb {csh_ho_ten}
-#cb NGƯỜI ĐẠI DIỆN THEO PHÁP LUẬT
-#ci (Ký tên, đóng dấu)
+#cb {ky_qd_chuc_danh}
+#ci {ky_qd_ghi_chu}
 ~
 ~
-~
-#cb {csh_dai_dien_ten}
-{/csh_la_to_chuc}
-{^csh_la_to_chuc}
-#ci (Ký, ghi rõ họ tên)
-~
-~
-~
-#cb {csh_ho_ten}
-{/csh_la_to_chuc}
+#cb {ky_qd_ten}
 ::

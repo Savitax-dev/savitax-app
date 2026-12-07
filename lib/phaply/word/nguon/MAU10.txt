@@ -1,7 +1,9 @@
 // Mẫu số 10 — Danh sách chủ sở hữu hưởng lợi của doanh nghiệp (TT 121/2026/TT-BTC) — dùng chung 1TV / 2TV / CP.
 // Theo 3 bản phòng pháp lý đã nộp (09–10/2026). Khổ ngang, 18 cột; Giám đốc (người đại diện theo pháp luật) ký cuối.
 // Cột điền theo loại hình (duLieu.js tính sẵn): 1TV chủ sở hữu 100% ở cột 9 + 11; 2TV thành viên từ 25% vốn ở cột 9 + 11;
-// CP cổ đông từ 25% cổ phần có quyền biểu quyết ở cột 12 + 14. Cột 10, 13, 15–18 để trống như bản gốc.
+// CP cổ đông từ 25% cổ phần có quyền biểu quyết ở cột 12 + 14. Cột 10, 13, 15–17 để trống như bản gốc.
+// Phòng pháp lý 06/12/2026: chủ sở hữu hưởng lợi CHỈ là cá nhân — tổ chức không vào danh sách; tổ chức nắm từ 25% → một hàng trống
+// cho chủ sở hữu gián tiếp (viết tay); không còn cá nhân nào từ 25% → in người đại diện theo pháp luật, "X" ở cột 18 (ql_dn).
 @ngang
 @co 10
 @le 15/15/15/15
@@ -20,7 +22,7 @@ STT | Họ và tên | Ngày, tháng, năm sinh | Giới tính | Số, ngày cấ
 ^^ | ^^ | ^^ | ^^ | ^^ | ^^ | ^^ | ^^ | Trực tiếp | Gián tiếp | Tổng | Trực tiếp | Gián tiếp | Tổng | ^^ | ^^ | ^^ | ^^
 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11=9+10 | 12 | 13 | 14=12+13 | 15 | 16 | 17 | 18
 ---
-{#huong_loi}{stt} | {ho_ten} | {ngay_sinh} | {gioi_tinh} | {giay_to_ngan} số: // {so_giay_to} // Ngày cấp: // {ngay_cap} // Nơi cấp: // {noi_cap} | {qt_bang} | {dt_bang} | {dia_chi_lien_lac} | {tl_von_tt} | {tl_von_gt} | {tl_von_tong} | {tl_cp_tt} | {tl_cp_gt} | {tl_cp_tong} | #c | #c | #c | {/huong_loi}
+{#huong_loi}{stt} | {ho_ten} | {ngay_sinh} | {gioi_tinh} | {giay_to_ngan} số: // {so_giay_to} // Ngày cấp: // {ngay_cap} // Nơi cấp: // {noi_cap} | {qt_bang} | {dt_bang} | {dia_chi_lien_lac} | {tl_von_tt} | {tl_von_gt} | {tl_von_tong} | {tl_cp_tt} | {tl_cp_gt} | {tl_cp_tong} | #c | #c | #c | #c {ql_dn}{/huong_loi}
 ::
 ~
 ::cot 60/40

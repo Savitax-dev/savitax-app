@@ -1,6 +1,8 @@
 // Biên bản họp Hội đồng thành viên — bổ nhiệm Giám đốc (công ty TNHH hai thành viên trở lên). Theo bản phòng nộp 09/2026.
 // Pháp lý chốt 17/11/2026: câu bổ nhiệm không ghi "là thành viên góp vốn" (Giám đốc có thể thuê ngoài).
 // Danh sách dự họp lặp theo thành viên; số phiếu = phần vốn góp ÷ quy ước (duLieu.js).
+// Thành viên / cổ đông là TỔ CHỨC (phòng pháp lý 06/12/2026): dòng 1 tên tổ chức, dòng 2 "Người đại diện theo ủy quyền tham dự";
+// chủ tọa (ct_) là cá nhân — chủ tịch là tổ chức thì duLieu.js lấy người đại diện theo ủy quyền của tổ chức.
 ::cot 45/55
 #cb {ten_cty}
 #c --------------------
@@ -25,7 +27,13 @@ Tiến hành họp Hội đồng thành viên về việc: Bổ nhiệm chức d
 #li Quy ước: {quy_uoc_phieu} đồng tương đương 1 phiếu biểu quyết
 #l - Thành phần tham dự:
 {#thanh_vien}
+{#la_ca_nhan}
 #l {stt}. {danh_xung}: **{ho_ten}** - {vai_tro}
+{/la_ca_nhan}
+{#la_to_chuc}
+#l {stt}. **{ho_ten}** - {vai_tro}
+#l Người đại diện theo ủy quyền tham dự: **{nguoi_uq}**{^nguoi_uq}……………………………{/nguoi_uq}
+{/la_to_chuc}
 #l Sở hữu phần vốn góp {von_gop} đồng, chiếm {ty_le} vốn điều lệ.
 {/thanh_vien}
 #l - Thư ký cuộc họp: {tk_danh_xung} {tk_ho_ten}
