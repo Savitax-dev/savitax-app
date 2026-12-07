@@ -66,6 +66,7 @@ Bộ kiểm cố định `scripts/test-khoa-rls.mjs`, chạy lại sau mọi tha
 | 2 | Tài khoản đăng nhập được nhưng không phải nhân viên | 0 dòng. Thêm / sửa / xoá công ty, tự chèn `staff` role admin, thêm vai trò: đều bị từ chối |
 | 2, 2b, 4 | **Nhân viên thật, quyền thấp nhất, đã bật 2 lớp.** Thử 2 phiên: chỉ mật khẩu (`aal1`) và đủ 2 lớp (`aal2`) | Cả hai phiên: 0 dòng ở 79 bảng/view. Tự đổi `staff.role = admin`, sửa / xoá công ty mình phụ trách, tự gán quyền đều bị từ chối (lỗi 42501 *permission denied*). PostgREST không còn mở bảng / hàm nào. Vai trò kiểm lại sau thử vẫn là `staff` |
 | 4 | Gọi API app bằng phiên chỉ mật khẩu của tài khoản đã bật 2 lớp | API trả 401. Phiên đủ 2 lớp trả 200 |
+| 10 | Đăng nhập sai nhiều lần / dò mật khẩu tự động | Đã bật CAPTCHA (Cloudflare Turnstile) ở Supabase Auth: mọi lượt đăng nhập mật khẩu thiếu mã CAPTCHA bị từ chối (`captcha_failed`), kể cả gọi thẳng API. Giới hạn số lượt đăng nhập theo IP đã hạ. 2 lớp bắt buộc: đoán trúng mật khẩu vẫn không vào được |
 | 5 | Mở trang khi chưa đăng nhập | Chuyển về `/login`; đủ các header bảo mật |
 
 Tài khoản và dữ liệu thử đều tạo tạm rồi xoá ngay sau khi kiểm. Đã soát lại: 0 dòng còn sót.
