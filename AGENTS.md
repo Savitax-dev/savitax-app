@@ -20,7 +20,12 @@ công việc hàng tháng/quý, công nợ dịch vụ, KPI nhân viên/phòng b
   và danh sách phòng (`layDanhSachPhong`) lấy từ `/api/admin/khoi-dong`; dữ liệu khác thêm route API có kiểm quyền. Bảng mới:
   KHÔNG grant cho anon/authenticated, không tạo policy. Không bao giờ đọc vai trò từ `user_metadata`. `proxy.js` chặn mọi
   trang (trừ /login) khi chưa có phiên; header bảo mật + CSP ở `next.config.mjs` (dịch vụ ngoài mới mà trình duyệt gọi
-  thẳng phải thêm vào `connect-src`). Bộ kiểm: `node --env-file=.env.local scripts/test-khoa-rls.mjs [--url …]`.
+  thẳng phải thêm vào `connect-src`). Bộ kiểm: `node --env-file=.env.local scripts/test-khoa-rls.mjs [--url …]`
+  (có mục nhân viên thật đã bật 2 lớp, phiên aal1 + aal2; đăng nhập tài khoản thử bằng liên kết service role, không qua mật khẩu).
+  **CAPTCHA đăng nhập** (Cloudflare Turnstile, `components/MaChongMay.js`): mọi `signInWithPassword` trên trình duyệt phải gửi
+  `captchaToken` + gọi `lamMoi()` sau mỗi lượt (mã dùng một lần). Site key ở env `NEXT_PUBLIC_TURNSTILE_SITE_KEY` (Vercel; không có
+  thì không hiện ô — bản clone không có khoá vẫn chạy), secret key CHỈ ở Supabase Auth → Attack Protection. Thứ tự bật: deploy mã có ô
+  CAPTCHA trước, rồi mới bật Captcha trên Supabase — ngược lại là cả công ty không đăng nhập được.
 - **Quyền phía trình duyệt lấy từ `lib/khoiDong.js`** (`layMe`, `layQuyenLuong`; `loadPermissionData` dùng chung):
   MỘT yêu cầu `/api/admin/khoi-dong` (me + vai trò + bảng quyền + quyền lương), nhớ 5 phút trong phiên. Trang mới
   đừng tự `fetch('/api/admin/me')` / `/roles` / `/role-permissions` (23/10/2026: mỗi trang 4–5 lần kiểm đăng nhập,

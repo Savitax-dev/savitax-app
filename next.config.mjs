@@ -41,15 +41,17 @@ const nextConfig = {
   async headers() {
     const dev = process.env.NODE_ENV !== 'production'
     const supabase = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://*.supabase.co'
+    // CAPTCHA đăng nhập (Cloudflare Turnstile, components/MaChongMay.js): script + khung kiểm tra từ challenges.cloudflare.com
+    const cf = 'https://challenges.cloudflare.com'
     const csp = [
       "default-src 'self'",
-      "script-src 'self' 'unsafe-inline'" + (dev ? " 'unsafe-eval'" : '') + ' blob:',
+      "script-src 'self' 'unsafe-inline'" + (dev ? " 'unsafe-eval'" : '') + ' blob: ' + cf,
       "style-src 'self' 'unsafe-inline'",
       "img-src 'self' data: blob: https:",
       "font-src 'self' data:",
-      "connect-src 'self' " + supabase + ' ' + supabase.replace(/^https:/, 'wss:') + ' https://api.vietqr.io' + (dev ? ' ws:' : ''),
+      "connect-src 'self' " + supabase + ' ' + supabase.replace(/^https:/, 'wss:') + ' https://api.vietqr.io ' + cf + (dev ? ' ws:' : ''),
       "worker-src 'self' blob:",
-      "frame-src 'self' blob: data:",
+      "frame-src 'self' blob: data: " + cf,
       "media-src 'self' blob: data:",
       "object-src 'none'",
       "base-uri 'self'",

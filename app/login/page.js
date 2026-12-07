@@ -1,5 +1,5 @@
 'use client'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Image from 'next/image'
 import { createClient } from '@/lib/supabase'
@@ -7,6 +7,7 @@ import { xoaDauNhacNho } from '@/components/NotificationBell'
 import { xoaKhoiDong } from '@/lib/khoiDong'
 import { trangThaiHaiLop } from '@/lib/haiLop'
 import { NhapMaHaiLop, CaiDatHaiLop } from '@/components/HaiLop'
+import MaChongMay, { CO_MA_CHONG_MAY, loiDangNhap } from '@/components/MaChongMay'
 
 export default function LoginPage() {
   const router = useRouter()
@@ -15,18 +16,28 @@ export default function LoginPage() {
   const [error, setError]       = useState('')
   const [loading, setLoading]   = useState(false)
   const [logoError, setLogoError] = useState(false)
+  // CAPTCHA chống dò mật khẩu (components/MaChongMay.js) — mã dùng một lần, lấy mã mới sau mỗi lượt
+  const [maChongMay, setMaChongMay] = useState('')
+  const oChongMay = useRef(null)
 
   const handleLogin = async (e) => {
     e.preventDefault()
+    if (CO_MA_CHONG_MAY && !maChongMay) {
+      setError('Chờ ô kiểm tra chống máy tự động hiện dấu ✓ rồi bấm Đăng nhập.')
+      return
+    }
     setLoading(true)
     setError('')
 
     const supabase = createClient()
-    const { error } = await supabase.auth.signInWithPassword({ email, password })
+    const { error } = await supabase.auth.signInWithPassword({
+      email, password, options: maChongMay ? { captchaToken: maChongMay } : undefined,
+    })
+    oChongMay.current?.lamMoi()
     xoaKhoiDong()   // người đăng nhập mới không dùng lại quyền đã nhớ của phiên trước
 
     if (error) {
-      setError('Email hoặc mật khẩu không đúng')
+      setError(loiDangNhap(error))
       setLoading(false)
     } else {
       // Mỗi lần đăng nhập là một lần "mới vào app": bảng nhắc nhở checklist ở Trang chủ phải tự mở
@@ -118,6 +129,8 @@ export default function LoginPage() {
                            focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
               />
             </div>
+
+            <MaChongMay ref={oChongMay} onMa={setMaChongMay} />
 
             {error && (
               <div className="bg-red-50 text-red-600 text-sm px-3 py-2 rounded-lg">
