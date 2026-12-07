@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
 import AppShell from '@/components/AppShell'
 import { hasPermission } from '@/lib/permissions'
+import { layMe } from '@/lib/khoiDong'
 
 function RoomItem({ room, count, isEditing, editName, onEditStart, onSave, onCancel, onNameChange, onDelete }) {
   return (
@@ -71,7 +72,7 @@ export default function AdminRoomsPage() {
       const { data: sessionData } = await supabase.auth.getSession()
       const session = sessionData.session
       if (!session) { router.push('/login'); return }
-      const { data: me } = await supabase.from('staff').select('role').eq('id', session.user.id).single()
+      const me = await layMe().catch(() => null)
       const allowed = await hasPermission(me?.role, 'manage_rooms')
       if (!allowed) { router.push('/dashboard'); return }
       await load()

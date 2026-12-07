@@ -7,8 +7,8 @@ import { createClient } from '@/lib/supabase'
 import { loadPermissionData, can, clearPermissionCache } from '@/lib/permissions'
 import { xoaBoNhoNhacHan } from './NhacHanNop'
 import { xoaDauNhacNho } from './NotificationBell'
-import { layMe } from '@/lib/khoiDong'
-import { LOC_PHONG_NGOAI } from '@/lib/loaiPhong'
+import { layMe, layDanhSachPhong } from '@/lib/khoiDong'
+import { laPhongNgoaiNghiepVu } from '@/lib/loaiPhong'
 
 /* ─── Brand colors ───────────────────────────────────────────────
    Đỏ chủ đạo : #8B1A1A   Gold chủ đạo : #C9A84C
@@ -161,33 +161,18 @@ export default function Sidebar({ onClose }) {
       const { data: sessionData } = await huaPhien
       const session = sessionData.session
       if (!session) return
-      // Lấy kèm vai trò KIÊM NHIỆM — nhân viên có thể vừa là kế toán phòng nghiệp vụ vừa là
-      // trưởng phòng HCNS; nếu chỉ đọc staff.role thì menu HCNS sẽ không hiện cho họ.
-      const [resMe, resRooms, resMyRoles] = await Promise.all([
-        supabase.from('staff').select('*, rooms(name)').eq('id', session.user.id).single(),
-        // Danh sách con của "Phòng nghiệp vụ" — phòng HCNS KHÔNG nằm ở đây vì nó có phân khu
-        // riêng bên dưới và không dùng giao diện /room/[roomId].
-        supabase.from('rooms').select('*').not('type', 'in', LOC_PHONG_NGOAI).order('type').order('name'),
-        huaMe,
-      ])
-      let staffData = resMe.data
-
-      // Fallback: nếu không tìm thấy hoặc thiếu room_id, thử query theo email
-      if ((!staffData || !staffData.room_id) && session.user.email) {
-        const { data: byEmail } = await supabase
-          .from('staff').select('*, rooms(name)').eq('email', session.user.email).single()
-        if (byEmail && byEmail.room_id) staffData = byEmail
-      }
-
-      if (!staffData || !staffData.role) {
-        const email = session.user.email || ''
-        const metaRole = session.user.user_metadata && session.user.user_metadata.role
-        const fallbackRole = metaRole || (email === 'admin@savitax.vn' ? 'admin' : 'staff')
-        staffData = staffData
-          ? { ...staffData, role: fallbackRole }
-          : { id: session.user.id, full_name: email.split('@')[0], role: fallbackRole, rooms: null }
-      }
-      const roomsData = resRooms.data || []
+      // Hồ sơ của chính mình + danh sách phòng lấy từ /api/admin/khoi-dong (cùng yêu cầu với quyền).
+      // Trước 07/12/2026 đọc thẳng bảng staff / rooms bằng anon key, và khi không thấy hồ sơ thì ĐOÁN vai trò
+      // theo user_metadata (người dùng tự khai lúc đăng ký được) — cả hai đã bỏ (lỗ hổng, sql/66).
+      const [resMyRoles, phongTatCa] = await Promise.all([huaMe, layDanhSachPhong()])
+      const hoSo = resMyRoles?.hoSo
+      const staffData = hoSo
+        ? { ...hoSo, role: hoSo.role || 'staff' }
+        : { id: session.user.id, full_name: (session.user.email || '').split('@')[0], role: 'staff', rooms: null }
+      // Danh sách con của "Phòng nghiệp vụ" — phòng HCNS / Kinh doanh… KHÔNG nằm ở đây vì có phân khu riêng
+      // và không dùng giao diện /room/[roomId].
+      // (giữ đúng kết quả lọc PostgREST cũ `.not('type','in',…)`: phòng chưa có loại cũng bị bỏ)
+      const roomsData = phongTatCa.filter(r => r.type != null && !laPhongNgoaiNghiepVu(r.type))
       const myRoles = resMyRoles?.roles?.length ? resMyRoles.roles : [staffData.role].filter(Boolean)
       const myNoAccounting = !!resMyRoles?.noAccounting
       // Đọc quyền hỏng -> không ghi vào bộ nhớ tạm, để lần chuyển trang sau gọi lại.

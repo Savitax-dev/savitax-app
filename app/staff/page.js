@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
 import AppShell from '@/components/AppShell'
 import { hasPermission } from '@/lib/permissions'
+import { layMe, layDanhSachPhong } from '@/lib/khoiDong'
 
 const POSITION_OPTS = [
   { v: 'leader',    l: 'Trưởng Phòng' },
@@ -188,14 +189,14 @@ export default function StaffPage() {
       const session = sessionData.session
       if (!session) { router.push('/login'); return }
 
-      const { data: me } = await supabase.from('staff').select('role').eq('id', session.user.id).single()
+      const me = await layMe().catch(() => null)
       const allowed = await hasPermission(me?.role, 'manage_staff')
       if (!allowed) { router.push('/dashboard'); return }
       setIsAdmin(me?.role === 'admin')
 
       const [, resRooms] = await Promise.all([
         loadStaff(),
-        supabase.from('rooms').select('*').order('name'),
+        layDanhSachPhong({ theoTen: true }).then(data => ({ data })),
       ])
       setRooms(resRooms.data || [])
       setLoading(false)

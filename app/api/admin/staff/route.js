@@ -11,6 +11,19 @@ function getAdmin() {
   )
 }
 
+// Số công ty ĐANG HOẠT ĐỘNG mỗi nhân viên phụ trách chính { staffId: số } — cột "Số công ty" ở Quản lý nhân viên.
+// Lật trang + .order('id') (PostgREST cắt im lặng ở 1000 dòng).
+async function demCongTyPhuTrach(sb) {
+  const dem = {}
+  for (let tu = 0; ; tu += 1000) {
+    const { data, error } = await sb.from('clients').select('id, assigned_to').eq('is_active', true).order('id').range(tu, tu + 999)
+    if (error || !data) break
+    for (const c of data) if (c.assigned_to) dem[c.assigned_to] = (dem[c.assigned_to] || 0) + 1
+    if (data.length < 1000) break
+  }
+  return dem
+}
+
 // Chỉ cần đăng nhập (không cần manage_staff) — trang "Thêm công ty" ở Danh sách công ty dùng
 // route này cho MỌI nhân viên để chọn "Nhân viên phụ trách", không chỉ admin/leader. Phạm vi trả
 // về theo role: admin thấy tất cả, trưởng phòng thấy cả phòng mình + phòng "đặc thù" (mọi trưởng
@@ -27,9 +40,9 @@ export async function GET(request) {
     if (phong !== null && !phong.length) return Response.json({ data: [], phamVi: { tatCa: false, phong: [] } })
     let q = sb.from('staff').select('*, rooms(name)').order('full_name')
     if (phong !== null) q = q.in('room_id', phong)
-    const { data, error } = await q
+    const [{ data, error }, soCongTy] = await Promise.all([q, demCongTyPhuTrach(sb)])
     if (error) return Response.json({ error: error.message }, { status: 400 })
-    return Response.json({ data, phamVi: { tatCa: phong === null, phong: phong || [] } })
+    return Response.json({ data, phamVi: { tatCa: phong === null, phong: phong || [] }, soCongTy })
   }
 
   const auth = await requireLogin()

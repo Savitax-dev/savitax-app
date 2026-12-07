@@ -93,12 +93,9 @@ export default function HcnsPage() {
       if (!sd.session) { router.push('/login'); return }
       // Lấy ĐỦ vai trò (chính + kiêm nhiệm) — người vừa làm kế toán vừa là trưởng phòng HCNS chỉ
       // có quyền HCNS ở vai trò kiêm nhiệm, đọc mỗi staff.role sẽ bị đá về trang chủ.
-      const [{ data: me }, myPerm] = await Promise.all([
-        supabase.from('staff').select('role').eq('id', sd.session.user.id).single(),
-        layMe().catch(() => ({})),
-      ])
+      const myPerm = await layMe().catch(() => ({}))
       const perm = await loadPermissionData()
-      const roles = myPerm?.roles?.length ? myPerm.roles : [me?.role].filter(Boolean)
+      const roles = myPerm?.roles?.length ? myPerm.roles : [myPerm?.role].filter(Boolean)
       if (!can(roles, 'view_hcns', perm)) { router.push('/dashboard'); return }
       setAllowed(true)
       setCanManage(can(roles, 'manage_hcns', perm))

@@ -10,7 +10,7 @@ import { createClient } from '@/lib/supabase'
 import AppShell from '@/components/AppShell'
 import { loadPermissionData, can } from '@/lib/permissions'
 import { isSharedRoom } from '@/lib/specialRooms'
-import { layMe, layQuyenLuong } from '@/lib/khoiDong'
+import { layMe, layQuyenLuong, layDanhSachPhong } from '@/lib/khoiDong'
 
 const pctColor = (v) => v >= 90 ? 'text-green-600' : v >= 70 ? 'text-yellow-600' : 'text-red-500'
 const barColor = (v) => v >= 90 ? 'bg-green-500' : v >= 70 ? 'bg-yellow-400' : 'bg-red-400'
@@ -52,13 +52,12 @@ export default function ReportPage() {
       const session = sessionData.session
       if (!session) { router.push('/login'); return }
 
-      const { data: me } = await supabase
-        .from('staff').select('*, rooms(name)').eq('id', session.user.id).single()
+      const me = (await layMe().catch(() => null))?.hoSo || null
       setMyStaff(me)
       setPermData(await loadPermissionData())
 
       const [resRl, kpiJson] = await Promise.all([
-        supabase.from('rooms').select('*').order('name'),
+        layDanhSachPhong({ theoTen: true }).then(data => ({ data })),
         fetch(`/api/admin/kpi-overview?year=${year}&month=${month}&_t=${Date.now()}`, { cache: 'no-store' }).then(r => r.json()),
       ])
       // Không phải admin (vd trưởng phòng) chỉ thấy phòng mình trong bộ lọc, không thấy phòng khác.

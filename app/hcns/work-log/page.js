@@ -40,12 +40,9 @@ export default function HcnsWorkLogPage() {
       const supabase = createClient()
       const { data: sd } = await supabase.auth.getSession()
       if (!sd.session) { router.push('/login'); return }
-      const [{ data: me }, myPerm] = await Promise.all([
-        supabase.from('staff').select('role').eq('id', sd.session.user.id).single(),
-        layMe().catch(() => ({})),
-      ])
+      const myPerm = await layMe().catch(() => ({}))
       const perm = await loadPermissionData()
-      const roles = myPerm?.roles?.length ? myPerm.roles : [me?.role].filter(Boolean)
+      const roles = myPerm?.roles?.length ? myPerm.roles : [myPerm?.role].filter(Boolean)
       if (!can(roles, 'view_hcns', perm)) { router.push('/dashboard'); return }
       setAllowed(true)
       setLoading(false)

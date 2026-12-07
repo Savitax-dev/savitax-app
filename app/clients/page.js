@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
+import { layMe, layDanhSachPhong } from '@/lib/khoiDong'
 import AppShell from '@/components/AppShell'
 import { hasPermission } from '@/lib/permissions'
 import DichVuKhac from '@/components/DichVuKhac'
@@ -655,10 +656,8 @@ export default function ClientsPage() {
   }
 
   const loadSecondary = async () => {
-    const supabase = createClient()
-    const { data } = await supabase
-      .from('client_secondary_staff')
-      .select('id, client_id, staff_id, staff:staff_id(id, full_name, room_id, rooms(name))')
+    const j = await fetch('/api/admin/client-secondary-staff?tatCa=1', { cache: 'no-store' }).then(r => r.json()).catch(() => ({}))
+    const data = j.list
     const map = {}
     for (const r of (data || [])) {
       if (!map[r.client_id]) map[r.client_id] = []
@@ -694,15 +693,11 @@ export default function ClientsPage() {
       const session = sessionData.session
       if (!session) { router.push('/login'); return }
 
-      let { data: me } = await supabase
-        .from('staff').select('*, rooms(name)').eq('id', session.user.id).single()
-      // Fallback: if no staff record or role missing, derive from email/metadata
-      if (!me || !me.role) {
-        const email = session.user.email || ''
-        const metaRole = session.user.user_metadata && session.user.user_metadata.role
-        const fallbackRole = metaRole || (email === 'admin@savitax.vn' ? 'admin' : 'staff')
-        me = me ? { ...me, role: fallbackRole } : { id: session.user.id, full_name: email.split('@')[0], role: fallbackRole, rooms: null }
-      }
+      // Hồ sơ của mình lấy qua máy chủ (/api/admin/khoi-dong). Trước 07/12/2026 đọc thẳng bảng staff và khi không
+      // thấy thì ĐOÁN vai trò theo user_metadata — người tự đăng ký khai gì cũng được (lỗ hổng, sql/66). Không có
+      // hồ sơ = chỉ là nhân viên thường; mọi API vẫn tự kiểm quyền ở máy chủ.
+      const me = (await layMe().catch(() => null))?.hoSo
+        || { id: session.user.id, full_name: (session.user.email || '').split('@')[0], role: 'staff', rooms: null }
       setMyStaff(me)
 
       // Mọi nhân viên đều xem được trang này (không chỉ admin/leader) — nhân viên thường chỉ có
@@ -720,7 +715,7 @@ export default function ClientsPage() {
 
       const [, roomsRes] = await Promise.all([
         loadClients(),
-        supabase.from('rooms').select('*').order('name'),
+        layDanhSachPhong({ theoTen: true }).then(data => ({ data })),
         loadSecondary(),
       ])
       setRooms(roomsRes.data || [])

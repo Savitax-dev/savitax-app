@@ -15,11 +15,15 @@ export async function GET() {
   const c = auth.caller
   const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY)
 
-  const [me, rolesRes, rpRes] = await Promise.all([
+  // phong: danh sách phòng ban cho menu trái + các ô lọc phòng (tên / loại, không nhạy cảm) — trước 07/12/2026
+  // trình duyệt tự đọc bảng rooms bằng anon key (đã khoá, sql/66).
+  const [me, rolesRes, rpRes, phongRes] = await Promise.all([
     thongTinToi(admin, c),
     admin.from('roles').select('*').order('created_at'),
     admin.from('role_permissions').select('role_id, permission_key'),
+    admin.from('rooms').select('*').order('type').order('name'),
   ])
+  const phong = phongRes.error ? [] : phongRes.data || []
   const roles = rolesRes.error ? [] : rolesRes.data || []
   const rolePermissions = rpRes.error ? [] : rpRes.data || []
 
@@ -31,5 +35,5 @@ export async function GET() {
   else ql = quyenTuKhoa(new Set(rolePermissions.filter(x => cua.includes(x.role_id)).map(x => x.permission_key)))
   const quyenLuong = { ...ql, phongTruong: roomsWithRole(c, ['leader']), phongDuyetDvk: roomsWithRole(c, ['leader', 'hcns_leader']), thangDuocKhai: thangDuocKhai(), laCtv: !!me?.laRemote }
 
-  return Response.json({ me, roles, rolePermissions, quyenLuong })
+  return Response.json({ me, roles, rolePermissions, quyenLuong, phong })
 }

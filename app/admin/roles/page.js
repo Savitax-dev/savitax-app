@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
 import AppShell from '@/components/AppShell'
 import { hasPermission, clearPermissionCache } from '@/lib/permissions'
+import { layMe } from '@/lib/khoiDong'
 
 export default function AdminRolesPage() {
   const router = useRouter()
@@ -35,7 +36,7 @@ export default function AdminRolesPage() {
       const supabase = createClient()
       const { data: sd } = await supabase.auth.getSession()
       if (!sd.session) { router.push('/login'); return }
-      const { data: me } = await supabase.from('staff').select('role').eq('id', sd.session.user.id).single()
+      const me = await layMe().catch(() => null)
       const ok = await hasPermission(me?.role, 'manage_roles')
       if (!ok) { router.push('/dashboard'); return }
       setAllowed(true)
