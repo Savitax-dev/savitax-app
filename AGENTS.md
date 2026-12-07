@@ -504,6 +504,26 @@ mới mỗi đêm nên chạy lại mỗi lần), máy chủ thử `pl-dev` cổ
   tab Thông tin thủ tục tự hiện, mẫu dùng `{tt_<khoá>}` (các hàm thongTin.js nhận thêm tham số `them`). Luật kiểm dùng chung với bộ kiểm:
   `lib/phaply/word/kiemMau.js` (thẻ) + `lib/phaply/ngatTrang.js` (ngắt trang — nạp sẵn pdf.worker vì máy chủ Next đóng gói không tìm thấy).
   ⚠ Sửa mẫu trong mã nguồn mà mã đó đang có bản áp dụng trên app thì bản app vẫn thắng — nhắc trưởng phòng "Dùng lại" bản gốc.
+- **Feedback phòng pháp lý 06/12/2026** (nhật ký `Nhatky_Caitien_phanmem_Congty.xlsx` / `_HKD.xlsx` phòng gửi):
+  - **Ngắt trang chung**: khối chữ ký KHÔNG đứng một mình đầu trang — `khung.js` tự giữ đoạn / khoảng "~" ngay trên đi cùng chữ ký; bảng
+    đứng ngay trước thì giữ HÀNG CUỐI, làm SAU KHI ĐIỀN (`giuHangCuoiTruocKy`, gọi trong `xuat.js dienMau`; bảng chữ ký mang nhãn
+    `tblCaption="chu-ky"`) — giữ ở hàng MẪU sai vì hàng mẫu là hàng lặp `{#…}` (mọi hàng bị giữ → cả bảng sang trang) hoặc hàng `{^…}`
+    bị xoá. Chỗ ký tay tối thiểu 5 dòng (`@ky N` đổi riêng, MAU6/7 = 3, MAU10/08/HĐ chuyển nhượng CP = 4 vì bảng ngang dài).
+    `ngatTrang.js`: trang mở đầu bằng tiêu đề chỗ ký = LỖI. Chỉ thị mới: `@truoc` (khoảng trước đoạn), `@dong` (giãn dòng; 312 = 1,3).
+  - **Người ký quyết định chủ sở hữu 1TV** một chỗ (`kyQuyetDinh` ở duLieu.js → `{ky_qd_chuc_danh}` `{ky_qd_ghi_chu}` `{ky_qd_ten}`): cá nhân
+    → chủ sở hữu ký; tổ chức → mô hình Chủ tịch công ty: Chủ tịch công ty, mô hình HĐTV: Chủ tịch HĐTV. Thành viên / cổ đông là tổ chức:
+    `{nguoi_ky}` (người đại diện theo ủy quyền) + `{ky_thay}` "(ĐẠI DIỆN …)" — dùng ở chỗ ký Điều lệ, người dự họp ở biên bản.
+  - **"Còn thiếu" theo thủ tục** (`conThieu` → `conThieuSauThanhLap` khi `laSauThanhLap(bt)`): tạm ngừng / hoạt động lại / giải thể / thay
+    đổi chỉ đòi tên, mã số, trụ sở, HỌ TÊN người ký (+ Chủ tịch HĐTV/HĐQT với 2TV/CP) và ô * của thủ tục; KHÔNG đòi vốn, ngành, điện thoại,
+    kế toán. Dấu * ở tab Doanh nghiệp theo `oBatBuoc(bt)` — cùng luật.
+  - **Thư ký cuộc họp = nhân viên pháp lý** (action `thu_ky_nv`: gắn dòng `legal_people` có `staff_id` — người tự nhập ở "Thông tin cá
+    nhân" — vào doanh nghiệp vai trò thư ký; "Thư ký mặc định" nhớ theo máy, localStorage). Khung Thư ký luôn hiện ở tab Người.
+  - **Theo dõi sau GPKD** (thành lập mới): ô `thong_tin` của biến thể `tlm` (dvkt, tknh, han_gop_von, hinh_thuc_gop_von,
+    da_ban_giao_gop_von) — chỉ theo dõi, không mẫu nào in; còn ≤ 30 ngày tới hạn góp vốn thì dải nhắc vàng / đỏ. Checklist mặc định
+    thêm việc tư vấn sau GPKD + bàn giao file scan (hồ sơ Sở, HSPLBĐ, CCCD, GPKD) — mẫu mặc định chỉ nạp khi phòng CHƯA có mẫu, phòng
+    đã có checklist thì trưởng phòng tự thêm ở Mẫu & checklist.
+  - Danh mục: Quảng Ninh (NQ 36/2026/QH16, từ 01/9/2026) và Bắc Ninh (NQ 39/2026/QH16, từ 20/9/2026) là thành phố trực thuộc trung ương —
+    tên cơ quan thuế "Thuế (cơ sở n) thành phố …" là SUY RA theo Hà Nội / TP HCM. Nạp lại demo: `phaply-nap-danh-muc.mjs --ghi`.
 - GĐ 2 (17/11/2026, `sql/57_phap_ly_phap_nhan.sql`): doanh nghiệp (cột thêm vào `legal_entities`), người `legal_people` (cả hồ sơ cá nhân
   của nhân viên pháp lý: `staff_id`, trang `/phaply/toi` → người được ủy quyền ở Giấy ủy quyền nộp sở = người PHỤ TRÁCH hồ sơ), vai trò
   `legal_entity_people` (một người nhiều vai trò = nhiều dòng; Chủ tịch HĐTV/HĐQT chỉ một), ngành `legal_entity_industries`.
