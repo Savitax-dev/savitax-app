@@ -1,8 +1,9 @@
 'use client'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
 import AppShell from '@/components/AppShell'
+import MaChongMay, { CO_MA_CHONG_MAY, loiDangNhap } from '@/components/MaChongMay'
 
 export default function ChangePasswordPage() {
   const router = useRouter()
@@ -14,6 +15,8 @@ export default function ChangePasswordPage() {
   const [error,        setError]        = useState('')
   const [success,      setSuccess]      = useState('')
   const [loading,      setLoading]      = useState(true)
+  const [maChongMay,   setMaChongMay]   = useState('')   // CAPTCHA (components/MaChongMay.js) cho lượt nhập lại mật khẩu
+  const oChongMay = useRef(null)
 
   useEffect(() => {
     const init = async () => {
@@ -32,6 +35,7 @@ export default function ChangePasswordPage() {
 
     if (newPass.length < 6) { setError('Mật khẩu mới phải có ít nhất 6 ký tự'); return }
     if (newPass !== confirmPass) { setError('Mật khẩu xác nhận không khớp'); return }
+    if (CO_MA_CHONG_MAY && !maChongMay) { setError('Chờ ô kiểm tra chống máy tự động hiện dấu ✓ rồi bấm lại.'); return }
 
     if (process.env.NEXT_PUBLIC_DEMO_MODE === '1' && String(email || '').toLowerCase().endsWith('@demo.savitax.vn')) {
       setError('Bản demo: tài khoản demo dùng chung nên không đổi mật khẩu được.'); return
@@ -40,9 +44,12 @@ export default function ChangePasswordPage() {
     const supabase = createClient()
 
     // Xác thực lại mật khẩu hiện tại trước khi đổi (tránh đổi nhầm khi quên đăng xuất ở máy khác)
-    const { error: signInErr } = await supabase.auth.signInWithPassword({ email, password: currentPass })
+    const { error: signInErr } = await supabase.auth.signInWithPassword({
+      email, password: currentPass, options: maChongMay ? { captchaToken: maChongMay } : undefined,
+    })
+    oChongMay.current?.lamMoi()
     if (signInErr) {
-      setError('Mật khẩu hiện tại không đúng')
+      setError(loiDangNhap(signInErr, 'Mật khẩu hiện tại không đúng'))
       setSaving(false)
       return
     }
@@ -99,6 +106,7 @@ export default function ChangePasswordPage() {
               style={{ '--tw-ring-color': '#8B1A1A' }} />
           </div>
 
+          <MaChongMay ref={oChongMay} onMa={setMaChongMay} />
           {error && <div className="bg-red-50 text-red-600 text-sm px-3 py-2 rounded-lg">{error}</div>}
           {success && <div className="bg-green-50 text-green-700 text-sm px-3 py-2 rounded-lg">{success}</div>}
 
