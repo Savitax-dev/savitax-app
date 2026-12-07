@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
 import AppShell from '@/components/AppShell'
 import { hasPermission } from '@/lib/permissions'
-import { layQuyenLuong } from '@/lib/khoiDong'
+import { layQuyenLuong, layMe, layDanhSachPhong } from '@/lib/khoiDong'
 
 const STATUS_OPTS = [
   { v: 'pending',     l: 'Trình ký' },
@@ -59,18 +59,19 @@ export default function AdminClientsPage() {
     const json = await res.json().catch(() => ({}))
     let data = json.data ?? []
     if (role !== 'admin' && roomId) {
-      // Leader: chỉ thấy công ty do nhân viên phòng mình phụ trách chính (như trước).
-      const { data: staffInRoom } = await supabase.from('staff').select('id').eq('room_id', roomId)
-      const ids = new Set((staffInRoom ?? []).map(s => s.id))
+      // Leader: chỉ thấy công ty do nhân viên phòng mình phụ trách chính (như trước). Danh sách nhân viên lấy
+      // qua máy chủ (07/12/2026: trình duyệt không còn đọc thẳng bảng staff — sql/66).
+      const sj = await fetch('/api/admin/staff', { cache: 'no-store' }).then(r => r.json()).catch(() => ({}))
+      const staffInRoom = (sj.data || []).filter(s => s.room_id === roomId)
+      const ids = new Set(staffInRoom.map(s => s.id))
       if (ids.size > 0) data = data.filter(c => ids.has(c.assigned_to))
     }
     data.sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'vi'))
     setClients(data)
 
     // Load nhân viên phụ cho toàn bộ công ty đang hiện
-    const { data: secRows } = await supabase
-      .from('client_secondary_staff')
-      .select('id, client_id, staff_id, staff:staff_id(id, full_name, room_id, rooms(name))')
+    const secJ = await fetch('/api/admin/client-secondary-staff?tatCa=1', { cache: 'no-store' }).then(r => r.json()).catch(() => ({}))
+    const secRows = secJ.list
     const map = {}
     for (const r of (secRows || [])) {
       if (!map[r.client_id]) map[r.client_id] = []
@@ -106,10 +107,9 @@ export default function AdminClientsPage() {
       const session = sessionData.session
       if (!session) { router.push('/login'); return }
 
-      const { data: me } = await supabase
-        .from('staff').select('role, room_id').eq('id', session.user.id).single()
+      const me = await layMe().catch(() => null)
       const role   = me?.role
-      const roomId = me?.room_id
+      const roomId = me?.roomId
       setMyRole(role)
       setMyRoomId(roomId)
 
@@ -118,8 +118,8 @@ export default function AdminClientsPage() {
 
       const [, resStaff, resRooms] = await Promise.all([
         loadClients(supabase, roomId, role),
-        supabase.from('staff').select('id, full_name, room_id, rooms(name)').order('full_name'),
-        supabase.from('rooms').select('*').order('name'),
+        fetch('/api/admin/staff', { cache: 'no-store' }).then(r => r.json()).catch(() => ({ data: [] })),
+        layDanhSachPhong({ theoTen: true }).then(data => ({ data })),
       ])
       setStaffList(resStaff.data ?? [])
       setRooms(resRooms.data ?? [])
@@ -132,18 +132,23 @@ export default function AdminClientsPage() {
   const handleAdd = async (e) => {
     e.preventDefault()
     setSaving(true); setError(''); setSuccess('')
-    const supabase = createClient()
-    const { error: err } = await supabase.from('clients').insert({
-      name: form.name,
-      tax_code: form.tax_code,
-      assigned_to: form.assigned_to,
-      report_type: form.report_type,
-      monthly_fee: Number(form.monthly_fee) || 0,
-      status: form.status,
-      is_active: form.status === 'active',
+    // Thêm qua API máy chủ (kiểm đăng nhập, chặn trùng MST, ghi đủ cột như Danh sách công ty) — trước 07/12/2026
+    // trình duyệt chèn thẳng bảng clients bằng anon key (lỗ hổng, sql/66).
+    const res = await fetch('/api/admin/clients', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: form.name,
+        tax_code: form.tax_code,
+        assigned_to: form.assigned_to,
+        report_type: form.report_type,
+        monthly_fee: Number(form.monthly_fee) || 0,
+        status: form.status,
+      }),
     })
-    if (err) {
-      setError(err.message)
+    const j = await res.json().catch(() => ({ error: 'Lỗi máy chủ (' + res.status + ')' }))
+    if (j.error) {
+      setError(j.error)
     } else {
       setSuccess('Đã thêm công ty ' + form.name)
       setForm({ name:'', tax_code:'', assigned_to:'', report_type:'monthly', monthly_fee:'', status:'active' })
@@ -182,9 +187,17 @@ export default function AdminClientsPage() {
     await loadClients(createClient(), myRoomId, myRole)
   }
 
+  // Đổi nhanh nhân viên / trạng thái: qua PATCH /api/admin/clients (kiểm quyền manage_clients + ghi nhật ký
+  // client_change_log). Trước 07/12/2026 ghi thẳng bảng bằng anon key, không để lại nhật ký.
+  const patchCongTy = async (body) => {
+    const res = await fetch('/api/admin/clients', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+    const j = await res.json().catch(() => ({ error: 'Lỗi máy chủ (' + res.status + ')' }))
+    if (j.error) { setError(j.error); return false }
+    return true
+  }
+
   const quickChangeStaff = async (clientId, newStaffId) => {
-    const supabase = createClient()
-    await supabase.from('clients').update({ assigned_to: newStaffId }).eq('id', clientId)
+    if (!(await patchCongTy({ id: clientId, assigned_to: newStaffId }))) return
     setClients(cl => cl.map(c => {
       if (c.id !== clientId) return c
       const newStaff = staffList.find(s => s.id === newStaffId)
@@ -203,8 +216,7 @@ export default function AdminClientsPage() {
   }
 
   const quickChangeStatus = async (clientId, newStatus) => {
-    const supabase = createClient()
-    await supabase.from('clients').update({ status: newStatus, is_active: newStatus === 'active' }).eq('id', clientId)
+    if (!(await patchCongTy({ id: clientId, status: newStatus }))) return
     setClients(cl => cl.map(c => c.id === clientId ? { ...c, status: newStatus } : c))
   }
 

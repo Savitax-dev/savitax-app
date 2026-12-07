@@ -6,7 +6,7 @@ import AppShell from '@/components/AppShell'
 import OLuongNhanVien from '@/components/luong/OLuongNhanVien'
 import { luongCuaThang } from '@/lib/luong/ngayCong'
 import { soThangThamNien, chuThamNien } from '@/lib/luong/thamNien'
-import { layQuyenLuong } from '@/lib/khoiDong'
+import { layQuyenLuong, layMe, layDanhSachPhong } from '@/lib/khoiDong'
 
 const ROLE_BADGE_FALLBACK = [
   'bg-purple-100 text-purple-700', 'bg-blue-100 text-blue-700',
@@ -110,13 +110,8 @@ export default function AdminStaffPage() {
     setStaffList(j.data ?? [])
     setPhamVi(j.phamVi || { tatCa: false, phong: [] })
 
-    const { data: clientData } = await supabase
-      .from('clients').select('assigned_to').eq('is_active', true)
-    const counts = {}
-    for (const c of (clientData ?? [])) {
-      counts[c.assigned_to] = (counts[c.assigned_to] ?? 0) + 1
-    }
-    setClientCounts(counts)
+    // Số công ty đang phụ trách chính — máy chủ đếm sẵn (trước 07/12/2026 trình duyệt đọc thẳng bảng clients).
+    setClientCounts(j.soCongTy || {})
     return true
   }
 
@@ -127,8 +122,7 @@ export default function AdminStaffPage() {
       const session = sessionData.session
       if (!session) { router.push('/login'); return }
 
-      const { data: me } = await supabase
-        .from('staff').select('role').eq('id', session.user.id).single()
+      const me = await layMe().catch(() => null)
       setMyRole(me?.role)
 
       // Quyền vào trang do MÁY CHỦ quyết (xét cả vai trò kiêm nhiệm) — /api/admin/staff?quanLy=1 trả
@@ -137,7 +131,7 @@ export default function AdminStaffPage() {
       // nối vào CUỐI mảng, chèn vào giữa sẽ làm lệch resRooms/resRoles.
       const [duocVao, resRooms, resRoles] = await Promise.all([
         loadData(supabase),
-        supabase.from('rooms').select('*').order('name'),
+        layDanhSachPhong({ theoTen: true }).then(data => ({ data })),
         fetch('/api/admin/roles').then(r => r.json()),
         loadExtraRoles(),
       ])

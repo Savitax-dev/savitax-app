@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
 import AppShell from '@/components/AppShell'
 import { hasPermission } from '@/lib/permissions'
+import { layMe } from '@/lib/khoiDong'
 
 const MONTHS = Array.from({ length: 12 }, (_, i) => ({ v: i + 1, l: 'Tháng ' + (i + 1) }))
 const DAYS   = Array.from({ length: 31 }, (_, i) => i + 1)
@@ -36,9 +37,8 @@ export default function AdminChecklistPage() {
       const { data: sd } = await supabase.auth.getSession()
       if (!sd.session) { router.push('/login'); return }
       let role = 'staff'
-      const { data: me } = await supabase.from('staff').select('role').eq('id', sd.session.user.id).single()
+      const me = await layMe().catch(() => null)
       if (me && me.role) role = me.role
-      else { role = sd.session.user.email === 'admin@savitax.vn' ? 'admin' : 'staff' }
       const allowed = await hasPermission(role, 'manage_checklist_template')
       if (!allowed) { router.push('/dashboard'); return }
       await load()

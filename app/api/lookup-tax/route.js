@@ -1,4 +1,10 @@
+import { requireLogin } from '@/lib/serverAuth'
+
+// Tra tên công ty theo MST (ô "Thêm công ty" ở Danh sách công ty + Phòng HCNS). Bắt buộc đăng nhập (07/12/2026) —
+// trước đó ai trên Internet cũng mượn được máy chủ này làm trạm tra cứu.
 export async function GET(request) {
+  const auth = await requireLogin()
+  if (!auth.ok) return Response.json({ error: auth.error }, { status: auth.status })
   const { searchParams } = new URL(request.url)
   const mst = (searchParams.get('mst') || '').trim()
   if (!mst || !/^\d+$/.test(mst)) {

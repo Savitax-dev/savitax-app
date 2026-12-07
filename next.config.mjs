@@ -34,6 +34,47 @@ const nextConfig = {
     '/api/admin/iso/anh/[ten]': ['./lib/iso/anh/**'],
     '/api/admin/iso/pdf': ['./public/fonts/Arimo-Regular.ttf'],
   },
+
+  // HTTP security header (báo cáo bảo mật 07/12/2026, mục 8–9). CSP liệt kê ĐÚNG những gì trình duyệt cần:
+  //  - script/style 'unsafe-inline': Next chèn script nội tuyến + React dùng style={…}; 'unsafe-eval' chỉ bật ở máy
+  //    dev (Turbopack dev cần), production không có.
+  //  - connect-src: API của app + Supabase (đăng nhập) + api.vietqr.io (tra MST ở Rủi ro thuế). Cổng thuế
+  //    (dichvucong, tracuunnt) đi qua TIỆN ÍCH Chrome, không chịu CSP của trang.
+  //  - worker-src blob: + 'self': pdf.js (Quy trình ISO, Soát xét) chạy worker từ /_next.
+  //  - frame-ancestors 'none' + X-Frame-Options DENY: không cho trang lạ nhúng app vào khung (clickjacking).
+  // Thêm dịch vụ ngoài mới mà trình duyệt gọi thẳng → thêm vào connect-src ở đây, không thì bị chặn im lặng
+  // (xem tab Console: "Refused to connect…").
+  async headers() {
+    const dev = process.env.NODE_ENV !== 'production'
+    const supabase = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://*.supabase.co'
+    const csp = [
+      "default-src 'self'",
+      "script-src 'self' 'unsafe-inline'" + (dev ? " 'unsafe-eval'" : '') + ' blob:',
+      "style-src 'self' 'unsafe-inline'",
+      "img-src 'self' data: blob: https:",
+      "font-src 'self' data:",
+      "connect-src 'self' " + supabase + ' ' + supabase.replace(/^https:/, 'wss:') + ' https://api.vietqr.io' + (dev ? ' ws:' : ''),
+      "worker-src 'self' blob:",
+      "frame-src 'self' blob: data:",
+      "media-src 'self' blob: data:",
+      "object-src 'none'",
+      "base-uri 'self'",
+      "form-action 'self'",
+      "frame-ancestors 'none'",
+    ].join('; ')
+    return [{
+      source: '/:path*',
+      headers: [
+        { key: 'Content-Security-Policy', value: csp },
+        { key: 'X-Frame-Options', value: 'DENY' },
+        { key: 'X-Content-Type-Options', value: 'nosniff' },
+        { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+        { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()' },
+        // Vercel mặc định trả "*" cho trang tĩnh — chỉ cho đúng tên miền của app (bản clone đặt APP_ORIGIN riêng).
+        { key: 'Access-Control-Allow-Origin', value: process.env.APP_ORIGIN || 'https://app.savitax.vn' },
+      ],
+    }]
+  },
 };
 
 export default nextConfig;

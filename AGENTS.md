@@ -14,6 +14,13 @@ công việc hàng tháng/quý, công nợ dịch vụ, KPI nhân viên/phòng b
   `SUPABASE_SERVICE_ROLE_KEY` (bỏ qua RLS). Browser chỉ dùng `lib/supabase.js` (anon key) để
   check session đăng nhập — KHÔNG dùng anon key để đọc/ghi nghiệp vụ trực tiếp (dễ vướng RLS
   hỏng/đệ quy đã từng gặp).
+- ⛔ **Trình duyệt KHÔNG được `supabase.from(...)` / `.rpc(...)` bất kỳ bảng nào** (báo cáo bảo mật 07/12/2026: policy
+  "đã đăng nhập là được" + đăng ký công khai → người lạ tự đăng ký đọc/ghi mọi bảng, tự chèn `staff` role admin). `sql/67`
+  thu hồi MỌI quyền của `anon` / `authenticated` trên schema public — gọi thẳng là lỗi ngay. Hồ sơ của mình (`layMe().hoSo`)
+  và danh sách phòng (`layDanhSachPhong`) lấy từ `/api/admin/khoi-dong`; dữ liệu khác thêm route API có kiểm quyền. Bảng mới:
+  KHÔNG grant cho anon/authenticated, không tạo policy. Không bao giờ đọc vai trò từ `user_metadata`. `proxy.js` chặn mọi
+  trang (trừ /login) khi chưa có phiên; header bảo mật + CSP ở `next.config.mjs` (dịch vụ ngoài mới mà trình duyệt gọi
+  thẳng phải thêm vào `connect-src`). Bộ kiểm: `node --env-file=.env.local scripts/test-khoa-rls.mjs [--url …]`.
 - **Quyền phía trình duyệt lấy từ `lib/khoiDong.js`** (`layMe`, `layQuyenLuong`; `loadPermissionData` dùng chung):
   MỘT yêu cầu `/api/admin/khoi-dong` (me + vai trò + bảng quyền + quyền lương), nhớ 5 phút trong phiên. Trang mới
   đừng tự `fetch('/api/admin/me')` / `/roles` / `/role-permissions` (23/10/2026: mỗi trang 4–5 lần kiểm đăng nhập,

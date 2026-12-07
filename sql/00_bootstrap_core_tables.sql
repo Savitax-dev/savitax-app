@@ -204,35 +204,29 @@ create table if not exists debt_rollovers (
   , foreign key (client_id) references clients(id)
 );
 
--- Bật RLS + policy "cho phép user đã đăng nhập" — ĐÚNG pattern thật đang dùng ở project
--- gốc (xem sql/fix_staff_clients_rls_recursion.sql): không đệ quy, không phân quyền theo
--- role phức tạp trong policy (vì đọc/ghi nghiệp vụ thật đều đi qua API server-side với
--- service_role key, bỏ qua RLS hoàn toàn) — RLS ở đây chỉ chặn truy cập ẩn danh trực tiếp.
+-- Bật RLS, KHÔNG tạo policy nào (= từ chối hết với anon / authenticated). Đọc/ghi nghiệp vụ đi qua API máy chủ
+-- bằng service_role key (bỏ qua RLS). Sửa 07/12/2026: trước đây mỗi bảng có policy "allow_authenticated_*" (for all,
+-- auth.role() = 'authenticated') — tài khoản TỰ ĐĂNG KÝ đọc / ghi được mọi bảng và tự nâng lên quản trị.
 alter table rooms enable row level security;
-create policy "allow_authenticated_rooms" on rooms for all using (auth.role() = 'authenticated') with check (auth.role() = 'authenticated');
 alter table roles enable row level security;
-create policy "allow_authenticated_roles" on roles for all using (auth.role() = 'authenticated') with check (auth.role() = 'authenticated');
 alter table permissions enable row level security;
-create policy "allow_authenticated_permissions" on permissions for all using (auth.role() = 'authenticated') with check (auth.role() = 'authenticated');
 alter table role_permissions enable row level security;
-create policy "allow_authenticated_role_permissions" on role_permissions for all using (auth.role() = 'authenticated') with check (auth.role() = 'authenticated');
 alter table staff enable row level security;
-create policy "allow_authenticated_staff" on staff for all using (auth.role() = 'authenticated') with check (auth.role() = 'authenticated');
 alter table clients enable row level security;
-create policy "allow_authenticated_clients" on clients for all using (auth.role() = 'authenticated') with check (auth.role() = 'authenticated');
 alter table client_secondary_staff enable row level security;
-create policy "allow_authenticated_client_secondary_staff" on client_secondary_staff for all using (auth.role() = 'authenticated') with check (auth.role() = 'authenticated');
 alter table client_credentials enable row level security;
-create policy "allow_authenticated_client_credentials" on client_credentials for all using (auth.role() = 'authenticated') with check (auth.role() = 'authenticated');
 alter table client_change_log enable row level security;
-create policy "allow_authenticated_client_change_log" on client_change_log for all using (auth.role() = 'authenticated') with check (auth.role() = 'authenticated');
 alter table task_definitions enable row level security;
-create policy "allow_authenticated_task_definitions" on task_definitions for all using (auth.role() = 'authenticated') with check (auth.role() = 'authenticated');
 alter table task_records enable row level security;
-create policy "allow_authenticated_task_records" on task_records for all using (auth.role() = 'authenticated') with check (auth.role() = 'authenticated');
 alter table service_fees enable row level security;
-create policy "allow_authenticated_service_fees" on service_fees for all using (auth.role() = 'authenticated') with check (auth.role() = 'authenticated');
 alter table debt_records enable row level security;
-create policy "allow_authenticated_debt_records" on debt_records for all using (auth.role() = 'authenticated') with check (auth.role() = 'authenticated');
 alter table debt_rollovers enable row level security;
-create policy "allow_authenticated_debt_rollovers" on debt_rollovers for all using (auth.role() = 'authenticated') with check (auth.role() = 'authenticated');
+
+-- Ràng buộc KHÔNG TRÙNG production có sẵn (tạo tay qua Dashboard) mà OpenAPI không xuất ra được. Thiếu là ghi phí và
+-- tích checklist báo lỗi 42P10, vì mã nguồn upsert theo đúng các khoá này (dò trên production + thử dựng lại từ backup 30/11/2026).
+create unique index if not exists service_fees_client_year_month_type_key on service_fees (client_id, year, month, type);
+create unique index if not exists task_records_client_def_year_month_key on task_records (client_id, task_def_id, year, month);
+create unique index if not exists client_secondary_staff_client_staff_key on client_secondary_staff (client_id, staff_id);
+-- Trùng MST phải bị chặn ở cơ sở dữ liệu: app/api/admin/clients báo "MST đã có" dựa vào lỗi 23505.
+create unique index if not exists clients_tax_code_key on clients (tax_code);
+create unique index if not exists debt_records_client_year_month_key on debt_records (client_id, year, month);

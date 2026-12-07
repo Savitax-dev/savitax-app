@@ -6,6 +6,7 @@ import AppShell from '@/components/AppShell'
 import { hasPermission } from '@/lib/permissions'
 import KhoiDongTien from '@/components/KhoiDongTien'
 import { NhanDacThu } from '@/components/CongNoDacThu'
+import { layMe } from '@/lib/khoiDong'
 
 const fmt   = (n) => Number(n || 0).toLocaleString('vi-VN')
 const pctClr = (v) => v >= 90 ? 'text-green-600' : v >= 70 ? 'text-yellow-500' : 'text-red-500'
@@ -67,7 +68,7 @@ export default function DebtPage() {
         const { data: sd } = await supabase.auth.getSession()
         if (!sd.session) { router.push('/login'); return }
 
-        const { data: me } = await supabase.from('staff').select('role').eq('id', sd.session.user.id).single()
+        const me = await layMe().catch(() => null)
         const ok = await hasPermission(me?.role, 'view_all_debt')
         if (!ok) { router.push('/dashboard'); return }
         setAllowed(true)

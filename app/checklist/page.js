@@ -6,6 +6,7 @@ import AppShell from '@/components/AppShell'
 import ClientChecklist from '@/components/ClientChecklist'
 import { hasPermission } from '@/lib/permissions'
 import { NhanDacThu } from '@/components/CongNoDacThu'
+import { layMe } from '@/lib/khoiDong'
 
 const fmt    = (n) => Number(n || 0).toLocaleString('vi-VN')
 const pctClr = (v) => v >= 90 ? 'text-green-600' : v >= 70 ? 'text-yellow-500' : 'text-red-500'
@@ -62,7 +63,7 @@ export default function ChecklistPage() {
       const { data: sd } = await supabase.auth.getSession()
       if (!sd.session) { router.push('/login'); return }
       setUserId(sd.session.user.id)
-      const { data: me } = await supabase.from('staff').select('role').eq('id', sd.session.user.id).single()
+      const me = await layMe().catch(() => null)
       setIsAdmin(['admin', 'leader', 'manager'].includes(me?.role))
       setIsTrueAdmin(me?.role === 'admin')
       // Bỏ tick việc đã hoàn thành — server còn xét thêm phạm vi công ty (lib/checklistScope.js),

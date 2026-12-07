@@ -6,15 +6,31 @@ function getAdmin() {
 }
 
 // GET /api/admin/client-secondary-staff?clientId=xxx
+// GET /api/admin/client-secondary-staff?tatCa=1 — mọi dòng (cột "NV phụ" ở Danh sách công ty / Quản lý khách hàng;
+// trước 07/12/2026 trình duyệt đọc thẳng bảng bằng anon key — đã khoá, sql/66). Cùng phạm vi với danh sách
+// công ty /api/admin/clients (mọi người đăng nhập).
 export async function GET(request) {
   const auth = await requireLogin()
   if (!auth.ok) return Response.json({ error: auth.error }, { status: auth.status })
 
   const { searchParams } = new URL(request.url)
   const clientId = searchParams.get('clientId')
+  const supabase = getAdmin()
+  if (!clientId && searchParams.get('tatCa')) {
+    const list = []
+    for (let tu = 0; ; tu += 1000) {
+      const { data, error } = await supabase
+        .from('client_secondary_staff')
+        .select('id, client_id, staff_id, staff:staff_id(id, full_name, room_id, rooms(name))')
+        .order('id').range(tu, tu + 999)
+      if (error) return Response.json({ error: error.message }, { status: 400 })
+      list.push(...(data || []))
+      if (!data || data.length < 1000) break
+    }
+    return Response.json({ list })
+  }
   if (!clientId) return Response.json({ error: 'Missing clientId' }, { status: 400 })
 
-  const supabase = getAdmin()
   const { data, error } = await supabase
     .from('client_secondary_staff')
     .select('id, staff_id, created_at, staff:staff_id(id, full_name, room_id, rooms(name))')
