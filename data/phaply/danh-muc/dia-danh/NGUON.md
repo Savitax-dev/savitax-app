@@ -59,6 +59,8 @@ Script chuẩn hoá nằm ngoài repo (`scratchpad\lam-viec\phan-tich.mjs`, `xua
 | 30/04/2026 | NQ 30/2026/QH16 | "Tỉnh Đồng Nai" → **"Thành phố Đồng Nai"** (trực thuộc TW, `loai = thanh_pho`); áp cho cả 95 dòng xã của Đồng Nai | 75 |
 | 30/04/2026 | NQ 237/NQ-UBTVQH16 + CV 1123/CTK-CSCL | Xã → Phường: Lộc Ninh (25270), Tân Khai (25357), Đồng Phú (25363), Tân Phú (26116), Trị An (26170), Trảng Bom (26248), Dầu Giây (26326), Long Thành (26368), Xuân Lộc (26425), Nhơn Trạch (26485) | giữ nguyên |
 | 20/09/2026 | NQ 388/NQ-UBTVQH16 | Xã → Phường (Bắc Ninh): Yên Phong (09193), Tiên Du (09319), Chi Lăng (09313), Phù Lãng (09292), Lương Tài (09496), Gia Bình (09454), Nhân Thắng (09475), Hiệp Hòa (07840), Bố Hạ (07294), Lạng Giang (07375), Kép (07399), Lục Nam (07444) | giữ nguyên (xem mục 5) |
+| 01/09/2026 | NQ 36/2026/QH16 | Tỉnh Quảng Ninh → **Thành phố Quảng Ninh** (trực thuộc trung ương, mã 22 giữ nguyên) — đổi tên tỉnh, Phòng ĐKKD, cơ quan thuế ("Thuế thành phố / Thuế cơ sở n thành phố Quảng Ninh", theo kiểu Hà Nội, TP HCM — tên cơ quan thuế là em SUY RA, chưa có văn bản riêng) |
+| 20/09/2026 | NQ 39/2026/QH16 | Tỉnh Bắc Ninh → **Thành phố Bắc Ninh** (trực thuộc trung ương, mã 24 giữ nguyên) — đổi như Quảng Ninh. Phòng pháp lý báo 06/12/2026 |
 
 Sau khi áp: Đồng Nai có 95 đơn vị gồm 33 phường và 62 xã, **khớp NQ 237**. Bắc Ninh có 99 đơn vị gồm 45 phường và 54 xã, **khớp Điều 1 khoản 2 NQ 388**.
 Toàn quốc thay đổi từ 687 phường / 2.621 xã / 13 đặc khu (QĐ 19) sang **709 / 2.599 / 13**. Tổng vẫn là 3.321, không có đơn vị nào nhập, chia hay xoá.
