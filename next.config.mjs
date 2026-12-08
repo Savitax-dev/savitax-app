@@ -73,7 +73,7 @@ const nextConfig = {
         { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
         { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()' },
         // Vercel mặc định trả "*" cho trang tĩnh — chỉ cho đúng tên miền của app (bản clone đặt APP_ORIGIN riêng).
-        { key: 'Access-Control-Allow-Origin', value: process.env.APP_ORIGIN || 'https://app.savitax.vn' },
+        { key: 'Access-Control-Allow-Origin', value: process.env.APP_ORIGIN || (process.env.NEXT_PUBLIC_DEMO_MODE === '1' ? 'https://demo.savitax.vn' : 'https://app.savitax.vn') },
       ],
     }]
   },
