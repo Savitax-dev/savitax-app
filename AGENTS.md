@@ -25,10 +25,14 @@ công việc hàng tháng/quý, công nợ dịch vụ, KPI nhân viên/phòng b
   **Route đọc / ghi theo MỘT công ty phải kiểm phạm vi**, đăng nhập thôi là chưa đủ (báo cáo kiểm thử 09/12/2026: nhân viên chưa có
   công ty đọc được danh sách KH, tệp đính kèm, lịch sử thu, hợp đồng… của mọi công ty; xoá được tệp; tích checklist công ty khác).
   Một luật `lib/phamViCongTy.js`: `chanXemCongTy` / `coTheXemCongTy` (một công ty), `locCongTyDuocXem` (danh sách), `chanXemCtyHoacHcns`
-  (route nhận cả hồ sơ HCNS) — quản trị + vai trò chính có `view_all_rooms`/`manage_clients` thấy hết; còn lại: công ty mình chính/phụ,
-  công ty của phòng mình là thành viên, TP thêm phòng đặc thù, nhóm `view_hcns` thêm công ty có HCNS. Mật khẩu khách dùng luật chặt hơn
-  (`credentialScope`), ghi công nợ `debtScope`. Dịch vụ khác cho thêm người có `bank_reconcile` (trang /bank). Không tin trạng thái
-  trình duyệt gửi khi ghi (task-toggle đọc trạng thái thật, người tích = người đăng nhập). Bộ kiểm: `test-pham-vi-cong-ty [--url …]`.
+  (route nhận cả hồ sơ HCNS), `tapCongTyDuocXem`, `xemToanBoPhong` — quản trị + vai trò chính có `view_all_rooms`/`manage_clients` thấy hết;
+  còn lại: công ty mình chính/phụ, TP / quản lý thêm phòng mình LÀM TRƯỞNG (+ phòng đặc thù), nhóm `view_hcns` thêm công ty có HCNS.
+  **Đồng nghiệp cùng phòng KHÔNG xem công ty của nhau** (anh chốt 09/12/2026, lần 2) — làm thay thì gán nhân viên phụ; trang Phòng
+  (`/api/admin/room`) với nhân viên thường chỉ trả công ty của chính họ, không tiền đồng nghiệp, không khối dòng tiền; `debtScope` bỏ
+  nhánh "cùng phòng". **Đối soát NH** (`bank-transactions`): nhân viên thường chỉ thấy / thao tác giao dịch CHƯA GHÉP + của công ty mình,
+  chọn tay chỉ công ty mình, hồ sơ HCNS Thời điểm chỉ nhóm HCNS. **Link tệp đính kèm** tạo lúc bấm (`client-files?path=`), sống 5 phút.
+  Mật khẩu khách dùng `credentialScope`, ghi công nợ `debtScope`. Không tin trạng thái trình duyệt gửi khi ghi (task-toggle đọc
+  trạng thái thật, người tích = người đăng nhập). Bộ kiểm: `test-pham-vi-cong-ty [--url …]` (57 bài, phòng + 2 nhân viên + giao dịch tạm).
   **CAPTCHA đăng nhập** (Cloudflare Turnstile, `components/MaChongMay.js`): mọi `signInWithPassword` trên trình duyệt phải gửi
   `captchaToken` + gọi `lamMoi()` sau mỗi lượt (mã dùng một lần). Site key ở env `NEXT_PUBLIC_TURNSTILE_SITE_KEY` (Vercel; không có
   thì không hiện ô — bản clone không có khoá vẫn chạy), secret key CHỈ ở Supabase Auth → Attack Protection. Thứ tự bật: deploy mã có ô
@@ -192,7 +196,7 @@ backup. Quyền không tồn tại thì mục menu tự ẩn, backup tự bỏ q
   Kiểm bằng `node --env-file=.env.local scripts/test-bank-match.mjs <mau.json>` (file mẫu để ngoài repo).
 - **Quyền `bank_reconcile`** nằm nhóm "Công nợ", mặc định KHÔNG gán vai trò nào (Quản trị luôn có). Mục
   menu ở phân hệ Kế toán để tích thêm cho kế toán / trưởng phòng kế toán; người có quyền xem TOÀN BỘ
-  giao dịch (không giới hạn theo phòng) để ghép lệnh chuyển khoản vào đúng công ty.
+  giao dịch (không giới hạn theo phòng) — từ 09/12/2026 CHỈ người xem mọi công ty; nhân viên thường: chưa ghép + công ty mình để ghép lệnh chuyển khoản vào đúng công ty.
 - **VPS** `vps/app_sync.py` chạy độc lập với `acb_zalo.py`/`tcb_zalo.py` (import hàm của chúng, file
   chống trùng riêng `app_posted.json`): lần chạy đầu của MỖI nguồn tự seed — đánh dấu giao dịch cũ,
   không gửi lên app. `--dry` xem trước, `--tcb` cho sao kê Techcombank.
@@ -481,6 +485,10 @@ SQL `sql/40_phantich_xem_phi.sql` (đã chạy). **KHÔNG đưa vào bản clone
   sau công tắc `__SUA.B1…B19`, danh sách + lý do ở `lib/soatbaocao/suaLoi.js`; sửa tay boMay thì sửa cả script sinh.
   **B19** (30/11/2026, bảng kê hóa đơn): bỏ dòng "Nhóm HHDV…", có cột "Mặt hàng" thì gộp về hóa đơn, hàng có ngày / số ≥ 1000 không được
   nuốt vào tiêu đề (trước đó mất hóa đơn đầu của file cổng "Chi tiết"). B19 sửa tay, CHƯA có trong script sinh.
+  **B20–B23** (09/12/2026, thư mục thật ĐẠI KHANG PHÁT 2025, cũng sửa tay): dòng "Tổng cộng" CĐPS thành tài khoản; sổ CHI TIẾT công nợ ghi đè bảng
+  tổng hợp 131/331; tờ khai GTGT Excel "Kỳ ?" cộng đôi; BH khấu trừ mẫu lương Savitax ("Khấu trừ vào lương → Tổng BH") đọc ra 0. Bảng kê tên
+  "…BÁN RA" / "…MUA VÀO" mà chỉ có cột MST bên kia nay nhận chiều theo tên file (`chieuTheoChu` ở hoaDonNam.js). Quy tắc từng phép kiểm cho
+  người dò tay: `docs/soat-xet-nam-quy-tac-kiem-tra.md`.
   **Bảng kê hóa đơn cả năm** (30/11/2026, `lib/soatbaocao/hoaDonNam.js`, nối ở `docThuMuc.js`): bộ máy gốc nhận MỌI bảng kê cổng là bán ra và file
   sau GHI ĐÈ file trước (JVG 21 file chỉ còn Q3) → tách bảng kê ra đọc bằng `docBangKe` của Soát kỳ (chiều theo MST công ty), gom cả năm, bỏ trùng,
   mỗi tháng + chiều lấy MỘT nguồn (cổng, không có mới phần mềm), rồi đưa vào bộ máy thành một bảng chuẩn. Đối chứng tờ khai [24]/[35] 4 công ty:

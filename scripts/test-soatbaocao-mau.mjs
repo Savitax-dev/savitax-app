@@ -250,6 +250,34 @@ const tb = n => Math.round(n)
   kiem(JSON.stringify(moi) === '[2,30000000,1600000]' && cu[1] !== 30000000, 'B19: bảng kê mẫu quản trị — bỏ dòng nhóm, gộp mặt hàng về hóa đơn, không cộng đôi, không mất dòng đầu', JSON.stringify([cu, moi]))
 }
 
+// B20–B23: lỗi đọc file thật ĐẠI KHANG PHÁT 2025 (09/12/2026) — số GIẢ, cùng bố cục file MISA / mẫu lương Savitax
+const moiNam = suaLoi => { const X = taoBoMay({ homNay: HOM_NAY, suaLoi }); X.setS(X.normCase({ ...X.blank(), meta: { ...X.blank().meta, nam: 2025, vd: false } })); return X }
+{ // B20: dòng "Tổng cộng" của bảng cân đối tài khoản không phải một tài khoản
+  const bang = [{ name: 'BCĐTK', kind: 'cdps', rows: [['BẢNG CÂN ĐỐI TÀI KHOẢN (MẪU QUẢN TRỊ)'], ['Số tài khoản', 'Tên tài khoản', 'Đầu kỳ', '', 'Phát sinh', '', 'Cuối kỳ', ''], ['', '', 'Nợ', 'Có', 'Nợ', 'Có', 'Nợ', 'Có'],
+    ['111', 'Tiền mặt', 500, 0, 400, 300, 600, 0], ['411', 'Vốn góp', 0, 500, 0, 0, 0, 500], ['511', 'Doanh thu', 0, 0, 0, 400, 0, 400], ['632', 'Giá vốn', 0, 0, 300, 0, 300, 0], ['Tổng cộng', '', 500, 500, 700, 700, 900, 900]] }]
+  const doc = suaLoi => { const X = moiNam(suaLoi); X.nhapFile({ ten: 'Bang_can_doi_tai_khoan_mau_quan_tri.xlsx', duoi: 'xlsx', bang }); X.xongNhap(); return X.getS().tb.map(r => r.tk).join(',') }
+  const moi = doc(true), cu = doc({ B20: false })
+  kiem(moi === '111,411,511,632' && cu.includes('500'), 'B20: dòng "Tổng cộng" của bảng cân đối không thành tài khoản', JSON.stringify([cu, moi]))
+}
+{ // B21: sổ CHI TIẾT công nợ không ghi đè bảng TỔNG HỢP công nợ
+  const tongHop = [{ name: 'TỔNG HỢP CÔNG NỢ PHẢI THU', rows: [['TỔNG HỢP CÔNG NỢ PHẢI THU KHÁCH HÀNG'], ['Tài khoản: 131, Năm 2025'], ['Mã khách hàng', 'Tên khách hàng', 'TK công nợ', 'Số dư đầu kỳ', '', 'Phát sinh', '', 'Số dư cuối kỳ', ''], ['', '', '', 'Nợ', 'Có', 'Nợ', 'Có', 'Nợ', 'Có'],
+    ['KH01', 'CÔNG TY A', '131', 1000, 0, 5000, 4000, 2000, 0], ['KH02', 'CÔNG TY B', '131', 0, 0, 3000, 3000, 0, 0], ['Tổng cộng', '', '', 1000, 0, 8000, 7000, 2000, 0]] }]
+  const chiTiet = [{ name: 'CHI TIẾT CÔNG NỢ PHẢI THU', rows: [['CHI TIẾT CÔNG NỢ PHẢI THU KHÁCH HÀNG'], ['Tài khoản: 131, Năm 2025'], ['Ngày hạch toán', 'Ngày chứng từ', 'Số chứng từ', 'Ngày hóa đơn', 'Số hóa đơn', 'Diễn giải', 'TK công nợ', 'TK đối ứng', 'Phát sinh', '', 'Số dư', ''], ['', '', '', '', '', '', '', '', 'Nợ', 'Có', 'Nợ', 'Có'],
+    ['Tên khách hàng: CÔNG TY A'], [new Date(2025, 1, 1), new Date(2025, 1, 1), 'BH01', new Date(2025, 1, 1), '1', 'Bán hàng', '131', '5111', 5000, 0, 6000, 0], [new Date(2025, 2, 1), new Date(2025, 2, 1), 'NT01', '', '', 'Thu tiền', '131', '1121', 0, 4000, 2000, 0]] }]
+  const doc = suaLoi => { const X = moiNam(suaLoi); X.nhapFile({ ten: 'Tong_hop_cong_no_phai_thu_khach_hang.xlsx', duoi: 'xlsx', bang: tongHop }); X.nhapFile({ ten: 'Chi_tiet_cong_no_phai_thu_khach_ha.xlsx', duoi: 'xlsx', bang: chiTiet }); X.xongNhap(); const r = X.getS().bk.cn131 || []; return [r.length, r.reduce((s, x) => s + x.dnd, 0), r.reduce((s, x) => s + x.dnc, 0)] }
+  const moi = doc(true), cu = doc({ B21: false })
+  kiem(JSON.stringify(moi) === '[2,1000,2000]' && JSON.stringify(cu) !== JSON.stringify(moi), 'B21: sổ chi tiết công nợ không ghi đè bảng tổng hợp', JSON.stringify([cu, moi]))
+}
+{ // B23: mẫu lương Savitax — BH người lao động ở "Khấu trừ vào lương → Tổng BH"
+  const lt = [{ name: 'LT7', rows: [['CÔNG TY TNHH MẪU'], ['MST: 9999000001'], [], [], ['BẢNG THANH TOÁN TIỀN LƯƠNG NHÂN VIÊN'], ['Tháng', 'Tháng 7 Năm 2025'], [],
+    ['Mã\nNV', 'STT', 'Họ và Tên', 'MST', 'Chức vụ', 'Tổng thu nhập', 'Lương đóng BH', 'Doanh nghiệp chịu', '', '', 'Khấu trừ vào lương', '', '', '', 'Thu nhập chịu thuế TNCN', 'Thuế TNCN phải nộp', 'Số tiền thực lãnh'],
+    ['', '', '', '', '', '', '', 'BHXH', 'BHYT', 'BHTN', 'BHXH', 'BHYT', 'BHTN', 'Tổng BH ', '', '', ''],
+    ['A01', 1, 'Nguyễn Văn Mẫu', '9999000011', 'Giám đốc', 6500000, 6500000, 1137500, 195000, 65000, 520000, 97500, 65000, 682500, 6500000, 0, 5817500]] }]
+  const doc = suaLoi => { const X = moiNam(suaLoi); X.nhapFile({ ten: 'Mau_HDLD_CamKet_ChamCong_BangLuong_2025.xls', duoi: 'xls', bang: lt }); X.xongNhap(); return (X.getS().bk.luong || []).map(r => r.bh).join(',') }
+  const moi = doc(true), cu = doc({ B23: false })
+  kiem(moi === '682500' && cu !== moi, 'B23: mẫu lương Savitax — đọc BH khấu trừ ở cột "Tổng BH"', JSON.stringify([cu, moi]))
+}
+
 // ── 3) Bật mọi chỗ sửa: lỗi CÀI SẴN trong bộ mẫu vẫn phải bắt được như bản gốc (sửa lỗi không được che lỗi thật) ──
 {
   const batDuoc = suaLoi => {
