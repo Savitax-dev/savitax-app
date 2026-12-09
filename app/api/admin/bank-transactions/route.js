@@ -5,6 +5,8 @@ import { planSignature, ST_READY, ST_REVIEW } from '@/lib/bankMatch'
 import { executePlan, thangTienVeCua } from '@/lib/bankPost'
 import { tuXuLyGiaoDich } from '@/lib/bankAuto'
 import { phanDaGhi, daGhiCuaGd, conLaiCuaGd, txConLai, themPhan, moTaPhan } from '@/lib/bankPhan'
+import { tapCongTyDuocXem } from '@/lib/phamViCongTy'
+import { vaiTroCoQuyen } from '@/lib/quyenCache'
 
 // Trang Đối soát ngân hàng (/bank) — quyền riêng `bank_reconcile` (sql/21_bank_transactions.sql).
 //
@@ -54,15 +56,30 @@ async function logAction(supabase, { txId, clientId, action, detail, note, staff
   } catch (e) { console.error('logAction:', e?.message || e) }
 }
 
+// PHẠM VI (anh chốt 09/12/2026, đề nghị Trương Gia lần 2 — "thu hẹp cả giao dịch"): người có bank_reconcile mà KHÔNG xem
+// được mọi công ty (nhân viên thường) chỉ thấy + thao tác giao dịch CHƯA GHÉP công ty (để tìm tiền khách mình) và giao dịch
+// của công ty mình xem được (lib/phamViCongTy.js); danh sách công ty chọn tay chỉ có công ty mình; hồ sơ HCNS Thời điểm chỉ cho
+// nhóm HCNS. Quản trị / Trưởng phòng / Nhân viên NB (xem mọi công ty) giữ nguyên như trước.
+// tap = null → không giới hạn.
+const congTyCuaGd = (t, cls) => (t.state === 'open' ? (t.client_id || cls?.client?.id || null) : (t.client_id || null))
+function thayGd(tap, t, cls) {
+  if (!tap) return true
+  const cty = congTyCuaGd(t, cls)
+  return cty ? tap.has(cty) : t.state === 'open'
+}
+const vaiTroCua = c => (c?.roles?.length ? c.roles : [c?.role]).filter(Boolean)
+
 export async function GET(request) {
   const auth = await callerHasPermission(PERM)
   if (!auth.ok) return Response.json({ error: auth.error }, { status: auth.status })
   const supabase = getAdmin()
   const url = new URL(request.url)
+  const tap = await tapCongTyDuocXem(supabase, auth.caller)
 
   // Danh sách hồ sơ HCNS "Thời điểm" để ghi thẳng tiền vào hồ sơ ngay tại trang đối soát. Nhóm này
   // KHÔNG gắn với công ty kế toán (linked_client_id trống) nên không tra được qua ô chọn công ty.
   if (url.searchParams.get('hcnsCases')) {
+    if (tap && !(await vaiTroCoQuyen(supabase, vaiTroCua(auth.caller), ['view_hcns']))) return Response.json({ data: [] })
     try {
       const { data: hc } = await supabase.from('hcns_clients')
         .select('id, name, tax_code, case_code').eq('category', 'thoi_diem').eq('is_active', true).order('name')
@@ -97,7 +114,7 @@ export async function GET(request) {
       all.push(...(data || []))
       if (!data || data.length < 1000) break
     }
-    return Response.json({ data: all })
+    return Response.json({ data: tap ? all.filter(c => tap.has(c.id)) : all })
   }
 
   // Tự xử lý giao dịch còn mở trước khi hiện (lib/bankAuto.js): tự ghi lệnh "Sẵn sàng" của công ty nợ tồn 0đ, tự khoá
@@ -114,7 +131,7 @@ export async function GET(request) {
   // "Loại bỏ" (anh yêu cầu 01/11/2026): giao dịch không phải tiền khách (chuyển nội bộ, nộp tiền…) — đóng như "Bỏ qua"
   // nhưng ghi chú bắt đầu bằng "Loại bỏ" thì ẨN với nhân viên / trưởng phòng; QUẢN TRỊ vẫn thấy (nhãn "Đã loại bỏ").
   const laQuanTri = (auth.caller?.roles?.length ? auth.caller.roles : [auth.caller?.role]).includes('admin')
-  const txs = laQuanTri ? (txs0 || []) : (txs0 || []).filter(t => !(t.state === 'ignored' && /^Loại bỏ/.test(String(t.note || ''))))
+  let txs = laQuanTri ? (txs0 || []) : (txs0 || []).filter(t => !(t.state === 'ignored' && /^Loại bỏ/.test(String(t.note || ''))))
 
   // Chỉ phân loại giao dịch còn mở; đã ghi / bỏ qua thì hiện đúng những gì đã làm.
   const open = (txs || []).filter(t => t.state === 'open')
@@ -123,6 +140,7 @@ export async function GET(request) {
     return Response.json({ error: 'Lỗi phân loại: ' + e.message }, { status: 500 })
   }
   const clsById = new Map(open.map((t, i) => [t.id, cls[i]]))
+  if (tap) txs = txs.filter(t => thayGd(tap, t, clsById.get(t.id)))
 
   // Tên công ty cho giao dịch đã ghi.
   const postedIds = [...new Set((txs || []).filter(t => t.state !== 'open' && t.client_id).map(t => t.client_id))]
@@ -191,6 +209,25 @@ export async function POST(request) {
 
   const { data: tx } = await supabase.from('bank_transactions').select('*').eq('id', id).maybeSingle()
   if (!tx) return Response.json({ error: 'Không tìm thấy giao dịch' }, { status: 404 })
+
+  // Phạm vi (xem chú thích ở trên GET): giao dịch phải nằm trong phần người này được thấy, và nơi ghi tiền phải là công ty
+  // người này xem được. Không thấy → trả 404 như không có (không lộ là giao dịch của công ty khác).
+  const tap = await tapCongTyDuocXem(supabase, auth.caller)
+  if (tap) {
+    let cls = null
+    if (tx.state === 'open' && !tx.client_id) { try { [cls] = await classifyTransactions(supabase, [txConLai(tx)]) } catch (_) { cls = null } }
+    if (!thayGd(tap, tx, cls)) return Response.json({ error: 'Không tìm thấy giao dịch' }, { status: 404 })
+    if (action === 'assign' && body.clientId && !tap.has(body.clientId)) {
+      return Response.json({ error: 'Chỉ chọn được công ty mình phụ trách' }, { status: 403 })
+    }
+    if (action === 'postOther') {
+      const { data: sv } = await supabase.from('other_services').select('client_id').eq('id', body.serviceId).maybeSingle()
+      if (sv && !tap.has(sv.client_id)) return Response.json({ error: 'Không có quyền ghi vào hồ sơ của công ty này' }, { status: 403 })
+    }
+    if (action === 'postHcnsCase' && !(await vaiTroCoQuyen(supabase, vaiTroCua(auth.caller), ['view_hcns']))) {
+      return Response.json({ error: 'Chỉ nhóm HCNS ghi được vào hồ sơ HCNS Thời điểm' }, { status: 403 })
+    }
+  }
 
   if (action === 'ignore') {
     // "Loại bỏ" (ghi chú bắt đầu "Loại bỏ" → ẩn giao dịch với nhân viên / trưởng phòng) CHỈ quản trị (anh chốt 16/11/2026)
@@ -300,6 +337,7 @@ export async function POST(request) {
     if (tx.state !== 'open') return Response.json({ error: 'Giao dịch đã được xử lý — tải lại trang' }, { status: 409 })
     // Tính lại đề xuất ngay lúc ghi — không tin số trình duyệt gửi. Đã ghi một phần thì đề xuất theo PHẦN CÒN LẠI.
     const [c] = await classifyTransactions(supabase, [txConLai(tx)])
+    if (tap && c?.client?.id && !tap.has(c.client.id)) return Response.json({ error: 'Không có quyền ghi công nợ của công ty này' }, { status: 403 })
     if (!c.client || !c.plan || !c.plan.length || ![ST_READY, ST_REVIEW].includes(c.status)) {
       return Response.json({ error: 'Giao dịch này không có đề xuất ghi — ' + (c.reason || 'xử lý tay') }, { status: 400 })
     }

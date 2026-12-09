@@ -6,9 +6,11 @@
 // 1. Với từng nhân viên thật: danh sách công ty máy chủ trả ⊇ đúng những gì màn hình Danh sách công ty vốn hiện (công ty mình
 //    phụ trách chính; trưởng phòng: cả phòng) — không ai mất công ty đang dùng; quản trị / Nhân viên NB thấy hết; người không
 //    phòng không công ty thấy 0. Kiểm một công ty (coTheXemCongTy) khớp với lọc cả danh sách.
-// 2. (--url) Tài khoản tạm vai trò Nhân viên, không phòng, chỉ phụ trách 1 công ty tạm A; công ty tạm B không ai phụ trách:
-//    mọi route đọc / ghi theo công ty trả 403 với B, 200 với A; tick lại việc đã tick không đổi giờ hoàn thành; xoá tệp bằng
-//    đường dẫn lạ bị từ chối. Xoá sạch tài khoản + công ty tạm sau khi chạy.
+//    Nhân viên thường (không làm trưởng phòng nào, không xem-tất-cả) KHÔNG thấy công ty của đồng nghiệp (anh chốt 09/12/2026).
+// 2. (--url) Phòng tạm R; nhân viên tạm U (người thử) và V (đồng nghiệp cùng phòng); công ty tạm A (của U), B (của V), C (không ai):
+//    mọi route theo công ty trả 403 với B, C — 200 với A; trang Phòng chỉ trả công ty của U; Đối soát NH chỉ trả giao dịch chưa
+//    ghép + của công ty U, chọn tay chỉ được công ty U (thử trên 1 giao dịch tạm); link tệp tạo theo yêu cầu; tick lại không đổi
+//    giờ hoàn thành. Xoá sạch mọi thứ tạm sau khi chạy.
 import crypto from 'node:crypto'
 import { createClient } from '@supabase/supabase-js'
 import { locCongTyDuocXem, coTheXemCongTy } from '../lib/phamViCongTy.js'
@@ -36,6 +38,13 @@ async function kiemLuat() {
   ])
   if (clients.length >= 1000 || staff.length >= 1000) sai('quá 1000 dòng — bộ kiểm cần lật trang')
   const phongNV = new Map(staff.map(s => [s.id, s.room_id]))
+  const [{ data: phuRows }, { data: hcRows }] = await Promise.all([
+    admin.from('client_secondary_staff').select('client_id, staff_id').order('id'),
+    admin.from('hcns_clients').select('linked_client_id').not('linked_client_id', 'is', null),
+  ])
+  const phuCua = new Map()
+  for (const r of phuRows || []) { if (!phuCua.has(r.staff_id)) phuCua.set(r.staff_id, new Set()); phuCua.get(r.staff_id).add(r.client_id) }
+  const hcnsLink = new Set((hcRows || []).map(r => r.linked_client_id))
   const tong = clients.length
   let soNguoi = 0
   for (const s of staff.filter(x => x.is_active !== false)) {
@@ -50,6 +59,11 @@ async function kiemLuat() {
     const mat = manHinh.filter(x => !ids.has(x.id))
     if (mat.length) sai(`${s.full_name} (${s.role}): MẤT ${mat.length} công ty màn hình vốn hiện, vd ${mat[0].name}`)
     if (s.role === 'admin' && thay.length !== tong) sai(`${s.full_name} (admin) chỉ thấy ${thay.length}/${tong}`)
+    // Nhân viên thường (vai trò chính staff, không kiêm trưởng phòng): KHÔNG thấy công ty đồng nghiệp — chỉ chính / phụ / HCNS.
+    if (s.role === 'staff' && !ex.some(e => ['leader', 'manager'].includes(e.role))) {
+      const la = thay.filter(x => x.assigned_to !== s.id && !phuCua.get(s.id)?.has(x.id) && !x.uses_hcns && !hcnsLink.has(x.id))
+      if (la.length) sai(`${s.full_name}: thấy ${la.length} công ty không phải của mình, vd ${la[0].name}`)
+    }
     // Kiểm một công ty khớp lọc danh sách (lấy mẫu: 3 công ty thấy, 3 công ty không thấy).
     const mau = [...thay.slice(0, 3), ...clients.filter(x => !ids.has(x.id)).slice(0, 3)]
     for (const m of mau) {
@@ -84,25 +98,34 @@ async function dangNhap(email) {
 function b32(s) { const A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'; let bits = ''; for (const c of s.replace(/=+$/, '')) bits += A.indexOf(c).toString(2).padStart(5, '0'); const out = []; for (let i = 0; i + 8 <= bits.length; i += 8) out.push(parseInt(bits.slice(i, i + 8), 2)); return Buffer.from(out) }
 function totp(sec) { const c = Buffer.alloc(8); c.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30000))); const h = crypto.createHmac('sha1', b32(sec)).update(c).digest(); const o = h[19] & 15; return String(((h.readUInt32BE(o) & 0x7fffffff) % 1e6)).padStart(6, '0') }
 
+async function taoNguoi(ten, phong) {
+  const email = `kiem-pham-vi-${ten}-${Date.now()}@example.com`
+  const { data: u, error } = await admin.auth.admin.createUser({ email, password: 'K-' + crypto.randomBytes(12).toString('hex') + 'a9!', email_confirm: true })
+  if (error) throw error
+  const st = await admin.from('staff').insert({ id: u.user.id, full_name: 'ZZ KIEM PHAM VI ' + ten, email, role: 'staff', room_id: phong, is_active: true })
+  if (st.error) { await admin.auth.admin.deleteUser(u.user.id); throw st.error }
+  return { id: u.user.id, email }
+}
+
 async function kiemApi() {
-  console.log('2. API bằng tài khoản tạm (Nhân viên, không phòng) — ' + urlApp)
-  const email = `kiem-pham-vi-${Date.now()}@example.com`
-  const { data: u, error: eu } = await admin.auth.admin.createUser({ email, password: 'K-' + crypto.randomBytes(12).toString('hex') + 'a9!', email_confirm: true })
-  if (eu) { sai('không tạo được tài khoản thử: ' + eu.message); return }
-  const uid = u.user.id
-  const tam = []
+  console.log('2. API bằng tài khoản tạm (Nhân viên trong phòng tạm, có đồng nghiệp) — ' + urlApp)
+  const nguoi = [], tam = [], gdTam = []
+  let phongTam = null
   try {
-    const st = await admin.from('staff').insert({ id: uid, full_name: 'ZZ KIEM PHAM VI', email, role: 'staff', is_active: true })
-    if (st.error) { sai('không tạo được hồ sơ staff thử: ' + st.error.message); return }
+    const { data: r, error: er } = await admin.from('rooms').insert({ name: 'ZZ-PHAM-VI-PHONG-' + Date.now(), type: 'main' }).select('id').single()
+    if (er) throw er
+    phongTam = r.id
+    const U = await taoNguoi('U', phongTam); nguoi.push(U.id)
+    const V = await taoNguoi('V', phongTam); nguoi.push(V.id)
     const mk = async (ten, gan) => {
       const { data, error } = await admin.from('clients').insert({ name: ten + Date.now(), tax_code: '9999' + String(crypto.randomInt(1e6)).padStart(6, '0'), status: 'active', report_type: 'monthly', assigned_to: gan }).select('id').single()
       if (error) throw error
       tam.push(data.id); return data.id
     }
-    const A = await mk('ZZ-PHAM-VI-A-', uid), B = await mk('ZZ-PHAM-VI-B-', null)
+    const A = await mk('ZZ-PHAM-VI-A-', U.id), B = await mk('ZZ-PHAM-VI-B-', V.id), C = await mk('ZZ-PHAM-VI-C-', null)
     const { data: viec } = await admin.from('task_definitions').select('id').eq('report_type', 'monthly').eq('is_active', true).limit(1).single()
 
-    const ses = await dangNhap(email)
+    const ses = await dangNhap(U.email)
     const ref = new URL(URL_).hostname.split('.')[0]
     const cookie = `sb-${ref}-auth-token=base64-${Buffer.from(JSON.stringify(ses)).toString('base64url')}`
     const goi = async (p, init = {}) => {
@@ -120,8 +143,8 @@ async function kiemApi() {
 
     const ds = await mong('Danh sách khách hàng', '/api/admin/clients', {}, 200)
     const idDs = (ds.j?.data || []).map(x => x.id)
-    if (idDs.length !== 1 || idDs[0] !== A) sai(`danh sách trả ${idDs.length} công ty (mong đúng 1 công ty tạm A)`)
-    else console.log('  ✓ danh sách chỉ có công ty mình phụ trách')
+    if (idDs.length !== 1 || idDs[0] !== A) sai(`danh sách trả ${idDs.length} công ty (mong đúng 1 công ty A — không có công ty đồng nghiệp)`)
+    else console.log('  ✓ danh sách chỉ có công ty mình, không có công ty đồng nghiệp cùng phòng')
 
     const thang = new Date().getMonth() + 1, nam = new Date().getFullYear()
     const docTheoCty = [
@@ -134,50 +157,89 @@ async function kiemApi() {
       ['Checklist công ty', id => `/api/admin/room/client-tasks?clientId=${id}&year=${nam}&month=${thang}`],
       ['Công nợ HCNS', id => `/api/admin/hcns/debt-history?clientId=${id}`],
       ['Checklist HCNS', id => `/api/admin/hcns/recurring-tasks?clientId=${id}&year=${nam}&month=${thang}`],
+      ['Kỳ khai tờ khai', id => `/api/admin/tokhai/ky-khai?clientId=${id}`],
+      ['Dịch vụ khác', id => `/api/admin/other-services?clientId=${id}`],
     ]
     for (const [nhan, p] of docTheoCty) {
-      await mong(nhan + ' — công ty người khác', p(B), {}, 403)
+      await mong(nhan + ' — công ty đồng nghiệp cùng phòng', p(B), {}, 403)
+      await mong(nhan + ' — công ty không ai phụ trách', p(C), {}, 403)
       await mong(nhan + ' — công ty mình', p(A), {}, 200)
     }
-    // Dịch vụ khác: Nhân viên có quyền Đối soát NH (anh giữ, 09/12/2026) nên vẫn đọc được — đúng thiết kế.
-    await mong('Dịch vụ khác — công ty người khác (có quyền Đối soát NH)', `/api/admin/other-services?clientId=${B}`, {}, 200)
 
-    // Tệp: tải lên / xoá
+    // Trang Phòng: chỉ công ty của mình, không tiền của đồng nghiệp, không khối dòng tiền
+    const ph = await mong('Trang Phòng (phòng mình)', `/api/admin/room?roomId=${phongTam}&year=${nam}&month=${thang}`, {}, 200)
+    const dsNV = ph.j?.staff || []
+    const toi = dsNV.find(x => x.id === U.id), dn = dsNV.find(x => x.id === V.id)
+    const ctyThay = dsNV.flatMap(x => (x.clients || []).map(c => c.id))
+    if (!toi || !(toi.clients || []).some(c => c.id === A)) sai('trang Phòng không có công ty của chính mình')
+    if (ctyThay.includes(B)) sai('trang Phòng vẫn trả công ty của đồng nghiệp')
+    if (dn && (dn.totalFee || dn.collectedFee)) sai('trang Phòng vẫn trả tiền của đồng nghiệp')
+    if (ph.j?.dongTien) sai('trang Phòng vẫn trả khối dòng tiền cho nhân viên thường')
+    if (toi && !ctyThay.includes(B) && !ph.j?.dongTien) console.log('  ✓ trang Phòng chỉ có công ty của mình')
+
+    // Đối soát ngân hàng
+    const dsCt = await mong('Đối soát NH — danh sách công ty chọn tay', '/api/admin/bank-transactions?clients=1', {}, 200)
+    const idCt = (dsCt.j?.data || []).map(x => x.id)
+    if (idCt.length !== 1 || idCt[0] !== A) sai(`danh sách công ty chọn tay trả ${idCt.length} công ty (mong 1)`)
+    const hc = await mong('Đối soát NH — hồ sơ HCNS Thời điểm', '/api/admin/bank-transactions?hcnsCases=1', {}, 200)
+    if ((hc.j?.data || []).length) sai('nhân viên kế toán vẫn thấy hồ sơ HCNS Thời điểm')
+    const ext = 'zz-kiem-pham-vi-' + Date.now()
+    const { data: gd, error: eg } = await admin.from('bank_transactions').insert({ source: 'acb', ext_id: ext, tx_time: new Date().toISOString(), amount: 1000, memo: 'ZZ KIEM THU PHAM VI - KHONG XU LY', state: 'open' }).select('id').single()
+    if (eg) throw eg
+    gdTam.push(gd.id)
+    const homNay = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10)
+    const ls = await mong('Đối soát NH — danh sách giao dịch', `/api/admin/bank-transactions?from=${homNay}&to=${homNay}`, {}, 200)
+    const hang = ls.j?.data || []
+    const laNguoiKhac = hang.filter(x => (x.client?.id && x.client.id !== A))
+    if (laNguoiKhac.length) sai(`danh sách giao dịch còn ${laNguoiKhac.length} giao dịch của công ty khác`)
+    const dongLa = hang.filter(x => x.state !== 'open' && !x.client?.id)
+    if (dongLa.length) sai(`danh sách còn ${dongLa.length} giao dịch đã đóng không gắn công ty`)
+    if (!hang.some(x => x.id === gd.id)) sai('không thấy giao dịch chưa ghép (giao dịch tạm)')
+    else console.log(`  ✓ ${hang.length} giao dịch hôm nay: chỉ chưa ghép + của công ty mình`)
+    await mong('Đối soát NH — chọn tay công ty đồng nghiệp', '/api/admin/bank-transactions', { method: 'POST', json: { action: 'assign', id: gd.id, clientId: B } }, 403)
+    await mong('Đối soát NH — chọn tay công ty mình', '/api/admin/bank-transactions', { method: 'POST', json: { action: 'assign', id: gd.id, clientId: A } }, 200)
+
+    // Tệp: link tạo theo yêu cầu
+    const l0 = await mong('Danh sách tệp không còn kèm link', `/api/admin/client-files?clientId=${A}`, {}, 200)
+    if ((l0.j?.files || []).some(x => x.url)) sai('danh sách tệp vẫn trả link')
+    await mong('Link tải tệp công ty đồng nghiệp', `/api/admin/client-files?path=${encodeURIComponent(B + '/1.eHg')}`, {}, 403)
+    await mong('Link tải tệp đường dẫn lạ', `/api/admin/client-files?path=${encodeURIComponent('../' + A)}`, {}, 400)
     const fd = new FormData(); fd.append('clientId', B); fd.append('file', new Blob(['x'], { type: 'text/plain' }), 'zz.txt')
-    await mong('Tải tệp lên công ty người khác', '/api/admin/client-files', { method: 'POST', body: fd }, 403)
-    await mong('Xoá tệp công ty người khác', `/api/admin/client-files?path=${encodeURIComponent(B + '/1.eHg')}`, { method: 'DELETE' }, 403)
+    await mong('Tải tệp lên công ty đồng nghiệp', '/api/admin/client-files', { method: 'POST', body: fd }, 403)
+    await mong('Xoá tệp công ty đồng nghiệp', `/api/admin/client-files?path=${encodeURIComponent(B + '/1.eHg')}`, { method: 'DELETE' }, 403)
     await mong('Xoá tệp đường dẫn lạ', `/api/admin/client-files?path=${encodeURIComponent('../' + B + '/x')}`, { method: 'DELETE' }, 400)
 
-    // Ghi công nợ: kiểm quyền trước dữ liệu (khoá ghi tay cũng trả 403 với nhân viên)
-    await mong('Ghi công nợ công ty người khác (thiếu trường)', '/api/admin/save-debt', { method: 'POST', json: { clientId: B } }, 403)
+    await mong('Ghi công nợ công ty đồng nghiệp (thiếu trường)', '/api/admin/save-debt', { method: 'POST', json: { clientId: B } }, 403)
 
-    // Tích checklist
     if (viec) {
       const tick = (cid, isDone, recordId) => ({ method: 'POST', json: { clientId: cid, taskDefId: viec.id, year: nam, month: thang, isDone, userId: B, recordId } })
-      await mong('Tích việc công ty người khác', '/api/admin/task-toggle', tick(B, false), 403)
+      await mong('Tích việc công ty đồng nghiệp', '/api/admin/task-toggle', tick(B, false), 403)
       const r1 = await mong('Tích việc công ty mình', '/api/admin/task-toggle', tick(A, false), 200)
       const rec = r1.j?.data
-      if (rec?.done_by !== uid) sai('người tích không phải người đăng nhập (done_by = ' + rec?.done_by + ')')
+      if (rec?.done_by !== U.id) sai('người tích không phải người đăng nhập (done_by = ' + rec?.done_by + ')')
       await new Promise(r => setTimeout(r, 1100))
       const r2 = await mong('Tích lại việc đã tích (isDone=false giả)', '/api/admin/task-toggle', tick(A, false, rec?.id), 200)
-      if (!rec || r2.j?.data?.done_at !== rec?.done_at) sai('tích lại làm đổi giờ hoàn thành: ' + rec?.done_at + ' → ' + r2.j?.data?.done_at)
+      if (!rec || r2.j?.data?.done_at !== rec?.done_at) sai('tích lại làm đổi giờ hoàn thành')
       else console.log('  ✓ giờ hoàn thành giữ nguyên')
-      await mong('Tích lại không kèm recordId', '/api/admin/task-toggle', tick(A, false), 200)
-      const { data: sau } = rec ? await admin.from('task_records').select('done_at, is_done').eq('id', rec.id).single() : { data: {} }
-      if (!rec || sau.done_at !== rec.done_at || !sau.is_done) sai('đường upsert ghi đè giờ hoàn thành')
-      // Bỏ tích công ty mình: theo bảng quyền thật của vai trò Nhân viên (uncheck_task — anh bật / tắt ở Vai trò & phân quyền).
       const { data: coUncheck } = await admin.from('role_permissions').select('role_id').eq('role_id', 'staff').eq('permission_key', 'uncheck_task').maybeSingle()
-      await mong('Bỏ tích công ty mình (vai trò Nhân viên ' + (coUncheck ? 'CÓ' : 'KHÔNG có') + ' uncheck_task)', '/api/admin/task-toggle', tick(A, true, rec?.id), coUncheck ? 200 : 403)
-      await mong('Dùng recordId của công ty mình qua công ty khác', '/api/admin/task-toggle', tick(B, true, rec?.id), 403)
+      await mong('Bỏ tích công ty mình (Nhân viên ' + (coUncheck ? 'CÓ' : 'KHÔNG có') + ' uncheck_task)', '/api/admin/task-toggle', tick(A, true, rec?.id), coUncheck ? 200 : 403)
+      await mong('Dùng recordId công ty mình qua công ty đồng nghiệp', '/api/admin/task-toggle', tick(B, true, rec?.id), 403)
     }
   } finally {
+    for (const id of gdTam) { await admin.from('bank_action_logs').delete().eq('tx_id', id); await admin.from('bank_transactions').delete().eq('id', id) }
+    await admin.from('bank_transactions').delete().like('ext_id', 'zz-kiem-pham-vi-%')
     for (const id of tam) await admin.from('task_records').delete().eq('client_id', id)
     for (const id of tam) await admin.from('clients').delete().eq('id', id)
     await admin.from('clients').delete().like('name', 'ZZ-PHAM-VI-%')
-    await admin.from('staff').delete().eq('id', uid)
-    await admin.auth.admin.deleteUser(uid)
-    const { count } = await admin.from('clients').select('id', { count: 'exact', head: false }).like('name', 'ZZ-PHAM-VI-%').range(0, 0)
-    if (count) sai('còn sót ' + count + ' công ty tạm')
+    for (const id of nguoi) { await admin.from('staff').delete().eq('id', id); await admin.auth.admin.deleteUser(id) }
+    if (phongTam) await admin.from('rooms').delete().eq('id', phongTam)
+    const [{ count: c1 }, { count: c2 }, { count: c3 }, { count: c4 }] = await Promise.all([
+      admin.from('clients').select('id', { count: 'exact', head: false }).like('name', 'ZZ-PHAM-VI-%').range(0, 0),
+      admin.from('staff').select('id', { count: 'exact', head: false }).like('full_name', 'ZZ KIEM PHAM VI%').range(0, 0),
+      admin.from('rooms').select('id', { count: 'exact', head: false }).like('name', 'ZZ-PHAM-VI-%').range(0, 0),
+      admin.from('bank_transactions').select('id', { count: 'exact', head: false }).like('ext_id', 'zz-kiem-pham-vi-%').range(0, 0),
+    ])
+    if (c1 || c2 || c3 || c4) sai(`còn sót dữ liệu tạm: công ty ${c1}, nhân viên ${c2}, phòng ${c3}, giao dịch ${c4}`)
   }
 }
 

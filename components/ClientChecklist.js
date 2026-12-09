@@ -1668,12 +1668,16 @@ export default function ClientChecklist({ client, clientMonth, onMonthChange, on
                       {f.createdAt && ' · ' + new Date(f.createdAt).toLocaleDateString('vi-VN')}
                     </p>
                   </div>
-                  {f.url && (
-                    <a href={f.url} target="_blank" rel="noopener noreferrer"
-                      className="text-xs px-2.5 py-1 text-amber-600 hover:bg-amber-50 rounded-lg transition-colors flex-shrink-0">
-                      Mở
-                    </a>
-                  )}
+                  {/* Link tải tạo lúc bấm, sống 5 phút (app/api/admin/client-files ?path=) — mở cửa sổ trước để trình duyệt không chặn */}
+                  <button onClick={async () => {
+                      const w = window.open('', '_blank')
+                      const j = await fetch('/api/admin/client-files?path=' + encodeURIComponent(f.path), { cache: 'no-store' }).then(r => r.json()).catch(() => ({}))
+                      if (j.url && w) { w.opener = null; w.location.href = j.url }
+                      else { if (w) w.close(); alert(j.error || 'Không mở được tệp') }
+                    }}
+                    className="text-xs px-2.5 py-1 text-amber-600 hover:bg-amber-50 rounded-lg transition-colors flex-shrink-0">
+                    Mở
+                  </button>
                   <button onClick={() => deleteFile(f.path)}
                     className="text-xs px-2.5 py-1 text-red-400 hover:bg-red-50 rounded-lg transition-colors flex-shrink-0">
                     Xóa

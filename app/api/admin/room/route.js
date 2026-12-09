@@ -5,6 +5,7 @@ import { countsForMonth } from '@/lib/contractDates'
 import { docDvkOnly } from '@/lib/dvkOnly'
 import { feeCountsForMonth, resolveFeeForMonth } from '@/lib/feeDue'
 import { requireRoomAccess } from '@/lib/serverAuth'
+import { xemToanBoPhong } from '@/lib/phamViCongTy'
 import { tinhDongTienPhong } from '@/lib/dongTienPhong'
 import { ngungConNoHienTai, kyHienTaiVN } from '@/lib/ngungConNo'
 import { loadHcnsFees } from '@/lib/hcnsPhiCongTy'
@@ -398,5 +399,17 @@ export async function GET(request) {
 
   // hcnsInstalled: bản clone không chạy sql/06_hcns_module.sql -> false -> thẻ HCNS không
   // render. Savitax thì luôn true, thẻ hiện kể cả khi chưa công ty nào dùng dịch vụ.
+  // NHÂN VIÊN THƯỜNG chỉ thấy công ty của chính mình (anh chốt 09/12/2026, đề nghị Trương Gia lần 2): công ty + tiền từng người
+  // của đồng nghiệp bị bỏ khỏi phản hồi (giữ công ty mình là nhân viên phụ), khối dòng tiền (có danh sách công ty ngưng còn nợ)
+  // không trả. Số tổng của phòng (% và tổng phí / đã thu) vẫn giữ — cùng số Trang chủ / Báo cáo KPI.
+  if (!(await xemToanBoPhong(supabase, auth.caller, roomId))) {
+    const toi = auth.caller.staffId
+    const { data: phuCuaToi } = await supabase.from('client_secondary_staff').select('client_id').eq('staff_id', toi)
+    const laPhu = new Set((phuCuaToi || []).map(r => r.client_id))
+    const gon = staffData.map(s => s.id === toi ? s : {
+      ...s, clients: s.clients.filter(c => laPhu.has(c.id)), totalFee: 0, collectedFee: 0,
+    })
+    return Response.json({ room, staff: gon, totals, dongTien: null, hcnsInstalled: hcns.installed, taskDefs: taskDefs || [], chiCuaToi: true })
+  }
   return Response.json({ room, staff: staffData, totals, dongTien, hcnsInstalled: hcns.installed, taskDefs: taskDefs || [] })
 }
