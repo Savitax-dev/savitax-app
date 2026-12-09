@@ -2,6 +2,7 @@ import { createClient } from '@supabase/supabase-js'
 import { callerHasPermission } from '@/lib/serverAuth'
 import { phongCuaMotCongTy } from '@/lib/clientRoom'
 import { roomsWithRole } from '@/lib/roleUnion'
+import { canAccessCredentials } from '@/lib/credentialScope'
 import { kyKhaiTai, ngayDauQuy } from '@/lib/tokhaiLich'
 import { sinhLaiLich } from '@/lib/tokhaiKyKhai'
 
@@ -40,6 +41,11 @@ export async function GET(request) {
   if (!clientId) return Response.json({ error: 'Thiếu clientId' }, { status: 400 })
 
   const supabase = getAdmin()
+  // Phạm vi như mọi màn Tờ khai: nhân viên công ty mình chính/phụ, trưởng phòng phòng mình, quản trị hết (báo cáo kiểm thử
+  // 09/12/2026: trước đó chỉ đòi quyền view_tax_filings → đọc được loại tờ khai đã đăng ký của mọi công ty).
+  if (!(await canAccessCredentials(supabase, auth.caller, clientId))) {
+    return Response.json({ error: 'Không có quyền xem công ty này' }, { status: 403 })
+  }
   const [{ data: client }, { data: loaiTK }, { data: ghiDe }] = await Promise.all([
     supabase.from('clients').select('id, name, report_type, assigned_to, room_id').eq('id', clientId).maybeSingle(),
     supabase.from('tax_filing_types').select('id, code, name, period_kind, is_active, sort_order').eq('is_active', true).order('sort_order'),

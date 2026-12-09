@@ -4,7 +4,6 @@ import { canWriteAccountingDebt } from '@/lib/debtScope'
 import { phongCuaMotCongTy } from '@/lib/clientRoom'
 import { roomsWithRole } from '@/lib/roleUnion'
 import { coTheXemCongTy } from '@/lib/phamViCongTy'
-import { vaiTroCoQuyen } from '@/lib/quyenCache'
 
 // Hồ sơ "Dịch vụ khác" của một công ty (sql/24_dich_vu_khac.sql).
 //
@@ -77,11 +76,9 @@ export async function GET(request) {
   if (!clientId) return Response.json({ error: 'Thiếu công ty' }, { status: 400 })
 
   const supabase = getAdmin()
-  // Chỉ người xem được công ty (lib/phamViCongTy.js) — hoặc người Đối soát ngân hàng: trang /bank đọc hồ sơ Dịch vụ khác
-  // của BẤT KỲ công ty nào để ghép tiền về (anh giữ nguyên quyền này, 09/12/2026). Trước đó chỉ đòi đăng nhập.
-  const caller = auth.caller
-  const vaiTro = caller.roles?.length ? caller.roles : [caller.role].filter(Boolean)
-  if (!(await coTheXemCongTy(supabase, caller, clientId)) && !(await vaiTroCoQuyen(supabase, vaiTro, ['bank_reconcile']))) {
+  // Chỉ người xem được công ty (lib/phamViCongTy.js). Trước 09/12/2026 chỉ đòi đăng nhập; bản 09/12 sáng còn cho mọi người có
+  // bank_reconcile đọc mọi công ty — bỏ khi thu hẹp trang Đối soát NH (nhân viên chỉ ghép tiền vào công ty mình).
+  if (!(await coTheXemCongTy(supabase, auth.caller, clientId))) {
     return Response.json({ error: 'Không có quyền xem công ty này' }, { status: 403 })
   }
   try {
