@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js'
 import { requireLogin } from '@/lib/serverAuth'
+import { chanXemCtyHoacHcns } from '@/lib/phamViCongTy'
 import { effectiveDeadlineDate } from '@/lib/deadline'
 
 function getAdmin() {
@@ -27,6 +28,9 @@ export async function GET(request) {
   if (!year || !month) return Response.json({ error: 'Thiếu year/month' }, { status: 400 })
 
   const supabase = getAdmin()
+  // Chỉ người xem được công ty (lib/phamViCongTy.js) — trước 09/12/2026 chỉ đòi đăng nhập (báo cáo kiểm thử bảo mật).
+  if (!clientId && !hcnsClientId) return Response.json({ error: 'Thiếu công ty' }, { status: 400 })
+  { const chan = await chanXemCtyHoacHcns(supabase, auth.caller, clientId, hcnsClientId); if (chan) return chan }
 
   if (!hcnsClientId && clientId) {
     const { data } = await supabase.from('hcns_clients').select('id')

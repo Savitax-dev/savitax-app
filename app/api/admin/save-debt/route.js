@@ -22,9 +22,7 @@ export async function POST(request) {
   try {
     const { clientId, year, month, type, amount, note, createdBy, periods, force, monthConfirmed } = await request.json()
 
-    if (!clientId || !type) {
-      return Response.json({ error: 'Missing required fields' }, { status: 400 })
-    }
+    if (!clientId) return Response.json({ error: 'Missing required fields' }, { status: 400 })
 
     const supabase = getAdmin()
 
@@ -36,6 +34,8 @@ export async function POST(request) {
     if (!canWrite) {
       return Response.json({ error: 'Không đủ quyền cập nhật công nợ dịch vụ kế toán của công ty này' }, { status: 403 })
     }
+    // Kiểm quyền TRƯỚC, kiểm đủ dữ liệu SAU (09/12/2026): người không có quyền gọi thiếu trường thì nhận 403, không phải 400.
+    if (!type) return Response.json({ error: 'Missing required fields' }, { status: 400 })
 
     // ── Công ty thu phí THEO QUÝ: không ghi phí kế toán vào THÁNG GIỮA QUÝ (anh duyệt 01/11/2026) ──
     // Kỳ thu của công ty quý là tháng cuối quý (3, 6, 9, 12) — tiền ghi vào tháng giữa quý không được tính cho quý

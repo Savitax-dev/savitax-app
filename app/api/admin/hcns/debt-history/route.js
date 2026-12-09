@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js'
 import { requireLogin } from '@/lib/serverAuth'
+import { chanXemCtyHoacHcns } from '@/lib/phamViCongTy'
 import { resolveFeeForMonthWithSource } from '@/lib/feeDue'
 import { resolveHcnsFeeForMonth } from '@/lib/hcnsFee'
 
@@ -21,6 +22,8 @@ export async function GET(request) {
   }
 
   const supabase = getAdmin()
+  // Chỉ người xem được công ty (lib/phamViCongTy.js) — trước 09/12/2026 chỉ đòi đăng nhập (báo cáo kiểm thử bảo mật).
+  { const chan = await chanXemCtyHoacHcns(supabase, auth.caller, clientId, hcnsClientIdParam); if (chan) return chan }
 
   let hcnsId = hcnsClientIdParam
   if (!hcnsId) {

@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js'
 import { callerHasPermission, requireAdmin, requireLogin } from '@/lib/serverAuth'
+import { locCongTyDuocXem } from '@/lib/phamViCongTy'
 import { syncHcnsForClient, getLinkedHcnsMap, stopHcnsForClient } from '@/lib/hcnsSync'
 import { shouldUpdateLiveFee } from '@/lib/feeDue'
 import { recomputeRolloversFrom } from '@/lib/debtRollover'
@@ -83,18 +84,20 @@ async function logClientChanges(supabase, { clientId, before, updateData, change
   }
 }
 
-// Mọi nhân viên đều xem/thêm được công ty (chủ động thêm khi được giao phụ trách) — chỉ riêng
-// PATCH mới cần phân biệt: nhân viên thường chỉ sửa được công ty mình phụ trách (xem trong PATCH).
+// Mọi nhân viên đều THÊM được công ty (chủ động thêm khi được giao phụ trách); PATCH: nhân viên thường chỉ sửa
+// công ty mình phụ trách. GET chỉ trả công ty người gọi được xem (lib/phamViCongTy.js) — trước 09/12/2026 trả
+// TOÀN BỘ (phí, nợ, MST, người đại diện) rồi để trình duyệt lọc, ai gọi thẳng API là thấy hết (báo cáo kiểm thử).
 export async function GET() {
   const auth = await requireLogin()
   if (!auth.ok) return Response.json({ error: auth.error }, { status: auth.status })
 
   const supabase = getAdmin()
-  const [{ data: clients, error }, { data: staffList }] = await Promise.all([
+  const [{ data: clients0, error }, { data: staffList }] = await Promise.all([
     supabase.from('clients').select('*').order('name'),
     supabase.from('staff').select('id, full_name, room_id, rooms(name)'),
   ])
   if (error) return Response.json({ error: error.message }, { status: 400 })
+  const clients = await locCongTyDuocXem(supabase, auth.caller, clients0 || [], staffList || [])
 
   const staffMap = {}
   for (const s of (staffList || [])) staffMap[s.id] = s

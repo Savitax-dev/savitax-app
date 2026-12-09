@@ -22,6 +22,13 @@ công việc hàng tháng/quý, công nợ dịch vụ, KPI nhân viên/phòng b
   trang (trừ /login) khi chưa có phiên; header bảo mật + CSP ở `next.config.mjs` (dịch vụ ngoài mới mà trình duyệt gọi
   thẳng phải thêm vào `connect-src`). Bộ kiểm: `node --env-file=.env.local scripts/test-khoa-rls.mjs [--url …]`
   (có mục nhân viên thật đã bật 2 lớp, phiên aal1 + aal2; đăng nhập tài khoản thử bằng liên kết service role, không qua mật khẩu).
+  **Route đọc / ghi theo MỘT công ty phải kiểm phạm vi**, đăng nhập thôi là chưa đủ (báo cáo kiểm thử 09/12/2026: nhân viên chưa có
+  công ty đọc được danh sách KH, tệp đính kèm, lịch sử thu, hợp đồng… của mọi công ty; xoá được tệp; tích checklist công ty khác).
+  Một luật `lib/phamViCongTy.js`: `chanXemCongTy` / `coTheXemCongTy` (một công ty), `locCongTyDuocXem` (danh sách), `chanXemCtyHoacHcns`
+  (route nhận cả hồ sơ HCNS) — quản trị + vai trò chính có `view_all_rooms`/`manage_clients` thấy hết; còn lại: công ty mình chính/phụ,
+  công ty của phòng mình là thành viên, TP thêm phòng đặc thù, nhóm `view_hcns` thêm công ty có HCNS. Mật khẩu khách dùng luật chặt hơn
+  (`credentialScope`), ghi công nợ `debtScope`. Dịch vụ khác cho thêm người có `bank_reconcile` (trang /bank). Không tin trạng thái
+  trình duyệt gửi khi ghi (task-toggle đọc trạng thái thật, người tích = người đăng nhập). Bộ kiểm: `test-pham-vi-cong-ty [--url …]`.
   **CAPTCHA đăng nhập** (Cloudflare Turnstile, `components/MaChongMay.js`): mọi `signInWithPassword` trên trình duyệt phải gửi
   `captchaToken` + gọi `lamMoi()` sau mỗi lượt (mã dùng một lần). Site key ở env `NEXT_PUBLIC_TURNSTILE_SITE_KEY` (Vercel; không có
   thì không hiện ô — bản clone không có khoá vẫn chạy), secret key CHỈ ở Supabase Auth → Attack Protection. Thứ tự bật: deploy mã có ô

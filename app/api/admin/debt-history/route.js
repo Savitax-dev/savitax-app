@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js'
 import { requireLogin } from '@/lib/serverAuth'
+import { chanXemCongTy } from '@/lib/phamViCongTy'
 import { resolveFeeForMonth } from '@/lib/feeDue'
 
 function getAdmin() {
@@ -18,6 +19,8 @@ export async function GET(request) {
   if (!clientId) return Response.json({ error: 'Missing clientId' }, { status: 400 })
 
   const supabase = getAdmin()
+  // Chỉ người xem được công ty (lib/phamViCongTy.js) — trước 09/12/2026 chỉ đòi đăng nhập (báo cáo kiểm thử bảo mật).
+  { const chan = await chanXemCongTy(supabase, auth.caller, clientId); if (chan) return chan }
   const [{ data, error }, { data: client }, { data: feePlanRows }, { data: changeLogRows }, { data: rolloverRows }] = await Promise.all([
     supabase.from('service_fees')
       .select('year, month, amount, note, type, created_at')

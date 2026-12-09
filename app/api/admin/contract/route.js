@@ -4,6 +4,7 @@ import { join } from 'path'
 import { amountInWords } from '@/lib/numberToWords'
 import { contractEndDate, contractNumber, viFullDate, viShortDate } from '@/lib/contractDates'
 import { requireLogin } from '@/lib/serverAuth'
+import { coTheXemCongTy } from '@/lib/phamViCongTy'
 
 function getAdmin() {
   return createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY)
@@ -23,6 +24,8 @@ export async function GET(request) {
   if (!clientId) return new Response('Missing clientId', { status: 400 })
 
   const supabase = getAdmin()
+  // Chỉ người xem được công ty (lib/phamViCongTy.js) — trước 09/12/2026 chỉ đòi đăng nhập (báo cáo kiểm thử bảo mật).
+  if (!(await coTheXemCongTy(supabase, auth.caller, clientId))) return new Response('Không có quyền xem công ty này', { status: 403 })
   const { data: c } = await supabase.from('clients')
     .select('id, name, tax_code, address, representative, client_code, monthly_fee, contract_start')
     .eq('id', clientId).single()

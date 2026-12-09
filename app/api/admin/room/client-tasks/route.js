@@ -3,6 +3,7 @@ import { laDvkOnly } from '@/lib/dvkOnly'
 import { effectiveDeadlineDate } from '@/lib/deadline'
 import { countsForMonth } from '@/lib/contractDates'
 import { requireLogin } from '@/lib/serverAuth'
+import { chanXemCongTy } from '@/lib/phamViCongTy'
 
 function getAdmin() {
   return createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY)
@@ -22,6 +23,8 @@ export async function GET(request) {
   if (!clientId) return Response.json({ error: 'Missing clientId' }, { status: 400 })
 
   const supabase = getAdmin()
+  // Chỉ người xem được công ty (lib/phamViCongTy.js) — trước 09/12/2026 chỉ đòi đăng nhập (báo cáo kiểm thử bảo mật).
+  { const chan = await chanXemCongTy(supabase, auth.caller, clientId); if (chan) return chan }
 
   // Công ty chưa tới mốc bắt đầu hợp đồng (hoặc đang Trình ký) → không có công việc tháng này
   const { data: cli } = await supabase.from('clients').select('status, contract_start, created_at').eq('id', clientId).single()
