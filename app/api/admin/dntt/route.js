@@ -1,6 +1,7 @@
 import { createClient } from '@supabase/supabase-js'
 import { noTonChoDntt, vatPhieu } from '@/lib/noTonDntt'
 import { requireLogin } from '@/lib/serverAuth'
+import { chanXemCtyHoacHcns } from '@/lib/phamViCongTy'
 import { docCtyDacThu } from '@/lib/ctyDacThu'
 
 function getAdmin() {
@@ -33,6 +34,8 @@ export async function GET(request) {
   if (!clientId && !hcnsClientId) return new Response('Missing clientId', { status: 400 })
 
   const supabase = getAdmin()
+  // Chỉ người xem được công ty / hồ sơ HCNS (lib/phamViCongTy.js) — trước 09/12/2026 chỉ đòi đăng nhập (báo cáo kiểm thử bảo mật).
+  { const chan = await chanXemCtyHoacHcns(supabase, auth.caller, hcnsClientId ? null : clientId, hcnsClientId); if (chan) return chan }
 
   let client = null
   let staff = null

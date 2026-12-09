@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js'
 import { requireLogin } from '@/lib/serverAuth'
+import { chanXemCongTy } from '@/lib/phamViCongTy'
 
 const BUCKET = 'client-files'
 
@@ -27,6 +28,8 @@ function decodeOriginalName(storedName) {
   return fromBase64Url(storedName.slice(idx + 1))
 }
 
+// Mọi thao tác (xem / tải lên / xoá) chỉ cho người xem được công ty đó — lib/phamViCongTy.js (từ 09/12/2026).
+
 // GET /api/admin/client-files?clientId=xxx — list files with signed download URLs
 export async function GET(request) {
   const auth = await requireLogin()
@@ -37,6 +40,7 @@ export async function GET(request) {
   if (!clientId) return Response.json({ error: 'Missing clientId' }, { status: 400 })
 
   const supabase = getAdmin()
+  { const chan = await chanXemCongTy(supabase, auth.caller, clientId); if (chan) return chan }
   const { data: files, error } = await supabase.storage.from(BUCKET).list(clientId, {
     sortBy: { column: 'created_at', order: 'desc' },
   })
@@ -69,6 +73,7 @@ export async function POST(request) {
   if (!file || !clientId) return Response.json({ error: 'Thiếu file hoặc clientId' }, { status: 400 })
 
   const supabase = getAdmin()
+  { const chan = await chanXemCongTy(supabase, auth.caller, String(clientId)); if (chan) return chan }
   const safeName = Date.now() + '.' + toBase64Url(file.name)
   const path = clientId + '/' + safeName
 
@@ -89,8 +94,13 @@ export async function DELETE(request) {
   const { searchParams } = new URL(request.url)
   const path = searchParams.get('path')
   if (!path) return Response.json({ error: 'Missing path' }, { status: 400 })
+  // Đường dẫn phải đúng dạng "<id công ty>/<tên tệp>" — trước 09/12/2026 nhận chuỗi tuỳ ý, ai đăng nhập cũng xoá được
+  // tệp của mọi công ty (báo cáo kiểm thử bảo mật).
+  const m = /^([0-9a-f-]{36})\/([^/]+)$/i.exec(path)
+  if (!m || m[2].includes('..')) return Response.json({ error: 'Đường dẫn tệp không hợp lệ' }, { status: 400 })
 
   const supabase = getAdmin()
+  { const chan = await chanXemCongTy(supabase, auth.caller, m[1]); if (chan) return chan }
   const { error } = await supabase.storage.from(BUCKET).remove([path])
   if (error) return Response.json({ error: error.message }, { status: 400 })
   return Response.json({ success: true })
