@@ -75,5 +75,31 @@ ok(hdThue.ds.find(x => x.ma === 'QD_GD_HDTV')?.hoTen[0] === 'TRẦN THỊ MỘT'
 ok(nguonHuongDanInKy('so', '2tv', { duLieu }).includes('Họ tên'), 'tờ hướng dẫn Word có cột họ tên')
 ok(!nguonHuongDanInKy('so', '2tv').includes('Họ tên'), 'chưa có dữ liệu thì không in cột họ tên trống')
 
+// Mẫu 10 — chủ sở hữu hưởng lợi GIÁN TIẾP (phòng pháp lý 10/12/2026)
+{
+  const tc = { ho_ten: 'Công ty Mẹ', la_to_chuc: true, person_id: 'm' }
+  const hl = x => x.huong_loi.map(v => [v.ho_ten, v.tl_von_tt || v.tl_cp_tt, v.tl_von_gt || v.tl_cp_gt, v.tl_von_tong || v.tl_cp_tong, v.ql_dn, v.hl_gian_tiep ? 'trống' : ''].join('/')).join(' | ')
+  const a = chuanBiDuLieu({ loai_hinh: '1tv', cty: { von_dieu_le: 1e9, csh_la_to_chuc: true }, chu_so_huu: tc, dai_dien: nguoi('D', 'Căn cước'),
+    chu_so_huu_gian_tiep: [{ ...nguoi('G', 'Căn cước', { so_giay_to: '1' }), cua_person_id: 'm', ty_le_tai_tc: 60 }, { ...nguoi('H', 'Căn cước', { so_giay_to: '2' }), cua_person_id: 'm', ty_le_tai_tc: 20 }] })
+  ok(hl(a) === 'G//60%/60%//', '1TV công ty mẹ: G sở hữu 60% mẹ → gián tiếp 60%; H 20% không vào; không hàng trống, không người quản lý', hl(a))
+  const b = chuanBiDuLieu({ loai_hinh: '2tv', cty: { von_dieu_le: 1e9 }, dai_dien: nguoi('D', 'Căn cước'),
+    thanh_vien: [{ ...tc, von_gop: 6e8 }, nguoi('X', 'Căn cước', { so_giay_to: '9', von_gop: 4e8 })],
+    chu_so_huu_gian_tiep: [{ ...nguoi('X', 'Căn cước', { so_giay_to: '9' }), cua_person_id: 'm', ty_le_tai_tc: 50 }] })
+  ok(hl(b) === 'X/40%/30%/70%//', '2TV: X trực tiếp 40% + gián tiếp 60%×50% = 30% → một hàng tổng 70%', hl(b))
+  const c = chuanBiDuLieu({ loai_hinh: '2tv', cty: { von_dieu_le: 1e9 }, dai_dien: nguoi('D', 'Căn cước'),
+    thanh_vien: [{ ...tc, von_gop: 6e8 }, nguoi('X', 'Căn cước', { so_giay_to: '9', von_gop: 4e8 })],
+    chu_so_huu_gian_tiep: [{ ...nguoi('Y', 'Căn cước', { so_giay_to: '8' }), cua_person_id: 'm', ty_le_tai_tc: 40 }] })
+  ok(hl(c) === 'X/40%//40%//', '2TV: Y gián tiếp 24% < 25% không vào; tổ chức ĐÃ khai người đứng sau → không hàng trống', hl(c))
+  const d = chuanBiDuLieu({ loai_hinh: '1tv', cty: { von_dieu_le: 1e9, csh_la_to_chuc: true }, chu_so_huu: tc, dai_dien: nguoi('D', 'Căn cước'),
+    chu_so_huu_gian_tiep: [{ ...nguoi('Y', 'Căn cước', { so_giay_to: '8' }), cua_person_id: 'm', ty_le_tai_tc: 10 }] })
+  ok(hl(d) === 'D////X/', '1TV: người gián tiếp dưới 25% → không ai đạt → người quản lý doanh nghiệp', hl(d))
+  const e = chuanBiDuLieu({ loai_hinh: '1tv', cty: { von_dieu_le: 1e9, csh_la_to_chuc: true }, chu_so_huu: tc, dai_dien: nguoi('D', 'Căn cước') })
+  ok(hl(e) === '/////trống', '1TV công ty mẹ chưa khai ai → hàng trống viết tay', hl(e))
+  const cp = chuanBiDuLieu({ loai_hinh: 'cp', cty: { von_dieu_le: 1e9, menh_gia: 10000 }, dai_dien: nguoi('D', 'Căn cước'),
+    co_dong: [{ ...tc, so_co_phan: 80000 }, nguoi('P', 'Căn cước', { so_giay_to: '7', so_co_phan: 20000 })],
+    chu_so_huu_gian_tiep: [{ ...nguoi('Q', 'Căn cước', { so_giay_to: '6' }), ty_le_tai_tc: 100 }] })
+  ok(hl(cp) === 'Q//80%/80%//', 'CP: chỉ một tổ chức thì chưa chọn tổ chức vẫn hiểu là tổ chức đó; cột cổ phần (12–14)', hl(cp))
+}
+
 console.log(`${dat} đạt, ${hong} hỏng`)
 process.exit(hong ? 1 : 0)

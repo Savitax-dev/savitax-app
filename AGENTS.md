@@ -549,6 +549,11 @@ mới mỗi đêm nên chạy lại mỗi lần), máy chủ thử `pl-dev` cổ
     ghi "24/ĐKT". (5) Giải thể hộ kinh doanh: MỘT giấy ủy quyền công chứng (`GTH_UQ_SO`) cho cả Thuế + Ủy ban, nằm ở bộ THUẾ (làm trước),
     khách không ký trước; `GTH_UQ_THUE(_DP)` ẩn. (6) Số quyết định ở văn bản khoá MST để chấm. (8) Ô **loại hình tổ chức**
     `legal_people.loai_hinh_tc` (`sql/68`, nhãn ở `lib/phaply/loaiHinhToChuc.js`) — `tc_la_cp` theo ô này, trống mới đoán theo tên.
+  - **Chủ sở hữu hưởng lợi GIÁN TIẾP** (phòng 10/12/2026, công ty con của công ty mẹ → CSHHL là cá nhân sở hữu công ty mẹ): vai trò
+    `chu_so_huu_gian_tiep` ở tab Người (cá nhân + `cua_person_id` tổ chức góp vốn + `ty_le_tai_tc` % tại tổ chức, `sql/68` đổi check vai trò
+    + thêm cột). Mẫu 10 (`huongLoi`, duLieu.js): gián tiếp = tỷ lệ tổ chức tại công ty × ty_le_tai_tc, cộng với trực tiếp nếu trùng giấy tờ /
+    họ tên (người trực tiếp KHÔNG gộp nhau), in khi tổng ≥ 25%; tổ chức ≥ 25% chưa khai ai đứng sau → hàng trống; không ai đạt → người quản
+    lý DN. Bộ kiểm chuẩn có 6 ca (`test-phaply-word-chuan`).
   - Danh mục: Quảng Ninh (NQ 36/2026/QH16, từ 01/9/2026) và Bắc Ninh (NQ 39/2026/QH16, từ 20/9/2026) là thành phố trực thuộc trung ương —
     tên cơ quan thuế "Thuế (cơ sở n) thành phố …" là SUY RA theo Hà Nội / TP HCM. Nạp lại demo: `phaply-nap-danh-muc.mjs --ghi`.
 - GĐ 2 (17/11/2026, `sql/57_phap_ly_phap_nhan.sql`): doanh nghiệp (cột thêm vào `legal_entities`), người `legal_people` (cả hồ sơ cá nhân

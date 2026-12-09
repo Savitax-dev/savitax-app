@@ -40,6 +40,7 @@ function tachDb(hs) {
   if (hs.giam_doc && hs.giam_doc !== hs.dai_dien) them('giam_doc', hs.giam_doc)
   them('chu_so_huu', hs.chu_so_huu); them('ke_toan', hs.ke_toan); them('thu_ky', hs.thu_ky); them('nguoi_dung_dau', hs.nguoi_dung_dau)
   ;(hs.thanh_vien_ho || []).forEach((p, i) => them('thanh_vien_ho', p, { chuc_danh: null }, i))
+  ;(hs.chu_so_huu_gian_tiep || []).forEach((p, i) => them('chu_so_huu_gian_tiep', p, { cua_person_id: p.cua_person_id, ty_le_tai_tc: p.ty_le_tai_tc, chuc_danh: null }, i))
   // thứ tự lưu đảo ngược để chắc hoSoDauVao sắp lại theo thu_tu
   ;[...(hs.thanh_vien || [])].reverse().forEach((v, j, a) => them('thanh_vien', v, { von_gop: String(v.von_gop), thoi_han_gop: v.thoi_han_gop, chu_tich: !!v.chu_tich, chuc_danh: null }, a.length - 1 - j))
   ;[...(hs.co_dong || [])].reverse().forEach((v, j, a) => them('co_dong', v, { so_co_phan: v.so_co_phan, thoi_han_gop: v.thoi_han_gop, chu_tich: !!v.chu_tich, chuc_danh: null }, a.length - 1 - j))

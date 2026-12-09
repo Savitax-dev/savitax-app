@@ -296,6 +296,7 @@ function Nguoi({ d, lh, sua, goi, id, toast }) {
       {choPhep.map(k => {
         const ds = d.vai_tro.filter(v => v.vai_tro === k)
         if (!ds.length && k === 'giam_doc') return null
+        if (!ds.length && k === 'chu_so_huu_gian_tiep' && !d.vai_tro.some(v => v.nguoi?.la_to_chuc)) return null
         return (
           <div key={k} className="p-panel">
             <div className="p-panel-h flex items-center justify-between gap-2">
@@ -318,7 +319,8 @@ function Nguoi({ d, lh, sua, goi, id, toast }) {
                           ? <div className="text-xs text-gray-500"><span className="px-1 rounded bg-sky-100 text-sky-800">Tổ chức</span> MSDN {v.nguoi?.ma_so_dn || '—'} · đại diện: {v.nguoi?.dai_dien_ten || '—'} · {noiDiaChiNgan(v.nguoi?.thuong_tru) || 'chưa có trụ sở'}</div>
                           : <div className="text-xs text-gray-500">{v.nguoi?.loai_giay_to || 'Giấy tờ'} {v.nguoi?.so_giay_to || '—'} · {noiDiaChiNgan(v.nguoi?.thuong_tru) || 'chưa có thường trú'}</div>}
                         {k === 'dai_dien_uy_quyen' && <div className="text-xs text-sky-800">Đại diện cho {nguoi.find(n => n.nguoi?.id === v.cua_person_id)?.nguoi?.ho_ten || '(chưa chọn tổ chức)'}{v.von_uy_quyen ? ' · vốn ' + fmt(v.von_uy_quyen) + ' đ' : ''}</div>}
-                        {k === 'dai_dien' && v.quyen_han && <div className="text-xs text-gray-600">Quyền hạn: {v.quyen_han}</div>}</td>
+                        {k === 'dai_dien' && v.quyen_han && <div className="text-xs text-gray-600">Quyền hạn: {v.quyen_han}</div>}
+                        {k === 'chu_so_huu_gian_tiep' && <div className="text-xs text-sky-800">Sở hữu {v.ty_le_tai_tc ? inTyLe(v.ty_le_tai_tc) : '(chưa nhập %)'} tại {nguoi.find(n => n.nguoi?.id === v.cua_person_id)?.nguoi?.ho_ten || '(chưa chọn tổ chức)'}</div>}</td>
                       <td className="r num whitespace-nowrap">{k === 'thanh_vien' ? fmt(v.von_gop) + ' đ' : k === 'co_dong' ? fmt(v.so_co_phan) + ' CP' : ''}
                         {vdl && k === 'thanh_vien' ? <div className="text-xs text-gray-500">{inTyLe(100 * (Number(v.von_gop) || 0) / vdl)}</div> : null}
                         {vdl && k === 'co_dong' ? <div className="text-xs text-gray-500">{inTyLe(100 * (Number(v.so_co_phan) || 0) * menh / vdl)}</div> : null}</td>
@@ -386,7 +388,7 @@ function SuaNguoi({ mo, choPhep, goi, id, toast, onClose, von = {}, toChuc = [] 
         <div className="border-t pt-3">
           <div className="text-sm font-semibold mb-2">Vai trò trong doanh nghiệp</div>
           <div className="space-y-2">
-            {choPhep.filter(k => p.la_to_chuc ? VAI_TO_CHUC.includes(k) : true).filter(k => k !== 'dai_dien_uy_quyen' || toChuc.length || vt[k]).map(k => (
+            {choPhep.filter(k => p.la_to_chuc ? VAI_TO_CHUC.includes(k) : true).filter(k => !['dai_dien_uy_quyen', 'chu_so_huu_gian_tiep'].includes(k) || toChuc.length || vt[k]).map(k => (
               <div key={k} className="rounded-lg border border-gray-200 px-3 py-2">
                 <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={!!vt[k]} onChange={e => bat(k, e.target.checked)} />{VAI_TRO[k]}</label>
                 {vt[k] && ['dai_dien', 'giam_doc'].includes(k) && (
@@ -403,6 +405,15 @@ function SuaNguoi({ mo, choPhep, goi, id, toast, onClose, von = {}, toChuc = [] 
                       <option value="">— chọn tổ chức —</option>{toChuc.map(t => <option key={t.id} value={t.id}>{t.ten}</option>)}</select></Field>
                     <Field label="Vốn được ủy quyền đại diện (đồng)"><NumInput value={vt[k].von_uy_quyen} onChange={v => setV(k, 'von_uy_quyen', v)} /></Field>
                     <Field label="Thời điểm đại diện"><input className={inputCls} value={vt[k].thoi_diem_dai_dien || ''} onChange={e => setV(k, 'thoi_diem_dai_dien', e.target.value)} placeholder="Kể từ ngày được cấp GCN ĐKDN" /></Field>
+                  </div>
+                )}
+                {vt[k] && k === 'chu_so_huu_gian_tiep' && (
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-2 mt-2">
+                    <Field label="Sở hữu tổ chức (công ty mẹ)" className="md:col-span-2"><select className={inputCls} value={vt[k].cua_person_id || ''} onChange={e => setV(k, 'cua_person_id', e.target.value || null)}>
+                      <option value="">— chọn tổ chức —</option>{toChuc.map(t => <option key={t.id} value={t.id}>{t.ten}</option>)}</select></Field>
+                    <Field label="Tỷ lệ sở hữu tại tổ chức đó (%)"><input className={inputCls + ' num text-right'} inputMode="decimal" value={vt[k].ty_le_tai_tc ?? ''} placeholder="VD: 100"
+                      onChange={e => setV(k, 'ty_le_tai_tc', e.target.value)} /></Field>
+                    <div className="md:col-span-3 text-xs text-gray-500">Mẫu 10 tự tính tỷ lệ gián tiếp = tỷ lệ của tổ chức tại công ty × tỷ lệ này; từ 25% trở lên thì in vào danh sách chủ sở hữu hưởng lợi.</div>
                   </div>
                 )}
                 {vt[k] && k === 'thanh_vien' && (

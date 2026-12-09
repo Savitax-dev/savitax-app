@@ -74,8 +74,10 @@ const HAI_DAI_DIEN = [{ ...AN, chuc_danh: 'Chủ tịch công ty' }, { ...BINH, 
 // 1TV — chủ sở hữu là TỔ CHỨC, 2 người đại diện theo ủy quyền, 2 người đại diện theo pháp luật
 DU_LIEU_GIA['1tv_tc'] = { ...DU_LIEU_GIA['1tv'],
   cty: { ...DU_LIEU_GIA['1tv'].cty, csh_la_to_chuc: true, mo_hinh: 'chu_tich', thoi_han_hoat_dong: 'vô thời hạn' },
-  chu_so_huu: TO_CHUC, dai_dien_uy_quyen: [UQ(AN, 1200000000), UQ(BINH, 800000000)], ds_dai_dien: HAI_DAI_DIEN, dai_dien: HAI_DAI_DIEN[0], giam_doc: HAI_DAI_DIEN[1] }
-DU_LIEU_GIA['1tv_tc_hdtv'] = { ...DU_LIEU_GIA['1tv_tc'], cty: { ...DU_LIEU_GIA['1tv_tc'].cty, mo_hinh: 'hdtv' },
+  chu_so_huu: TO_CHUC, dai_dien_uy_quyen: [UQ(AN, 1200000000), UQ(BINH, 800000000)], ds_dai_dien: HAI_DAI_DIEN, dai_dien: HAI_DAI_DIEN[0], giam_doc: HAI_DAI_DIEN[1],
+  // chủ sở hữu hưởng lợi GIÁN TIẾP (Mẫu 10, 10/12/2026): cá nhân sở hữu 60% công ty mẹ
+  chu_so_huu_gian_tiep: [{ ...CUONG, person_id: 'gt1', cua_person_id: 'tc1', ty_le_tai_tc: 60 }] }
+DU_LIEU_GIA['1tv_tc_hdtv'] = { ...DU_LIEU_GIA['1tv_tc'], chu_so_huu_gian_tiep: [], cty: { ...DU_LIEU_GIA['1tv_tc'].cty, mo_hinh: 'hdtv' },
   dai_dien_uy_quyen: [UQ(AN, 1000000000), UQ(BINH, 600000000), UQ(CUONG, 400000000)] }
 // 2TV — một thành viên là TỔ CHỨC (người đại diện theo ủy quyền: Đỗ Văn Em), 2 người đại diện theo pháp luật
 const DD_2TV = [{ ...AN, chuc_danh: 'Chủ tịch Hội đồng thành viên' }, { ...BINH, chuc_danh: 'Giám đốc', quyen_han: HAI_DAI_DIEN[1].quyen_han }]
