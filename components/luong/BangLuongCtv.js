@@ -201,6 +201,12 @@ export default function BangLuongCtv({ quyen }) {
                               <td className="px-3 py-1.5 border-b border-r border-gray-100">
                                 <div className="font-medium text-gray-900">{x.ten}{!x.dangLam && <span className="ml-1 text-xs text-gray-400">(đã nghỉ)</span>}</div>
                                 {x.chuaCoTyLe && <div className="text-xs text-rose-600">Phòng chưa có tỷ lệ hoa hồng</div>}
+                                {sua
+                                  ? <label className="flex items-center gap-1 text-xs text-gray-500 cursor-pointer" title="Tick = SVT không giữ 20% hoa hồng và thưởng dịch vụ khác của người này (CTV cũ)">
+                                      <input type="checkbox" checked={!!x.khongGiu} onChange={e => lam({ viec: 'khong_giu', staffId: x.staff_id, khongGiu: e.target.checked }, (e.target.checked ? 'KHÔNG giữ 20% lương của ' : 'Giữ lại 20% lương của ') + x.ten + '?')} />
+                                      Không giữ 20%
+                                    </label>
+                                  : x.khongGiu && <div className="text-xs text-teal-700">Không giữ 20%</div>}
                                 {sua && <button onClick={() => lam({ viec: 'loai', staffId: x.staff_id, loai: true }, 'Loại ' + x.ten + ' khỏi bảng lương CTV? (Đưa lại được ở dòng "Đã loại" cuối bảng)')} className="text-xs text-gray-400 hover:text-rose-600">✕ Loại khỏi bảng</button>}
                               </td>
                               <td className="px-3 py-1.5 border-b border-r border-gray-100 text-right">
@@ -214,7 +220,7 @@ export default function BangLuongCtv({ quyen }) {
                                 {x.dvkChoDuyet > 0 && <div className="text-xs text-amber-600" title="Dòng khai chưa duyệt chưa được tính — duyệt ở tab Thưởng dịch vụ khác">{x.dvkChoDuyet} chờ duyệt</div>}
                               </td>
                               <td className="px-3 py-1.5 border-b border-r border-gray-100 text-right text-amber-700" title={x.giuDvk ? 'Hoa hồng ' + fmt(x.giuHoaHong) + ' + DVK chưa thanh lý ' + fmt(x.giuDvk) : undefined}>
-                                −{fmt(x.giuLai)}
+                                {x.khongGiu && !x.giuLai ? <span className="text-gray-300" title="Không giữ 20%">—</span> : <>−{fmt(x.giuLai)}</>}
                                 {x.giuDvk > 0 && <div className="text-xs text-gray-400">gồm DVK {fmt(x.giuDvk)}</div>}
                               </td>
                               <td className="px-3 py-1.5 border-b border-r border-gray-100 text-right">

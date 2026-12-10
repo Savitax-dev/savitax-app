@@ -4,6 +4,7 @@
 //   POST {viec:'chot'|'mo_chot', nam, thang, ly_do?}                                                     (manage_payroll)
 //   POST {viec:'gui_phieu', nam, thang}  · {viec:'chuyen_luong', nam, thang, da}                         (manage_payroll)
 //   POST {viec:'tra_giu_lai', nam, thang, staffId, so_tien, ghi_chu} → trả tiền giữ lại ở tháng (chưa chốt)  (manage_payroll)
+//   POST {viec:'khong_giu', nam, thang, staffId, khongGiu} → tick "Không giữ 20%" (sql/69, tháng chưa chốt)  (manage_payroll)
 //   POST {viec:'dieu_chinh', nam, thang, staffId, dong:[{id?, so_tien, noi_dung}]} → điều chỉnh tăng / giảm nhiều dòng
 //        (luong_dieu_chinh — cùng bảng nhân viên, chỉ loại 'dieu_chinh'; chốt theo bảng CTV)                       (manage_payroll)
 //   POST {viec:'xac_nhan'|'bao_sai', nam, thang, ghi_chu?} → người nhận xác nhận / báo sai phiếu của mình
@@ -165,6 +166,15 @@ export async function POST(request) {
       if (!body.staffId) return loi('Thiếu người')
       const { error } = await supabase.from('staff').update({ loai_khoi_luong_ctv: body.loai !== false }).eq('id', body.staffId)
       if (error) return loi(/loai_khoi_luong_ctv/.test(error.message) ? 'Chưa chạy sql/52_luong_ctv_loai.sql' : error.message, 500)
+      return Response.json({ ok: true })
+    }
+
+    // Tick / bỏ tick "Không giữ 20%" cho một người (sql/69, anh chốt 10/12/2026) — không giữ hoa hồng lẫn DVK; chỉ khi tháng chưa chốt
+    if (viec === 'khong_giu') {
+      if (daChot) return loi('Tháng này đã chốt — mở chốt rồi mới đổi "Không giữ 20%"', 409)
+      if (!body.staffId) return loi('Thiếu người')
+      const { error } = await supabase.from('staff').update({ khong_giu_lai_ctv: body.khongGiu === true }).eq('id', body.staffId)
+      if (error) return loi(/khong_giu_lai_ctv/.test(error.message) ? 'Chưa chạy sql/69_luong_ctv_khong_giu_lai.sql' : error.message, 500)
       return Response.json({ ok: true })
     }
 

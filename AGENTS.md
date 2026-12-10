@@ -583,6 +583,9 @@ bộ quy tắc). Anh yêu cầu tách cho dễ sửa: đổi quy tắc bước n
   chưa chốt, cộng vào thu nhập) → thuế TNCN 10% thu nhập → thực nhận. Chốt / phiếu xác nhận / Excel / file chuyển khoản
   riêng (`luong_ctv_chot`, `luong_ctv_phieu`). Người phòng remote chỉ thấy tab Phiếu lương (CTV) — `quyenLuong.laCtv`.
   Bộ kiểm: `node --env-file=.env.local scripts/test-luong-ctv.mjs --that 2026 10`.
+  **Ô tick "Không giữ 20%"** từng người (anh chốt 10/12/2026, `staff.khong_giu_lai_ctv`, sql/69, spec `docs/spec/luong-ctv-khong-giu-lai.md`):
+  CTV cũ từ đầu không bị giữ → giữ lại = 0 cho CẢ hoa hồng LẪN thưởng DVK (`tinhDongCtv({ khongGiu })`). Đổi chỉ khi tháng chưa chốt.
+  sql/69 tick sẵn 6 CTV cũ Dakshin; Bùi Thị Thu Hằng, Hoàng Minh Huyền, Nguyễn Thị Lan vẫn giữ.
 - **Phòng remote không tính lương NHÂN VIÊN (xem Lương CTV ở trên).** Nhập file máy chấm công (`mayChamCong.js`, sql/38) → bảng công nháp từ máy, NV chỉ
   Xác nhận / Báo sai; mã NV ở `staff.ma_nhan_vien` (mã trên file sẽ đổi), `staff.cham_cong_may = false` cho NV online /
   ban giám đốc. File hồ sơ lương (`fileHoSoLuong.js`) nhận người theo email. Quy đổi cột: xem lib/luong/README.md.

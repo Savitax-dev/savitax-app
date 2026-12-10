@@ -47,15 +47,39 @@ kiem('điều chỉnh âm hơn thu nhập → thuế 0, thực nhận âm (để
 kiem('không DVK, không điều chỉnh → y như cũ', gon(tinhDongCtv({ congTy: [{ doanhThu: 10000000 }], tyLe: tyLeCuaPhong('CTV Savitax'), dvk: [], dieuChinh: 0 })),
   [10000000, 2000000, 400000, 1600000, 160000, 1440000])
 
+// Ô tick "Không giữ 20%" (sql/69, spec docs/spec/luong-ctv-khong-giu-lai.md — anh duyệt 10/12/2026). Số = màn hình Dakshin anh gửi.
+console.log('Không giữ 20% — bảng ví dụ trong spec (Dakshin 30%)')
+const dak = tyLeCuaPhong('Dakshin')
+const vd = [
+  ['Bùi Thị Thu Hằng (giữ)', 18000000, false, [18000000, 5400000, 1080000, 4320000, 432000, 3888000]],
+  ['Hoàng Minh Huyền (giữ)', 2500000, false, [2500000, 750000, 150000, 600000, 60000, 540000]],
+  ['Nguyễn Thị Lan (giữ)', 40000000, false, [40000000, 12000000, 2400000, 9600000, 960000, 8640000]],
+  ['Huỳnh Thị Mỹ Trang (không giữ)', 36000000, true, [36000000, 10800000, 0, 10800000, 1080000, 9720000]],
+  ['Lê Thị Hồng (không giữ)', 20500000, true, [20500000, 6150000, 0, 6150000, 615000, 5535000]],
+  ['Nguyễn Thị Huệ (không giữ)', 5000000, true, [5000000, 1500000, 0, 1500000, 150000, 1350000]],
+  ['Nguyễn Thị Hương (không giữ)', 3800000, true, [3800000, 1140000, 0, 1140000, 114000, 1026000]],
+  ['Phùng Thanh Thúy (không giữ)', 10500000, true, [10500000, 3150000, 0, 3150000, 315000, 2835000]],
+  ['Trương Thị Thu Hiền (không giữ)', 7000000, true, [7000000, 2100000, 0, 2100000, 210000, 1890000]],
+]
+for (const [ten, dt, khongGiu, mong] of vd) kiem(ten, gon(tinhDongCtv({ congTy: [{ doanhThu: dt }], tyLe: dak, khongGiu })), mong)
+const kgDvk = tinhDongCtv({ congTy: [], tyLe: dak, khongGiu: true, dvk: [{ thuong: 1000000, thanhLy: false }] })
+kiem('không giữ + DVK 1tr hồ sơ còn mở → giữ DVK 0 (anh chốt: không giữ luôn DVK)', [kgDvk.giuDvk, kgDvk.dvkDong[0].giu, kgDvk.thuNhap], [0, 0, 1000000])
+kiem('mặc định (không truyền khongGiu) → vẫn giữ 20% như cũ', tinhDongCtv({ congTy: [{ doanhThu: 10000000 }], tyLe: dak }).giuLai, 600000)
+
 if (process.argv.includes('--that')) {
   const { createClient } = await import('@supabase/supabase-js')
   const { tinhBangLuongCtv } = await import('../lib/luong/luongCtv.js')
   const sb = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY)
   const i = process.argv.indexOf('--that'), nam = Number(process.argv[i + 1]) || 2026, thang = Number(process.argv[i + 2]) || 10
   const kq = await tinhBangLuongCtv(sb, nam, thang)
-  console.log('\nBảng lương CTV thật T' + thang + '/' + nam + ':')
+  // Cờ "Không giữ 20%" đọc THẲNG từ bảng staff (sql/69) — không tin cờ bảng lương trả về; chưa chạy SQL thì coi như không ai
+  const { data: kg, error: eKg } = await sb.from('staff').select('id').eq('khong_giu_lai_ctv', true)
+  const khongGiu = new Set(eKg ? [] : (kg || []).map(r => r.id))
+  console.log('\nBảng lương CTV thật T' + thang + '/' + nam + ':' + (khongGiu.size ? ' (' + khongGiu.size + ' người tick "Không giữ 20%")' : ''))
   for (const x of kq.dong) {
-    const lai = tinhDongCtv({ congTy: x.congTy, tyLe: tyLeCuaPhong(x.phong), traGiuLai: x.traGiuLai, dvk: x.dvkDong || [], dieuChinh: x.dieuChinh || 0 })
+    const lai = tinhDongCtv({ congTy: x.congTy, tyLe: tyLeCuaPhong(x.phong), traGiuLai: x.traGiuLai, dvk: x.dvkDong || [], dieuChinh: x.dieuChinh || 0, khongGiu: khongGiu.has(x.staff_id) })
+    kiem(x.ten + ': giữ lại ' + (khongGiu.has(x.staff_id) ? '= 0 (tick không giữ)' : '= 20% hoa hồng + DVK chưa thanh lý'), x.giuLai,
+      khongGiu.has(x.staff_id) ? 0 : Math.round(x.hoaHong * 0.2) + (x.dvkDong || []).reduce((a, d) => a + (d.thanhLy ? 0 : Math.round(d.thuong * 0.2)), 0))
     kiem(x.phong + ' · ' + x.ten + ' → nhận ' + x.thucNhan.toLocaleString('vi-VN') + (x.dvk ? ' · DVK ' + x.dvk.toLocaleString('vi-VN') : '') + (x.dieuChinh ? ' · đc ' + x.dieuChinh.toLocaleString('vi-VN') : ''), gon(x), gon(lai))
     kiem(x.ten + ': thu nhập = hoa hồng + DVK − giữ + trả + điều chỉnh, nhận = thu nhập − thuế', [x.thuNhap, x.thucNhan],
       [x.hoaHong + (x.dvk || 0) - x.giuLai + x.traGiuLai + (x.dieuChinh || 0), x.thuNhap - x.thue])
