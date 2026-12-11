@@ -463,6 +463,10 @@ SQL `sql/40_phantich_xem_phi.sql` (đã chạy). **KHÔNG đưa vào bản clone
   `timThuMucCongTy` (con có "2. HỒ SƠ KẾ TOÁN" / thư mục năm; xuống tối đa 2 tầng) → `ghepCongTy` (MST tờ khai → mã KH trong tên
   BAOCAOTHUE_…/TK_… → tên thư mục; mơ hồ thì KHÔNG ghép) → kiểm kê y như Hồ sơ dữ liệu, 4 công ty song song, chỉ đọc tờ khai XML +
   bảng kê Excel (không PDF). Bảng tổng hợp + Excel. Bộ kiểm `test-phantich-hangloat`, thư mục thật `soat-hang-loat-that.mjs`.
+  Luật lưới kiểm kê (anh duyệt 11/12/2026, `kiemKeNam`): tờ khai MST công ty KHÁC không tính + cảnh báo tên file (`opt.mstCty`); 05/KK
+  đổi tháng → quý giữa năm (tháng có tờ khai quý là đủ); công ty không có TK HĐĐT: bảng kê PHẦN MỀM ở mục 2 thay bảng kê cổng,
+  hóa đơn PDF/HTML thay XML → ô VÀNG `thay: true` (`co_thay`); hộ chỉ nộp 01/CNKD không đòi bảng kê / hóa đơn mua vào. Hộ lưu CCCD
+  12 số làm MST → bỏ mọi bộ lọc MST (file cổng mang MST 10 số cũ).
 - **Bảng kê MISA chỉ "Số hóa đơn | Ngày lập"** (không Mẫu số / Ký hiệu, JVG Q3 29/11/2026) nhận là `pm_quantri` (ghép MST + số +
   ngày) — trước rơi vào `'khac'` nên ô "Bảng kê kèm tờ khai" báo Thiếu dù có file; khoá đệm `'bangke9'`. **Đường dẫn > 260 ký tự**
   (giới hạn Windows): Chrome ném `NotFoundError` dù file còn đó (GIA THÀNH TÀI: tên file MISA `Bang_ke_hoa_don_chung_tu_…_mau_quan_tri.xlsx`

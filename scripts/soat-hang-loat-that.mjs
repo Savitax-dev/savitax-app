@@ -35,8 +35,8 @@ await chayGioiHan(congTy, song, async (tm, i) => {
     const g = ghepCongTy({ tenThuMuc: tm.ten, mstTk: dt.toKhai.map(t => t.mst), tenKy: tenTrongBoBaoCao(qn) }, dsCty)
     const bk = await docBangKeCuaNam(qn, { docExcelBuf: async b => docExcel(b), mstCty: g.cty?.mst || dt.toKhai[0]?.mst || '' })
     const kyTk = dt.toKhai.find(t => t.loai === '01/GTGT')?.ky?.loai
-    const kk = kiemKeNam(qn, dt.toKhai, { kyKhai: g.cty?.kyKhai || (kyTk === 'T' ? 'thang' : 'quy'), laHkd: g.cty?.laHkd, batDau: g.cty?.batDau, loiDoc: dt.loi.length + bk.loi.length, bangKe: bk.bangKe })
-    kq[i] = { tm, g, tt: tomTatKiemKe(kk), giay: (Date.now() - t1) / 1000 }
+    const kk = kiemKeNam(qn, dt.toKhai, { kyKhai: g.cty?.kyKhai || (kyTk === 'T' ? 'thang' : 'quy'), laHkd: g.cty?.laHkd, batDau: g.cty?.batDau, mstCty: g.cty?.mst, loiDoc: dt.loi.length + bk.loi.length, bangKe: bk.bangKe })
+    kq[i] = { tm, g, tt: tomTatKiemKe(kk), mstKhac: kk.canhBao.filter(c => c.includes('không phải công ty này')), giay: (Date.now() - t1) / 1000 }
   } catch (e) { kq[i] = { tm, loi: e.message } }
   process.stdout.write('.')
 })
@@ -45,4 +45,5 @@ for (const r of kq) {
   const ten = r.tm.duongDan.slice(1).join(' \ ')
   if (r.loi) { console.log(`✗ ${ten} — ${r.loi}`); continue }
   console.log(`${r.g.cty ? '✓' : '?'} ${ten} → ${r.g.cty ? r.g.cty.maKH + ' (' + r.g.cach + ')' : 'CHƯA GHÉP được (MST ' + (r.g.mst || '—') + ')'} · thiếu ${r.tt.soThieu} ô · ${r.giay.toFixed(1)} s${r.tt.soThieu ? ' · ' + r.tt.thieu.slice(0, 4).join('; ') : ''}`)
+  for (const c of r.mstKhac || []) console.log('    ⚠ ' + c)
 }

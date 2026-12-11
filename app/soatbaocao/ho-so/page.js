@@ -27,7 +27,7 @@ function HoSoDuLieu() {
   const kk = useMemo(() => {
     if (!qn || !doc || !cty) return null
     return kiemKeNam(qn, doc.toKhai, {
-      kyKhai: cty.kyKhai, laHkd: cty.laHkd, batDau: cty.batDau, ngungTu: cty.ngungTu, loiDoc: doc.loi.length, bangKe: doc.bangKe,
+      kyKhai: cty.kyKhai, laHkd: cty.laHkd, batDau: cty.batDau, ngungTu: cty.ngungTu, mstCty: cty.mst, loiDoc: doc.loi.length, bangKe: doc.bangKe,
     })
   }, [qn, doc, cty])
 
@@ -206,7 +206,7 @@ function LuoiDuKy({ kk }) {
             <p className="text-xs text-gray-600 mb-1">{l.nhan}</p>
             <div className="flex flex-wrap gap-1.5">
               {l.o.map(x => {
-                const m = O_LUOI[x.tt] || O_LUOI.chua_toi
+                const m = O_LUOI[x.thay ? 'co_thay' : x.tt] || O_LUOI.chua_toi
                 return (
                   <span key={x.ma} title={`${x.ma}: ${m.nhan}${x.ghiChu ? ' — ' + x.ghiChu : ''}`}
                     className={`inline-flex items-center justify-center min-w-[40px] px-1.5 py-1 rounded-lg border text-[11px] font-semibold tabular-nums ${m.lop}`}>
@@ -218,7 +218,7 @@ function LuoiDuKy({ kk }) {
           </div>
         ))}
         <div className="flex flex-wrap gap-x-3 gap-y-1 pt-2 border-t border-gray-100 text-[11px] text-gray-500">
-          {['co', 'mot_phan', 'thieu', 'cho', 'chua_toi', 'kps', 'ngoai_hd'].map(k => (
+          {['co', 'co_thay', 'mot_phan', 'thieu', 'cho', 'chua_toi', 'kps', 'ngoai_hd'].map(k => (
             <span key={k} className="inline-flex items-center gap-1"><span className={`inline-block w-3 h-3 rounded border ${O_LUOI[k].lop}`} />{O_LUOI[k].nhan}</span>
           ))}
         </div>

@@ -147,6 +147,36 @@ kiem('8. SỔ SÁCH: cộng file + file cần xem của con', [nhomSs.con.length
 kiem('thư mục chỉ có một thư mục con vẫn là dòng đơn (6. LƯƠNG)', cay.find(n => n.loai === 'don' && n.d.ma === 'luong') != null, true)
 kiem('không mất dòng nào khi gom', cay.reduce((s, n) => s + (n.loai === 'nhom' ? n.con.length : 1), 0), kk.dong.length)
 
+console.log('\n05/KK-TNCN đổi kỳ giữa năm + tờ khai của công ty khác (thư mục thật 11/12/2026):')
+const qTrong = { nam: 2026, thuMuc: [], vung: {} }
+const tk05 = (loai, so, mst = '0316135691') => ({ loai: '05/KK-TNCN', ky: { loai, so, nam: 2026 }, maKy: (loai === 'Q' ? 'Q' + so : 'T' + String(so).padStart(2, '0')) + '.2026', lanBoSung: 0, mst, tep: { ten: 'x.xml', duongDan: ['TỜ KHAI THUẾ'] } })
+// KIM HOÀN NTO: T1–T4 khai tháng, Q2 + Q3 khai quý → T1–T9 đủ, không báo thiếu T5–T9
+const kim = kiemKeNam(qTrong, [1, 2, 3, 4].map(t => tk05('T', t)).concat([tk05('Q', 2), tk05('Q', 3)]), { kyKhai: 'thang', homNay: '2026-12-11', mstCty: '0316135691' })
+const o05 = kim.luoi.find(l => l.nhan === '05/KK-TNCN').o
+kiem('KIM HOÀN: T1–T9 có (T5–T9 nhờ tờ khai quý), T10–T12 chưa tới (chờ hết Q4)', o05.map(x => x.tt), ['co', 'co', 'co', 'co', 'co', 'co', 'co', 'co', 'co', 'chua_toi', 'chua_toi', 'chua_toi'])
+kiem('ô T05 ghi "khai theo quý (Q2)"', o05[4].ghiChu, 'khai theo quý (Q2)')
+// JVG: thư mục Q1 có "05KK.xml" thực ra là 05/KK của MST khác → không tính, báo tên file
+const jvg = kiemKeNam(qTrong, [tk05('Q', 1, '0318845337'), tk05('Q', 2, '0316843581')], { kyKhai: 'quy', homNay: '2026-12-11', mstCty: '0316843581' })
+kiem('JVG: tờ khai MST khác không tính → Q1 thiếu, Q2 có', jvg.luoi.find(l => l.nhan === '05/KK-TNCN').o.slice(0, 2).map(x => x.tt), ['thieu', 'co'])
+kiem('… và có cảnh báo nêu MST lạ', jvg.canhBao.some(c => c.includes('0318845337') && c.includes('không phải công ty này')), true)
+kiem('không truyền MST công ty → giữ như cũ (tính cả hai)', kiemKeNam(qTrong, [tk05('Q', 1, '0318845337'), tk05('Q', 2, '0316843581')], { kyKhai: 'quy', homNay: '2026-12-11' }).luoi.find(l => l.nhan === '05/KK-TNCN').o.slice(0, 2).map(x => x.tt), ['co', 'co'])
+kiem('hộ lưu CCCD 12 số làm MST → không lọc tờ khai theo MST (MST 10 số cũ trên tờ khai)', kiemKeNam(qTrong, [tk05('Q', 1, '8229067739')], { kyKhai: 'quy', homNay: '2026-12-11', mstCty: '038062010521' }).canhBao.length, 0)
+kiem('MST chi nhánh 13 số cùng gốc vẫn là của công ty', kiemKeNam(qTrong, [tk05('Q', 1, '0316843581-001')], { kyKhai: 'quy', homNay: '2026-12-11', mstCty: '0316843581' }).canhBao.length, 0)
+
+console.log('\nKhông có TK HĐĐT (TOPAZ VN) + hộ kinh doanh không đòi mua vào (PHƯỚC LONG) — anh duyệt 11/12/2026:')
+const qTopaz = { nam: 2026, thuMuc: [], vung: {}, hoaDon: { tep: [7, 8].map(t => ({ ten: `hd${t}.pdf`, duoi: 'pdf', chieu: 'mua_vao', thang: [t], duongDan: [] })), kps: [] } }
+const bkPm = t => ({ mau: 'pm_quantri', chieu: 'mua_vao', boBaoCao: false, thang: [`2026-0${t}`] })
+const topaz = kiemKeNam(qTopaz, [], { kyKhai: 'quy', homNay: '2026-12-11', bangKe: [bkPm(7), bkPm(8), bkPm(9)] })
+const oTop = ten => topaz.luoi.find(l => l.nhan === ten).o[2]
+kiem('bảng kê phần mềm ở mục 2 thay bảng kê cổng: Q3 đủ, ô vàng', [oTop('Bảng kê cổng HĐĐT — mua vào').tt, oTop('Bảng kê cổng HĐĐT — mua vào').thay], ['co', true])
+kiem('hóa đơn PDF thay XML: T7, T8 có PDF, T9 không → Q3 thiếu một phần (T9)', [oTop('HĐ mua vào (file XML)').tt, oTop('HĐ mua vào (file XML)').ghiChu], ['mot_phan', 'thiếu T9 · chỉ có PDF / HTML, không có XML (T7, T8)'])
+kiem('bảng kê phần mềm ở mục 7 (kèm tờ khai) KHÔNG thay bảng kê cổng', kiemKeNam(qTrong, [], { kyKhai: 'quy', homNay: '2026-12-11', bangKe: [{ ...bkPm(7), boBaoCao: true }] }).luoi.find(l => l.nhan === 'Bảng kê cổng HĐĐT — mua vào').o[2].tt, 'thieu')
+const hkd = kiemKeNam(qTrong, [{ loai: '01/CNKD', ky: { loai: 'Q', so: 1, nam: 2026 }, maKy: 'Q1.2026', lanBoSung: 0, chiTieu: {} }], { kyKhai: 'quy', homNay: '2026-12-11', laHkd: true })
+kiem('hộ khai 01/CNKD: không có dòng bảng kê cổng mua vào / HĐ XML mua vào', hkd.luoi.map(l => l.nhan).filter(n => /mua vào/.test(n)), [])
+kiem('… vẫn đòi bảng kê cổng bán ra', hkd.luoi.some(l => l.nhan === 'Bảng kê cổng HĐĐT — bán ra'), true)
+const hkdGtgt = kiemKeNam(qTrong, [{ loai: '01/GTGT', ky: { loai: 'Q', so: 1, nam: 2026 }, maKy: 'Q1.2026', lanBoSung: 0, chiTieu: {} }], { kyKhai: 'quy', homNay: '2026-12-11', laHkd: true })
+kiem('hộ còn nộp 01/GTGT (khấu trừ) thì vẫn đòi mua vào', hkdGtgt.luoi.some(l => l.nhan === 'HĐ mua vào (file XML)'), true)
+
 console.log('\nKỳ và hạn nộp:')
 kiem('tháng 12 hạn 20/01 năm sau', cacKy(2026, 'thang')[11].han, '2027-01-20')
 kiem('quý 4 hạn 31/01 năm sau', cacKy(2026, 'quy')[3].han, '2027-01-31')

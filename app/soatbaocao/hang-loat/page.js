@@ -103,7 +103,7 @@ function HangLoat() {
           const bk = await docBangKeCuaNam(qn, { dem: DEM, docExcelBuf, mstCty: g.cty?.mst || dt.toKhai[0]?.mst || '' })
           const kyTk = dt.toKhai.find(x => x.loai === '01/GTGT')?.ky?.loai
           const kk = kiemKeNam(qn, dt.toKhai, {
-            kyKhai: g.cty?.kyKhai || (kyTk === 'T' ? 'thang' : 'quy'), laHkd: g.cty?.laHkd, batDau: g.cty?.batDau, ngungTu: g.cty?.ngungTu,
+            kyKhai: g.cty?.kyKhai || (kyTk === 'T' ? 'thang' : 'quy'), laHkd: g.cty?.laHkd, batDau: g.cty?.batDau, ngungTu: g.cty?.ngungTu, mstCty: g.cty?.mst,
             loiDoc: dt.loi.length + bk.loi.length, bangKe: bk.bangKe,
           })
           capNhat(i, { tt: 'xong', g, kk, tom: tomTatKiemKe(kk), canhBao: [...(q.canhBao || []), ...kk.canhBao], giay: (Date.now() - t0) / 1000 })
@@ -227,7 +227,7 @@ function HangLoat() {
                             <td key={n} className="text-center">
                               {l ? (
                                 <div className="inline-flex flex-wrap justify-center gap-0.5 max-w-[150px]">
-                                  {l.o.map(x => { const m = O_LUOI[x.tt] || O_LUOI.chua_toi; return <span key={x.ma} title={`${n} ${x.ma}: ${m.nhan}${x.ghiChu ? ' — ' + x.ghiChu : ''}`} className={`inline-flex items-center justify-center min-w-[26px] px-0.5 py-0.5 rounded border text-[10px] font-semibold tabular-nums ${m.lop}`}>{x.ma.replace(/^T0/, 'T')}</span> })}
+                                  {l.o.map(x => { const m = O_LUOI[x.thay ? 'co_thay' : x.tt] || O_LUOI.chua_toi; return <span key={x.ma} title={`${n} ${x.ma}: ${m.nhan}${x.ghiChu ? ' — ' + x.ghiChu : ''}`} className={`inline-flex items-center justify-center min-w-[26px] px-0.5 py-0.5 rounded border text-[10px] font-semibold tabular-nums ${m.lop}`}>{x.ma.replace(/^T0/, 'T')}</span> })}
                                 </div>
                               ) : <span className="text-gray-300">—</span>}
                             </td>
@@ -259,7 +259,7 @@ function HangLoat() {
               </div>
             )}
             <div className="flex flex-wrap gap-x-3 gap-y-1 mt-3 text-[11px] text-gray-500">
-              {['co', 'mot_phan', 'thieu', 'cho', 'chua_toi', 'kps', 'ngoai_hd'].map(k => (
+              {['co', 'co_thay', 'mot_phan', 'thieu', 'cho', 'chua_toi', 'kps', 'ngoai_hd'].map(k => (
                 <span key={k} className="inline-flex items-center gap-1"><span className={`inline-block w-3 h-3 rounded border ${O_LUOI[k].lop}`} />{O_LUOI[k].nhan}</span>
               ))}
               <span className="ml-auto">Bấm vào một dòng để xem ô thiếu và cảnh báo.</span>

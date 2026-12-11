@@ -16,6 +16,8 @@ export { MAU }
 // Ô lưới "Đủ kỳ chưa" (Hồ sơ dữ liệu, Kiểm tra hàng loạt) — màu luôn kèm chữ trong title
 export const O_LUOI = {
   co: { lop: 'bg-green-50 text-green-700 border-green-300', nhan: 'Đã có' },
+  // Có bản THAY THẾ (không có TK HĐĐT: bảng kê phần mềm thay bảng kê cổng; hóa đơn PDF/HTML thay XML) — vẫn tính là đủ
+  co_thay: { lop: 'bg-yellow-50 text-yellow-700 border-yellow-400', nhan: 'Có bản thay thế' },
   thieu: { lop: 'bg-red-50 text-red-700 border-red-300 font-bold', nhan: 'Thiếu' },
   cho: { lop: 'bg-amber-50 text-amber-700 border-amber-300 border-dashed', nhan: 'Chưa tới hạn nộp' },
   chua_toi: { lop: 'bg-white text-gray-300 border-gray-200', nhan: 'Kỳ chưa kết thúc' },
