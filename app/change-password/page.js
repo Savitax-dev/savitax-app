@@ -6,6 +6,7 @@ import AppShell from '@/components/AppShell'
 import { trangThaiHaiLop, TAT_HAI_LOP, BAT_BUOC_HAI_LOP } from '@/lib/haiLop'
 import { NhapMaHaiLop, CaiDatHaiLop } from '@/components/HaiLop'
 import MaChongMay, { CO_MA_CHONG_MAY, loiDangNhap } from '@/components/MaChongMay'
+import OMatKhau from '@/components/OMatKhau'
 
 export default function ChangePasswordPage() {
   const router = useRouter()
@@ -110,25 +111,18 @@ export default function ChangePasswordPage() {
         <form onSubmit={submit} className="bg-white border border-gray-100 rounded-2xl p-4 space-y-3">
           <div>
             <label className="text-xs text-gray-500 mb-1 block">Mật khẩu hiện tại</label>
-            <input type="password" required value={currentPass}
-              onChange={e => setCurrentPass(e.target.value)}
-              className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2"
-              style={{ '--tw-ring-color': '#8B1A1A' }} />
+            <OMatKhau required value={currentPass} onChange={e => setCurrentPass(e.target.value)} che={saving}
+              autoComplete="current-password" style={{ '--tw-ring-color': '#8B1A1A' }} />
           </div>
           <div>
             <label className="text-xs text-gray-500 mb-1 block">Mật khẩu mới</label>
-            <input type="password" required value={newPass}
-              onChange={e => setNewPass(e.target.value)}
-              placeholder="Tối thiểu 6 ký tự"
-              className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2"
-              style={{ '--tw-ring-color': '#8B1A1A' }} />
+            <OMatKhau required value={newPass} onChange={e => setNewPass(e.target.value)} che={saving}
+              autoComplete="new-password" placeholder="Tối thiểu 6 ký tự" style={{ '--tw-ring-color': '#8B1A1A' }} />
           </div>
           <div>
             <label className="text-xs text-gray-500 mb-1 block">Xác nhận mật khẩu mới</label>
-            <input type="password" required value={confirmPass}
-              onChange={e => setConfirmPass(e.target.value)}
-              className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2"
-              style={{ '--tw-ring-color': '#8B1A1A' }} />
+            <OMatKhau required value={confirmPass} onChange={e => setConfirmPass(e.target.value)} che={saving}
+              autoComplete="new-password" style={{ '--tw-ring-color': '#8B1A1A' }} />
           </div>
 
           <MaChongMay ref={oChongMay} onMa={setMaChongMay} />
