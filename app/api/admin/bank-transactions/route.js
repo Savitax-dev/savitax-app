@@ -281,6 +281,12 @@ export async function POST(request) {
   }
 
   if (action === 'reopen') {
+    // Giao dịch quản trị đã "Loại bỏ" thì chỉ quản trị mở lại — không thì ai có quyền đối soát cũng mở lại rồi ghi vào
+    // công nợ được (rà soát mã nguồn 15/12/2026, III.7). "Bỏ qua" thường / "Tự khớp sổ" vẫn mở lại như cũ.
+    if (tx.state === 'ignored' && /^Loại bỏ/.test(String(tx.note || '').trim())) {
+      const laQT = (auth.caller?.roles?.length ? auth.caller.roles : [auth.caller?.role]).includes('admin')
+      if (!laQT) return Response.json({ error: 'Giao dịch này quản trị đã loại bỏ — chỉ quản trị mở lại được' }, { status: 403 })
+    }
     // Chỉ mở lại giao dịch BỎ QUA. Giao dịch đã ghi công nợ không tự gỡ được — sửa tay ở công nợ.
     // Xoá luôn công ty/kỳ đã lưu lúc đóng để giao dịch được đọc lại từ nội dung chuyển khoản
     // như ban đầu (người dùng vẫn chọn tay lại được).

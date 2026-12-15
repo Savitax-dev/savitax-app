@@ -23,7 +23,8 @@ export async function POST(request) {
   { const khoa = chanGhiTay(auth.caller); if (khoa) return khoa }   // tạm khóa ghi tay (lib/khoaGhiTay.js)
 
   try {
-    const { clientId, year, month, type, amount, note, createdBy, periods, force, monthConfirmed } = await request.json()
+    const { clientId, year, month, type, amount, note, periods, force, monthConfirmed } = await request.json()
+    const createdBy = auth.caller.staffId   // người ghi = phiên đăng nhập, không nhận từ trình duyệt (rà soát mã nguồn 15/12/2026, III.5)
 
     if (!clientId) return Response.json({ error: 'Missing required fields' }, { status: 400 })
 
@@ -39,6 +40,14 @@ export async function POST(request) {
     }
     // Kiểm quyền TRƯỚC, kiểm đủ dữ liệu SAU (09/12/2026): người không có quyền gọi thiếu trường thì nhận 403, không phải 400.
     if (!type) return Response.json({ error: 'Missing required fields' }, { status: 400 })
+    // Chỉ hai loại TIỀN THU đi đường này. 'fee_plan' (mốc phí), 'no_ton' (thu nợ tồn) có route riêng với luật riêng —
+    // để lọt là người ghi công nợ sửa được cả lịch mức phí.
+    if (!['ketoan', 'khach'].includes(type)) return Response.json({ error: 'Loại ghi không hợp lệ' }, { status: 400 })
+    const soHopLe = v => Number.isFinite(Number(v)) && Number(v) >= 0
+    if (amount !== undefined && !soHopLe(amount)) return Response.json({ error: 'Số tiền không hợp lệ (phải từ 0 trở lên)' }, { status: 400 })
+    if (Array.isArray(periods) && (periods.length > 24 || periods.some(p => p?.amount !== undefined && !soHopLe(p.amount)))) {
+      return Response.json({ error: 'Ghi gộp tối đa 24 kỳ, số tiền từng kỳ phải từ 0 trở lên' }, { status: 400 })
+    }
 
     // ── Công ty thu phí THEO QUÝ: không ghi phí kế toán vào THÁNG GIỮA QUÝ (anh duyệt 01/11/2026) ──
     // Kỳ thu của công ty quý là tháng cuối quý (3, 6, 9, 12) — tiền ghi vào tháng giữa quý không được tính cho quý

@@ -154,7 +154,7 @@ export async function PATCH(request) {
     if (before.category !== 'thoi_ky' || !before.linked_client_id) {
       return Response.json({ error: 'Chỉ áp dụng cho công ty Thời kỳ' }, { status: 400 })
     }
-    const who = updatedBy || auth.caller?.staffId || null
+    const who = auth.caller?.staffId || null   // người sửa = phiên đăng nhập (rà soát mã nguồn 15/12/2026, III.10)
     if (body.hcns_stop_from) {
       const { year, month } = body.hcns_stop_from
       if (!year || !month) return Response.json({ error: 'Thiếu tháng ngừng' }, { status: 400 })
@@ -216,7 +216,7 @@ export async function PATCH(request) {
   if (error) return Response.json({ error: error.message }, { status: 400 })
 
   if (hcns_fee !== undefined && before && Number(before.hcns_fee) !== (Number(hcns_fee) || 0)) {
-    await writeHcnsFeePlan(supabase, id, Number(hcns_fee) || 0, updatedBy || auth.caller?.staffId || null)
+    await writeHcnsFeePlan(supabase, id, Number(hcns_fee) || 0, auth.caller?.staffId || null)
   }
 
   return Response.json({ ok: true })

@@ -21,7 +21,8 @@ export async function POST(request) {
   { const khoa = chanGhiTay(auth.caller); if (khoa) return khoa }   // tạm khóa ghi tay (lib/khoaGhiTay.js)
 
   try {
-    const { clientId, amount, note, createdBy } = await request.json()
+    const { clientId, amount, note } = await request.json()
+    const createdBy = auth.caller.staffId   // người ghi = phiên đăng nhập (rà soát mã nguồn 15/12/2026)
 
     if (!clientId || amount === undefined) {
       return Response.json({ error: 'Missing required fields' }, { status: 400 })

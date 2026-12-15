@@ -98,7 +98,9 @@ export async function POST(request) {
   if (!auth.ok) return Response.json({ error: auth.error }, { status: auth.status })
 
   const body = await request.json()
-  const { id, clientId, category, label, username, password, extra, note, updatedBy } = body
+  const { id, clientId, category, label, username, password, extra, note } = body
+  // Người sửa lấy từ PHIÊN ĐĂNG NHẬP, không nhận từ trình duyệt (rà soát mã nguồn 15/12/2026, II.3).
+  const updatedBy = auth.caller.staffId
 
   if (!clientId || !category) return Response.json({ error: 'Missing clientId or category' }, { status: 400 })
 
@@ -106,6 +108,18 @@ export async function POST(request) {
 
   if (!(await canAccessCredentials(supabase, auth.caller, clientId))) {
     return Response.json({ error: 'Không có quyền sửa thông tin đăng nhập của công ty này' }, { status: 403 })
+  }
+
+  // Sửa dòng có sẵn: quyền kiểm theo công ty CỦA DÒNG ĐÓ, và không cho chuyển dòng sang công ty khác — trước đây quyền kiểm
+  // theo clientId gửi lên còn dòng sửa theo id, nên gửi id của công ty khác là kéo được dòng (kèm mật khẩu) về công ty mình.
+  let before = null
+  if (id) {
+    const r = await supabase.from('client_credentials').select('*').eq('id', id).maybeSingle()
+    before = r.data
+    if (!before) return Response.json({ error: 'Không tìm thấy thông tin cần sửa' }, { status: 404 })
+    if (before.client_id !== clientId || !(await canAccessCredentials(supabase, auth.caller, before.client_id))) {
+      return Response.json({ error: 'Không có quyền sửa thông tin đăng nhập của công ty này' }, { status: 403 })
+    }
   }
 
   const payload = {
@@ -139,8 +153,7 @@ export async function POST(request) {
 
   if (id) {
     // Update existing — diff fields against the previous row to log only what changed
-    const { data: before } = await supabase.from('client_credentials').select('*').eq('id', id).single()
-    const res = await supabase.from('client_credentials').update(payload).eq('id', id)
+    const res = await supabase.from('client_credentials').update(payload).eq('id', id).eq('client_id', clientId)
     error = res.error
     if (!error && before) {
       for (const f of ['label', 'username', 'extra', 'note']) {
@@ -199,7 +212,7 @@ export async function DELETE(request) {
 
   const { searchParams } = new URL(request.url)
   const id = searchParams.get('id')
-  const updatedBy = searchParams.get('updatedBy')
+  const updatedBy = auth.caller.staffId   // người xoá = phiên đăng nhập
   if (!id) return Response.json({ error: 'Missing id' }, { status: 400 })
 
   const supabase = getAdmin()

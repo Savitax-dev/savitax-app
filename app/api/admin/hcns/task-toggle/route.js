@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js'
 import { callerHasPermission } from '@/lib/serverAuth'
+import { coTheXemHoSoHcns } from '@/lib/phamViCongTy'
 
 function getAdmin() {
   return createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY)
@@ -17,9 +18,11 @@ export async function POST(request) {
 
   try {
     const body = await request.json()
-    const { kind, done, staffId } = body
+    const { kind, done } = body
     const supabase = getAdmin()
-    const who = staffId || auth.caller?.staffId || null
+    // Người làm = NGƯỜI ĐĂNG NHẬP. Trước đây lấy staffId trình duyệt gửi lên → ghi được việc "đã làm" dưới tên người khác,
+    // ảnh hưởng thẳng KPI / lương (rà soát mã nguồn 15/12/2026, II.11).
+    const who = auth.caller.staffId
     const stamp = done ? { done: true, done_by: who, done_at: new Date().toISOString() }
       : { done: false, done_by: null, done_at: null }
 
@@ -34,6 +37,9 @@ export async function POST(request) {
       const { hcnsClientId, templateTaskId, year, month } = body
       if (!hcnsClientId || !templateTaskId || !year || !month) {
         return Response.json({ error: 'Thiếu thông tin công việc định kỳ' }, { status: 400 })
+      }
+      if (!(await coTheXemHoSoHcns(supabase, auth.caller, hcnsClientId))) {
+        return Response.json({ error: 'Không có quyền với hồ sơ HCNS này' }, { status: 403 })
       }
       // Việc "Cập nhật số lượng nhân sự" (requires_headcount) KHÔNG tick suông được: phải kèm số
       // người (headcount) hoặc unchanged=true (giữ số gần nhất trước đó). Bỏ tích -> xoá số tháng đó.

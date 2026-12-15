@@ -28,7 +28,10 @@ export async function POST(request) {
 
   try {
     const body = await request.json()
-    const { clientId, hcnsClientId, year, month, amount, note, createdBy, periods, force, monthConfirmed } = body
+    const { clientId, hcnsClientId, year, month, amount, note, periods, force, monthConfirmed } = body
+    const createdBy = auth.caller.staffId   // người ghi = phiên đăng nhập, không nhận từ trình duyệt (rà soát mã nguồn 15/12/2026, II.10)
+    const soHopLe = v => Number.isFinite(Number(v)) && Number(v) >= 0
+    const kyHopLe = (y, m) => Number.isInteger(Number(y)) && Number.isInteger(Number(m)) && Number(y) >= 2020 && Number(y) <= 2100 && Number(m) >= 1 && Number(m) <= 12
     const supabase = getAdmin()
 
     // Resolve về đúng bản ghi HCNS, dù giao diện gọi bằng id công ty kế toán hay id HCNS.
@@ -83,6 +86,20 @@ export async function POST(request) {
             + 'Hãy ghi đúng phí của kỳ này, phần dư sẽ được trừ vào nợ tồn.',
         }, { status: 400 })
       }
+      // Ghi gộp: tối đa 24 kỳ, kỳ phải hợp lệ + không trùng, số tiền từng kỳ là số ≥ 0 và KHÔNG vượt phí của kỳ đó (trước đây
+      // nhánh này không kiểm gì — nhận cả số âm, số tuỳ ý).
+      if (periods.length > 24) return Response.json({ error: 'Ghi gộp tối đa 24 kỳ một lần' }, { status: 400 })
+      const daCo = new Set()
+      for (const p of periods) {
+        if (!kyHopLe(p?.year, p?.month)) return Response.json({ error: 'Kỳ ghi gộp không hợp lệ' }, { status: 400 })
+        const k = Number(p.year) * 12 + Number(p.month)
+        if (daCo.has(k)) return Response.json({ error: 'Kỳ ghi gộp bị trùng' }, { status: 400 })
+        daCo.add(k)
+        const f = feeAt(Number(p.year), Number(p.month))
+        if (p.amount !== undefined && (!soHopLe(p.amount) || (f.reliable && Number(p.amount) > f.fee))) {
+          return Response.json({ error: 'Số tiền kỳ ' + p.month + '/' + p.year + ' không hợp lệ (phải từ 0 tới phí của kỳ)' }, { status: 400 })
+        }
+      }
       const rows = periods.map(p => ({
         hcns_client_id: hcnsId,
         year: Number(p.year), month: Number(p.month),
@@ -110,6 +127,7 @@ export async function POST(request) {
     if (!year || !month || amount === undefined) {
       return Response.json({ error: 'Thiếu thông tin bắt buộc' }, { status: 400 })
     }
+    if (!kyHopLe(year, month) || !soHopLe(amount)) return Response.json({ error: 'Kỳ hoặc số tiền không hợp lệ (số tiền phải từ 0 trở lên)' }, { status: 400 })
     const numYear = Number(year), numMonth = Number(month), numAmount = Number(amount)
     const { fee, reliable } = feeAt(numYear, numMonth)
 
@@ -143,7 +161,10 @@ export async function POST(request) {
     })
 
     // Vượt phí và người dùng chưa xác nhận -> trả 409 để giao diện hỏi lại.
-    if (verdict.kind !== CAP_OK && verdict.kind !== CAP_UNVERIFIABLE && !force) {
+    // Ghi VƯỢT phí kỳ (force) CHỈ quản trị (anh chốt 15/12/2026 theo rà soát mã nguồn II.10) — người khác gửi force vẫn bị chặn.
+    const laQuanTri = (auth.caller.roles?.length ? auth.caller.roles : [auth.caller.role]).includes('admin')
+    if (verdict.kind !== CAP_OK && verdict.kind !== CAP_UNVERIFIABLE && !(force && laQuanTri)) {
+      if (force) return Response.json({ error: 'Số tiền vượt phí HCNS của kỳ — chỉ tài khoản quản trị được ghi vượt. ' + verdict.message }, { status: 403 })
       return Response.json({ error: verdict.message, cap: verdict }, { status: 409 })
     }
 

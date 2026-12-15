@@ -93,7 +93,9 @@ export async function POST(request) {
 
   const { data, error } = await admin.from('sales_contract_payments').insert({
     ...p, quote_id: quote.id,
-    staff_id: b.staff_id || quote.author_id || auth.caller.staffId,
+    // Người hưởng doanh số: chỉ trưởng phòng / quản trị (manage_sales_all) chọn được người khác; còn lại luôn là người lập
+    // báo giá — trước đây lấy staff_id trình duyệt gửi lên (rà soát mã nguồn 15/12/2026, III.12).
+    staff_id: (auth.perms.all && b.staff_id) || quote.author_id || auth.caller.staffId,
     created_by: auth.caller.staffId,
   }).select(PAY_COLS).single()
   if (error) return Response.json({ error: 'Chưa ghi được lần thu: ' + error.message }, { status: 500 })
@@ -117,7 +119,7 @@ export async function PATCH(request) {
 
   const p = normalizePayment(b, monthVN())
   const { data, error } = await admin.from('sales_contract_payments')
-    .update({ ...p, ...(b.staff_id ? { staff_id: b.staff_id } : {}), updated_at: new Date().toISOString() })
+    .update({ ...p, ...(auth.perms.all && b.staff_id ? { staff_id: b.staff_id } : {}), updated_at: new Date().toISOString() })
     .eq('id', b.id).select(PAY_COLS).single()
   if (error) return Response.json({ error: 'Chưa sửa được: ' + error.message }, { status: 500 })
   return Response.json({ data })

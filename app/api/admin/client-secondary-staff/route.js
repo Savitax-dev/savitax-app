@@ -66,7 +66,7 @@ export async function POST(request) {
   }
 
   const { error } = await supabase.from('client_secondary_staff')
-    .insert({ client_id: clientId, staff_id: staffId, added_by: addedBy || null })
+    .insert({ client_id: clientId, staff_id: staffId, added_by: permCheck.caller.staffId })   // người thêm = phiên đăng nhập (rà soát mã nguồn 15/12/2026, III.10)
 
   if (error) {
     if (error.code === '23505') return Response.json({ error: 'Nhân viên này đã được gán làm phụ trách phụ' }, { status: 400 })
