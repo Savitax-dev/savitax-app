@@ -9,6 +9,10 @@ function getAdmin() {
 }
 
 const fmt = (n) => Number(n || 0).toLocaleString('vi-VN')
+// MỌI giá trị chữ in vào trang phải qua esc() (báo cáo rà soát mã nguồn 15/12/2026, mục II.2): nhãn dòng phí, nội dung QR,
+// dòng thu thêm đi theo ĐƯỜNG LINK, tên / địa chỉ / người đại diện do nhân viên nhập — không lọc thì gửi quản trị một đường
+// link là chạy được mã trong phiên quản trị. Thêm chỗ in mới cũng phải bọc esc().
+const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;')
 
 // GET /api/admin/dntt?clientId=xxx&month=6&year=2026
 export async function GET(request) {
@@ -22,6 +26,9 @@ export async function GET(request) {
   // Extra rows passed from UI panel: [{desc, amount}]
   let extraRows = []
   try { extraRows = JSON.parse(searchParams.get('extra') || '[]') } catch (_) {}
+  // Chỉ nhận MẢNG các dòng { desc, amount } — thứ khác (đối tượng giả có .length…) bỏ; tối đa 20 dòng.
+  extraRows = (Array.isArray(extraRows) ? extraRows : []).filter(r => r && typeof r === 'object').slice(0, 20)
+    .map(r => ({ desc: r.desc == null ? '' : String(r.desc).slice(0, 500), amount: Number(r.amount) || 0 }))
   const b1LabelParam  = searchParams.get('b1Label')
   const b1AmountParam = searchParams.get('b1Amount')
   // Nội dung QR — nhân viên có thể sửa tay trên panel ĐNTT trước khi mở PDF; nếu không truyền
@@ -151,7 +158,7 @@ export async function GET(request) {
 <html lang="vi">
 <head>
 <meta charset="UTF-8">
-<title>ĐNTT - ${client.client_code ? client.client_code + ' - ' : ''}${client.name} - ${monthLabel}</title>
+<title>ĐNTT - ${client.client_code ? esc(client.client_code) + ' - ' : ''}${esc(client.name)} - ${esc(monthLabel)}</title>
 <style>
   *{margin:0;padding:0;box-sizing:border-box}
   body{font-family:Arial,sans-serif;font-size:10.5pt;color:#111;background:#fff}
@@ -217,13 +224,13 @@ export async function GET(request) {
 
   <div class="title">
     <h1>PHIẾU ĐỀ NGHỊ THANH TOÁN PHÍ DỊCH VỤ</h1>
-    <div class="period">${monthLabel}</div>
+    <div class="period">${esc(monthLabel)}</div>
   </div>
 
   <div class="to">
-    <b>Kính gửi:</b> ${repLine}: <b>${client.name}</b>
+    <b>Kính gửi:</b> ${esc(repLine)}: <b>${esc(client.name)}</b>
   </div>
-  <div class="mst">MST: ${client.tax_code || ''}${client.address ? ' &nbsp;|&nbsp; Địa chỉ: ' + client.address : ''}${hcnsClientId && client.client_code ? ' &nbsp;|&nbsp; Mã hồ sơ: ' + client.client_code : ''}</div>
+  <div class="mst">MST: ${esc(client.tax_code || '')}${client.address ? ' &nbsp;|&nbsp; Địa chỉ: ' + esc(client.address) : ''}${hcnsClientId && client.client_code ? ' &nbsp;|&nbsp; Mã hồ sơ: ' + esc(client.client_code) : ''}</div>
 
   <table>
     <colgroup>
@@ -248,21 +255,21 @@ export async function GET(request) {
       ${hasB1 ? `
       <tr>
         <td class="ca">B1</td>
-        <td>${b1Label}</td>
+        <td>${esc(b1Label)}</td>
         <td class="ra" id="b1amt">${fmt(baseFee)} đ</td>
         <td class="ca">${dayStr}</td><td></td>
       </tr>` : ''}
       ${hasHcns ? `
       <tr>
         <td class="ca">B${hcnsNo}</td>
-        <td>${hcnsLabel}</td>
+        <td>${esc(hcnsLabel)}</td>
         <td class="ra">${fmt(hcnsFee)} đ</td>
         <td class="ca">${dayStr}</td><td></td>
       </tr>` : ''}
       ${extraRows.map((r, i) => `
       <tr>
         <td class="ca">B${i + extraStartNo}</td>
-        <td>${r.desc || ''}</td>
+        <td>${esc(r.desc)}</td>
         <td class="ra">${r.amount ? fmt(Number(r.amount)) + ' đ' : ''}</td>
         <td class="ca">${dayStr}</td><td></td>
       </tr>`).join('')}
@@ -315,11 +322,11 @@ export async function GET(request) {
   <div class="foot">
     <!-- QR only -->
     <div class="qrbox">
-      <img src="${qrUrl}" alt="QR" style="width:120px;height:120px;display:block" onerror="this.style.display='none'"/>
+      <img src="${esc(qrUrl)}" alt="QR" style="width:120px;height:120px;display:block" onerror="this.style.display='none'"/>
       <div class="bankinfo">
         <b>ACB – 3878556868</b><br/>
         SAVITAX<br/>
-        <span style="color:#003087;font-size:7.5pt;word-break:break-all">${qrContent}</span>
+        <span style="color:#003087;font-size:7.5pt;word-break:break-all">${esc(qrContent)}</span>
       </div>
     </div>
 
@@ -327,7 +334,7 @@ export async function GET(request) {
     <div style="text-align:center;margin-right:68px">
       <div style="font-size:9pt;font-weight:bold;margin-bottom:4px">Người đề nghị</div>
       <div style="height:44px;border-bottom:1px solid #ccc;width:140px;margin:0 auto"></div>
-      <div style="font-weight:bold;font-size:10pt;margin-top:6px">${staff ? staff.full_name : ''}</div>
+      <div style="font-weight:bold;font-size:10pt;margin-top:6px">${staff ? esc(staff.full_name) : ''}</div>
     </div>
   </div>
 </div>
@@ -408,6 +415,6 @@ document.addEventListener('input', function(e) {
 </html>`
 
   return new Response(html, {
-    headers: { 'Content-Type': 'text/html; charset=utf-8' }
+    headers: { 'Content-Type': 'text/html; charset=utf-8', 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-store' }
   })
 }
