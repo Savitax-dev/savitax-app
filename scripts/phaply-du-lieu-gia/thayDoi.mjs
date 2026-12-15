@@ -36,13 +36,13 @@ export default (G, h) => {
   const ra = {
     // 1TV: đổi tên + trụ sở + người đại diện + tăng vốn + ngành + chủ sở hữu (chủ sở hữu mới ký)
     td_1tv: td('1tv', ['ten', 'dia_chi', 'dai_dien', 'tang_von', 'nganh', 'chu_so_huu', 'cap_nhat'], {
-      ...chung, nguoi_ky: 'nb', von_moi: 3000000000,
+      ...chung, von_moi: 3000000000,   // người ký: tự động (đổi chủ sở hữu → chủ sở hữu mới)
       ...ttNguoi('nb', GIAU), cn_von: 2000000000, cn_ty_le: '100%', cn_gia: 2000000000 }),
     // 1TV: chỉ bổ sung / bỏ ngành (bộ hồ sơ ngắn nhất)
     td_1tv_it: td('1tv', ['nganh'], { nganh_them: NG_THEM.slice(0, 1), nganh_bo: NG_BO, nganh_sua: NG_SUA }),
     // 2TV: thành viên mới do chuyển nhượng + đổi người đại diện (chủ tịch ký) + tăng vốn + chủ sở hữu hưởng lợi
     td_2tv: td('2tv', ['ten', 'dia_chi', 'dai_dien', 'tang_von', 'nganh', 'thanh_vien', 'cap_nhat'], {
-      ...chung, nguoi_ky: 'ct', doi_cshhl: true, tv_kieu: 'cn_moi', von_cu: 1000000000, von_moi: 1500000000,
+      ...chung, doi_cshhl: true, tv_kieu: 'cn_moi', von_cu: 1000000000, von_moi: 1500000000,   // người ký: tự động (đổi người đại diện → Chủ tịch HĐTV BÌNH)
       ...ttNguoi('cn', CUONG), cn_von_truoc: 250000000, cn_ty_le_truoc: '25%',
       ...ttNguoi('nb', GIAU), cn_von: 250000000, cn_ty_le: '25%', cn_gia: 250000000 }),
     // 2TV: chuyển nhượng giữa thành viên hiện có (chỉ đổi tỷ lệ) — không quyết định
@@ -51,7 +51,7 @@ export default (G, h) => {
       ...ttNguoi('nb', BINH), cn_von: 100000000, cn_ty_le: '10%', cn_gia: 100000000, ngay_gcn: '05/10/2026' }),
     // CP: chuyển nhượng cổ phần cho người mới + đổi trụ sở + người đại diện + tăng vốn + ngành
     td_cp: td('cp', ['dia_chi', 'dai_dien', 'tang_von', 'nganh', 'thanh_vien'], {
-      ...chung, nguoi_ky: 'ct', tv_kieu: 'cn_moi', von_moi: 600000000, so_cp_moi: 60000,
+      ...chung, tv_kieu: 'cn_moi', von_moi: 600000000, so_cp_moi: 60000,   // người ký: tự động (Chủ tịch HĐQT EM)
       ...ttNguoi('cn', EM), cn_von_truoc: 100000000, cn_cp_truoc: 10000, cn_ty_le_truoc: '25%',
       ...ttNguoi('nb', GIAU), cn_so_cp: 5000, cn_von: 50000000, cn_ty_le: '12,5%', cn_gia: 50000000 }),
     // thành viên / cổ đông là TỔ CHỨC (Mẫu 6 / 7 phần II) — chỉ đổi thành viên do chuyển nhượng giữa thành viên hiện có
@@ -59,8 +59,52 @@ export default (G, h) => {
     td_cp_tc: td('cp_tc', ['thanh_vien'], { tv_kieu: 'cn_noi_bo', ...ttNguoi('cn', BINH), ...ttNguoi('nb', CUONG), cn_so_cp: 1000, cn_von: 10000000, cn_ty_le: '2,5%', cn_gia: 10000000 }),
   }
 
+  // ─── MẪU 12 (trợ lý M, phòng pháp lý 15/12/2026 nhật ký "Thaydoi" mục 1–9) — mỗi nhánh mới của Mẫu 12 có một bộ soi tới ───
+  const THUE_DC = { so_nha: '9 Đường Mẫu Số 15', xa: 'Phường Tân Định', tinh: 'Thành phố Hồ Chí Minh' }
+  const nguoiThue = (t, p) => ({ [t + '_ho_ten']: p.ho_ten.toLocaleUpperCase('vi-VN'), [t + '_ngay_sinh']: p.ngay_sinh, [t + '_gioi_tinh']: p.gioi_tinh === 'Nữ' ? 'nu' : 'nam',
+    [t + '_so_dinh_danh']: p.so_giay_to, [t + '_dien_thoai']: p.dien_thoai || '0909000333' })
+  // 1TV chủ sở hữu là tổ chức: chỉ chỉ tiêu THÔNG BÁO (tên giấy "Thông báo…") — người đại diện theo ủy quyền, thuế (đủ 9 chỉ tiêu), CSHHL mục a)
+  ra.td_m12_1tv_tb = td('1tv_tc', ['uq_csh', 'thue', 'cshhl'], {
+    ...nguoiThue('thue_gd', HANH), ...nguoiThue('thue_kt', h.KE_TOAN), thue_dc: THUE_DC, thue_dc_dien_thoai: '0283333333', thue_dc_email: 'thue@mauthu.vn',
+    thue_ngay_bd: '01/01/2027', thue_hach_toan: 'doc_lap', thue_bctc_hn: true, thue_nam_tc_tu: '01/01', thue_nam_tc_den: '31/12', thue_lao_dong: '12',
+    thue_bot: 'khong', thue_pp_gtgt: 'khau_tru', cshhl_kieu: 'thay_doi' })
+  // 1TV chỉ mục B + C (tên giấy đủ như mẫu trắng): CCCD, địa chỉ sau sáp nhập, bổ sung GĐ / KTT + địa chỉ nhận thông báo thuế ở mục B,
+  // đổi ngành chính, hiệu đính (ngày để trống → chấm)
+  ra.td_m12_1tv_bc = td('1tv', ['nganh_chinh', 'cap_nhat', 'hieu_dinh'], {
+    b_cccd: 'Ông TRẦN VĂN AN — Người đại diện theo pháp luật, chủ sở hữu: Số định danh cá nhân 079085000111, ngày cấp 10/10/2025, nơi cấp Bộ Công an',
+    b_dc_tru_so: { so_nha: '12 Đường Mẫu Số 1', xa: 'Phường Sài Gòn', tinh: 'Thành phố Hồ Chí Minh' },
+    b_dc_nguoi: 'Ông TRẦN VĂN AN — Chủ sở hữu, người đại diện theo pháp luật: 12 Lê Lợi, Phường Sài Gòn, Thành phố Hồ Chí Minh, Việt Nam',
+    ...nguoiThue('thue_gd', HANH), ...nguoiThue('thue_kt', h.KE_TOAN), thue_dc: THUE_DC, thue_dc_email: 'thue@mauthu.vn',
+    nganh_chinh_moi: [{ ma: '7020', ten: 'Hoạt động tư vấn quản lý', chi_tiet: '', chinh: true }],
+    cap_nhat: 'Cập nhật số điện thoại liên lạc của doanh nghiệp: 0281234567.',
+    hd_sai: 'Tên người đại diện theo pháp luật: TRẦN VĂN ÂN', hd_dung: 'Tên người đại diện theo pháp luật: TRẦN VĂN AN' })
+  // 2TV có thành viên là tổ chức: giảm vốn (ô vốn hiện khi giảm, "Hình thức giảm vốn" + câu cam kết) + người đại diện theo ủy quyền + CSHHL mục b)
+  ra.td_m12_2tv_giam = td('2tv_tc', ['giam_von', 'uq_csh', 'cshhl'], {
+    von_moi: 800000000, hinh_thuc_von: 'Hoàn trả một phần vốn góp cho thành viên', cshhl_kieu: 'bo_sung', xac_nhan: true })
+  // CP: chỉ thông báo — cổ đông sáng lập + người quản lý doanh nghiệp (khối chủ sở hữu hưởng lợi mục a)
+  ra.td_m12_cp_tb = td('cp', ['co_dong_sl', 'nguoi_quan_ly'], {})
+
+  // ─── NGƯỜI KÝ + QUYẾT ĐỊNH + MẪU 13 / 15 (trợ lý K, phòng pháp lý 15/12/2026 nhật ký "Thaydoi" mục 10–14) ───
+  // 1TV: chủ sở hữu mới là TỔ CHỨC do THỪA KẾ + đổi người đại diện → Mẫu 15 mục 2, không có phần ký chủ sở hữu cũ; giấy ủy quyền / giấy đề
+  // nghị / Mẫu 13 do người đại diện theo pháp luật của tổ chức chủ sở hữu mới ký
+  ra.td_1tv_csh_tc = td('1tv', ['chu_so_huu', 'dai_dien'], {
+    ...ttNguoi('dm', HANH, { dm_chuc_danh: 'Giám đốc' }), csh_ly_do: 'thua_ke', nb_la_to_chuc: true,
+    nb_tc_ten: 'Công ty TNHH Đầu tư Mẫu Thử Ba', nb_tc_ma_so: '0399000003', nb_tc_ngay_cap: '01/02/2021',
+    nb_tc_noi_cap: 'Phòng Đăng ký kinh doanh Thành phố Hồ Chí Minh', nb_tc_dia_chi: TS, nb_tc_dien_thoai: '0286666666', nb_tc_mo_hinh: 'chu_tich',
+    nb_tc_dai_dien: 'MAI VĂN GIÀU', ...ttNguoi('nbd', GIAU), nbd_la_dd: false, nbd_von: 2000000000,
+    nbd_thoi_diem: 'Kể từ ngày được cấp Giấy chứng nhận đăng ký doanh nghiệp' })
+  // 1TV chủ sở hữu CŨ là tổ chức (người đại diện theo pháp luật của tổ chức ký Mẫu 15 phần chủ sở hữu cũ) → chủ sở hữu mới cá nhân
+  ra.td_1tv_tc_doi_csh = td('1tv_tc', ['chu_so_huu'], { csh_ly_do: 'chuyen_nhuong', ...ttNguoi('nb', GIAU), cn_von: 2000000000, cn_gia: 2000000000 })
+  // 2TV: Chủ tịch HĐTV (BÌNH) đồng thời là người đại diện bị thay → Chủ tịch MỚI (người đại diện mới HẠNH) ký; tiếp nhận thành viên mới do tăng vốn
+  ra.td_2tv_tv_moi = { ...td('2tv', ['dai_dien', 'thanh_vien', 'tang_von'], {
+    ...ttNguoi('dm', HANH, { dm_chuc_danh: 'Giám đốc' }), tv_kieu: 'tang_von', ...ttNguoi('nb', GIAU), von_moi: 1300000000,
+    hinh_thuc_von: 'Tiếp nhận thành viên mới góp thêm vốn bằng tiền Việt Nam đồng' }),
+    dai_dien: { ...BINH, chuc_danh: 'Giám đốc' }, giam_doc: { ...BINH, chuc_danh: 'Giám đốc' } }
+  // CP: chỉ đổi người đại diện; Chủ tịch HĐQT (EM) kiêm người đại diện bị thay → Chủ tịch mới ký; sau thay đổi 3 người đại diện (Mẫu 13 ghi đủ)
+  ra.td_cp_chi_dd = td('cp_nhieu_dd', ['dai_dien'], { ...ttNguoi('dm', HANH, { dm_chuc_danh: 'Chủ tịch Hội đồng quản trị' }) })
+
   // ─── hộ kinh doanh ───
-  const hkd = (nd, tt, them = {}) => ({ ...G.hkd, cty: { ...G.hkd.cty, ma_so: '0399000002' }, thu_tuc: 'thay_doi', bien_the: 'thay_doi_hkd', noi_dung_thay_doi: nd, thong_tin: tt, ...them })
+  const hkd =(nd, tt, them = {}) => ({ ...G.hkd, cty: { ...G.hkd.cty, ma_so: '0399000002' }, thu_tuc: 'thay_doi', bien_the: 'thay_doi_hkd', noi_dung_thay_doi: nd, thong_tin: tt, ...them })
   ra.td_hkd = hkd(['ten', 'dia_chi', 'tang_von', 'nganh', 'cap_nhat'], {
     co_quan_dk: 'Ủy ban nhân dân phường Bình Thạnh', ten_moi: 'HỘ KINH DOANH MẪU THỬ ĐỔI TÊN', tru_so_moi: TS, ts_dien_thoai: '0909000222',
     von_moi: 300000000, thoi_diem_von: '01/12/2026', hinh_thuc_von: 'Chủ hộ kinh doanh góp thêm vốn bằng tiền Việt Nam đồng',

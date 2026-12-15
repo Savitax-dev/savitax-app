@@ -554,6 +554,13 @@ mới mỗi đêm nên chạy lại mỗi lần), máy chủ thử `pl-dev` cổ
     + thêm cột). Mẫu 10 (`huongLoi`, duLieu.js): gián tiếp = tỷ lệ tổ chức tại công ty × ty_le_tai_tc, cộng với trực tiếp nếu trùng giấy tờ /
     họ tên (người trực tiếp KHÔNG gộp nhau), in khi tổng ≥ 25%; tổ chức ≥ 25% chưa khai ai đứng sau → hàng trống; không ai đạt → người quản
     lý DN. Bộ kiểm chuẩn có 6 ca (`test-phaply-word-chuan`).
+  - **Hồ sơ THAY ĐỔI (phòng 15/12/2026, nhật ký sheet "Thaydoi" 16 mục)**: chỉ tiêu ở `nhom.js` NOI_DUNG_THAY_DOI có `loai` ('dk' đăng ký /
+    'tb' thông báo / 'b' mục B / 'c' hiệu đính) → `td_la_dang_ky` / `td_la_thong_bao` / `td_co_muc_a` (tên Giấy đề nghị Mẫu 12 + mục A). Tab
+    Xuất hồ sơ chỉ liệt kê mẫu có `dieuKien` đúng (`mauApDung` ở xuatBo.js, route phap-nhan trả `ap_dung`). Người ký MỘT luật `hoSoThayDoi`
+    (duLieu.js → `ky_gdn_*` Giấy ủy quyền + Giấy đề nghị, `ky_m13_*`, `ky_m15_moi/cu_*`, `ky_ds_*` Mẫu 6/7; Mẫu 10 người đại diện CŨ): mặc định
+    đại diện theo pháp luật; đổi đại diện → Chủ tịch (mới) ký; đổi chủ sở hữu 1TV → chủ sở hữu MỚI ký; ô `nguoi_ky` ghi đè tay. Quyết định: MỖI
+    chỉ tiêu một Điều đánh số tự động (`qd_dieu_*`), chỉ tên / trụ sở / ngành mục A / đại diện / vốn / thành viên 2TV (`canQd`). Ô `khi` của thông
+    tin thủ tục nhận MẢNG. Ô theo dõi chuyển nhượng vốn / hiệu đính / đổi trụ sở khác cơ quan thuế + checklist `THAY_DOI` (mauMacDinh.js).
   - Danh mục: Quảng Ninh (NQ 36/2026/QH16, từ 01/9/2026) và Bắc Ninh (NQ 39/2026/QH16, từ 20/9/2026) là thành phố trực thuộc trung ương —
     tên cơ quan thuế "Thuế (cơ sở n) thành phố …" là SUY RA theo Hà Nội / TP HCM. Nạp lại demo: `phaply-nap-danh-muc.mjs --ghi`.
 - GĐ 2 (17/11/2026, `sql/57_phap_ly_phap_nhan.sql`): doanh nghiệp (cột thêm vào `legal_entities`), người `legal_people` (cả hồ sơ cá nhân

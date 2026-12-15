@@ -4,6 +4,10 @@
 // Cập nhật 25/11/2026 theo Mẫu số 6 Phụ lục I TT 121/2026/TT-BTC (bỏ dòng "Ban hành kèm theo TT 68/2025"). Khổ ngang, 14 cột; cột 13 thành viên ký, Giám đốc ký cuối.
 // Ô cột 5 bản gốc kẻ 6 ô nhỏ; ở đây là 6 đoạn trong MỘT ô — giữ mỗi thành viên một dòng bảng không tách trang (cột ký).
 // Phần I chỉ thành viên cá nhân; phần II thành viên là tổ chức + người đại diện theo ủy quyền (trống thì một hàng trống).
+// Phòng pháp lý 15/12/2026 (nhật ký "Thaydoi" mục 12): cột 5 có số định danh → cột 6, 7 trống (qt_bang / dt_bang); thời hạn góp vốn CHỈ kê
+// khai khi tăng vốn (= thời điểm hoàn thành góp vốn — để chấm viết tay), trường hợp khác để trống; thành viên có phần vốn góp không đổi
+// không bắt buộc ký cột 13; người ký cuối {ky_ds_*} = người đại diện theo pháp luật (CŨ) — chuyển đổi loại hình + đổi người đại diện:
+// Chủ tịch HĐTV của công ty sau chuyển đổi (duLieu.js hoSoThayDoi).
 @ngang
 @co 10
 @gian 60
@@ -18,7 +22,7 @@
 ^^ | ^^ | ^^ | ^^ | ^^ | ^^ | ^^ | ^^ | #c Phần vốn góp *(bằng số; VNĐ và giá trị tương đương theo đơn vị tiền nước ngoài: bằng số, loại ngoại tệ, nếu có)* | #c Tỷ lệ (%) | #c Loại tài sản, số lượng, giá trị tài sản góp vốn | ^^ | ^^ | ^^
 #c 1 | #c 2 | #c 3 | #c 4 | #c 5 | #c 6 | #c 7 | #c 8 | #c 9 | #c 10 | #c 11 | #c 12 | #c 13 | #c 14
 ---
-{#thanh_vien_cn}{stt} | {ho_ten} | {ngay_sinh} | {gioi_tinh} | {giay_to_ngan} số: // {so_giay_to} // Ngày cấp: // {ngay_cap} // Nơi cấp // {noi_cap} | {qt_bang} | {dt_bang} | {dia_chi_lien_lac} | {von_gop} | {ty_le} | {loai_tai_san} | {thoi_han_gop} | #c | {/thanh_vien_cn}
+{#thanh_vien_cn}{stt} | {ho_ten} | {ngay_sinh} | {gioi_tinh} | {giay_to_ngan} số: // {so_giay_to} // Ngày cấp: // {ngay_cap} // Nơi cấp // {noi_cap} | {qt_bang} | {dt_bang} | {dia_chi_lien_lac} | {von_gop} | {ty_le} | {loai_tai_san} | {#td_tang_von}……/……/………{/td_tang_von} | #c | {/thanh_vien_cn}
 {^co_tv_cn} | | | | | | | | | | | | | {/co_tv_cn}
 ::
 ~
@@ -29,7 +33,7 @@
 ^^ | ^^ | ^^ | ^^ | #c Phần vốn góp *(bằng số; VNĐ và giá trị tương đương theo đơn vị tiền nước ngoài: bằng số, loại ngoại tệ, nếu có)* | #c Tỷ lệ (%) | #c Loại tài sản, số lượng, giá trị tài sản góp vốn | ^^ | ^^
 #c 1 | #c 2 | #c 3 | #c 4 | #c 5 | #c 6 | #c 7 | #c 8 | #c 9
 ---
-{#thanh_vien_tc}{stt} | {ho_ten} | Mã số doanh nghiệp: {ma_so_dn} // Ngày cấp: {ngay_cap_dn} // Nơi cấp: {noi_cap_dn} | {dia_chi_thuong_tru} | {von_gop} | {ty_le} | {loai_tai_san} | {thoi_han_gop} | {#nguoi_uq}Người đại diện theo ủy quyền: {nguoi_uq}{/nguoi_uq} | {/thanh_vien_tc}
+{#thanh_vien_tc}{stt} | {ho_ten} | Mã số doanh nghiệp: {ma_so_dn} // Ngày cấp: {ngay_cap_dn} // Nơi cấp: {noi_cap_dn} | {dia_chi_thuong_tru} | {von_gop} | {ty_le} | {loai_tai_san} | {#td_tang_von}……/……/………{/td_tang_von} | {#nguoi_uq}Người đại diện theo ủy quyền: {nguoi_uq}{/nguoi_uq} | {/thanh_vien_tc}
 {^co_tv_tc} | | | | | | | | {/co_tv_tc}
 ::
 ~
@@ -46,10 +50,10 @@
 ~
 ||
 #cb ……, ngày……tháng……năm……
-#cb NGƯỜI ĐẠI DIỆN THEO PHÁP LUẬT
+#cb {ky_ds_chuc_danh}
 #ci (Ký và ghi họ tên)
 ~
 ~
 ~
-#cb {dd_ho_ten}
+#cb {ky_ds_ten}
 ::

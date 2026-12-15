@@ -4,6 +4,9 @@
 // Cập nhật 25/11/2026 theo Mẫu số 7 Phụ lục I TT 121/2026/TT-BTC (bỏ dòng "Ban hành kèm theo TT 68/2025"). Khổ ngang, 19 cột; cột 18 cổ đông ký, Giám đốc ký cuối.
 // Mọi cổ phần của cổ đông sáng lập là cổ phần phổ thông → cột 12–13 = cột 9–10; cột "……" (14–15) để trống.
 // Phần I chỉ cổ đông cá nhân; phần II cổ đông là tổ chức + người đại diện theo ủy quyền (trống thì một hàng trống).
+// Phòng pháp lý 15/12/2026 (nhật ký "Thaydoi" mục 12, áp tương tự Mẫu 6 theo chú thích của Mẫu 7): cột 5 có số định danh → cột 6, 7 trống;
+// thời hạn góp vốn KHÔNG kê khai (chú thích 4 Mẫu 7: chỉ khi thành lập); người ký cuối {ky_ds_*} = người đại diện theo pháp luật (CŨ) —
+// chuyển đổi loại hình + đổi người đại diện: Chủ tịch HĐQT của công ty sau chuyển đổi (duLieu.js hoSoThayDoi).
 @ngang
 @co 10
 @gian 60
@@ -21,7 +24,7 @@
 ^^ | ^^ | ^^ | ^^ | ^^ | ^^ | ^^ | ^^ | ^^ | ^^ | ^^ | #c Số lượng | #c Giá trị | #c Số lượng | #c Giá trị | ^^ | ^^ | ^^ | ^^
 #cb 1 | #cb 2 | #cb 3 | #cb 4 | #cb 5 | #cb 6 | #cb 7 | #cb 8 | #cb 9 | #cb 10 | #cb 11 | #cb 12 | #cb 13 | #cb 14 | #cb 15 | #cb 16 | #cb 17 | #cb 18 | #cb 19
 ---
-{#co_dong_cn}{stt} | {ho_ten} | {ngay_sinh} | {gioi_tinh} | {giay_to_ngan} số: // {so_giay_to} // Ngày cấp: // {ngay_cap} // Nơi cấp: // {noi_cap} | {qt_bang} | {dt_bang} | {dia_chi_lien_lac} | {so_co_phan} | {gia_tri_co_phan} | {ty_le} | {so_co_phan} | {gia_tri_co_phan} | #c | #c | {loai_tai_san} | {thoi_han_gop} | #c | {/co_dong_cn}
+{#co_dong_cn}{stt} | {ho_ten} | {ngay_sinh} | {gioi_tinh} | {giay_to_ngan} số: // {so_giay_to} // Ngày cấp: // {ngay_cap} // Nơi cấp: // {noi_cap} | {qt_bang} | {dt_bang} | {dia_chi_lien_lac} | {so_co_phan} | {gia_tri_co_phan} | {ty_le} | {so_co_phan} | {gia_tri_co_phan} | #c | #c | {loai_tai_san} |  | #c | {/co_dong_cn}
 {^co_cd_cn} | | | | | | | | | | | | | | | | | | {/co_cd_cn}
 ::
 ~
@@ -34,7 +37,7 @@
 ^^ | ^^ | ^^ | ^^ | ^^ | ^^ | ^^ | #c Số lượng | #c Giá trị | #c Số lượng | #c Giá trị | ^^ | ^^ | ^^
 #cb 1 | #cb 2 | #cb 3 | #cb 4 | #cb 5 | #cb 6 | #cb 7 | #cb 8 | #cb 9 | #cb 10 | #cb 11 | #cb 12 | #cb 13 | #cb 14
 ---
-{#co_dong_tc}{stt} | {ho_ten} | {dia_chi_thuong_tru} | Mã số doanh nghiệp: {ma_so_dn} // Ngày cấp: {ngay_cap_dn} // Nơi cấp: {noi_cap_dn} | {so_co_phan} | {gia_tri_co_phan} | {ty_le} | {so_co_phan} | {gia_tri_co_phan} | #c | #c | {loai_tai_san} | {thoi_han_gop} | {#nguoi_uq}Người đại diện theo ủy quyền: {nguoi_uq}{/nguoi_uq} | {/co_dong_tc}
+{#co_dong_tc}{stt} | {ho_ten} | {dia_chi_thuong_tru} | Mã số doanh nghiệp: {ma_so_dn} // Ngày cấp: {ngay_cap_dn} // Nơi cấp: {noi_cap_dn} | {so_co_phan} | {gia_tri_co_phan} | {ty_le} | {so_co_phan} | {gia_tri_co_phan} | #c | #c | {loai_tai_san} |  | {#nguoi_uq}Người đại diện theo ủy quyền: {nguoi_uq}{/nguoi_uq} | {/co_dong_tc}
 {^co_cd_tc} | | | | | | | | | | | | | {/co_cd_tc}
 ::
 ~
@@ -51,10 +54,10 @@
 ~
 ||
 #ci ……, ngày……tháng……năm……
-#cb NGƯỜI ĐẠI DIỆN THEO PHÁP LUẬT CỦA DOANH NGHIỆP
+#cb {ky_ds_chuc_danh} CỦA DOANH NGHIỆP
 #ci (Ký và ghi họ tên)
 ~
 ~
 ~
-#cb {dd_ho_ten}
+#cb {ky_ds_ten}
 ::

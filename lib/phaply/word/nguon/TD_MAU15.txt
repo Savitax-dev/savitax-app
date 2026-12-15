@@ -1,8 +1,12 @@
 // Mẫu số 15 — Giấy đề nghị đăng ký thay đổi chủ sở hữu công ty TNHH một thành viên (TT 121/2026/TT-BTC, Phụ lục I). Chữ theo bản
-// trắng chính thức. Chủ sở hữu MỚI = nhóm ô "Bên nhận chuyển nhượng / chủ sở hữu mới" (tt_nb_…); chủ sở hữu CŨ = chủ sở hữu đang
-// lưu ở hồ sơ (csh_). Bảng chỉ tiêu của phòng: chủ sở hữu mới + chủ sở hữu cũ cùng ký.
-// Chỉ in mục 1 (chủ sở hữu mới là CÁ NHÂN); mục 2 (chủ sở hữu mới là tổ chức — mô hình + bảng người đại diện theo ủy quyền) chưa
-// làm: chưa có dữ liệu tổ chức mới. Bỏ dòng đất đảo-biên giới (chỉ khi có nhà đầu tư nước ngoài).
+// trắng chính thức. Chủ sở hữu MỚI: cá nhân = nhóm ô "Bên nhận chuyển nhượng / chủ sở hữu mới" (tt_nb_…) → mục 1; TỔ CHỨC (ô nb_la_to_chuc)
+// = nhóm ô nb_tc_… + người đại diện (nbd_…) → mục 2. Chủ sở hữu CŨ = chủ sở hữu đang lưu ở hồ sơ (csh_).
+// Phòng pháp lý 15/12/2026 (nhật ký "Thaydoi" mục 14):
+//  - bảng người đại diện theo pháp luật / theo ủy quyền của chủ sở hữu: cột 5 có số định danh → cột 6, 7 để trống (qt_bang / dt_bang); người
+//    đại diện theo pháp luật KHÔNG kê khai vốn được ủy quyền; tỷ lệ = vốn được ủy quyền / tổng vốn góp của chủ sở hữu (duLieu.js m15_uq);
+//  - phần ký: cá nhân → cá nhân ký; tổ chức → người đại diện theo pháp luật của tổ chức ký (+ dòng "(ĐẠI DIỆN …)"); thừa kế (ô csh_ly_do)
+//    → KHÔNG có phần ký chủ sở hữu cũ ({#m15_co_csh_cu}). Thẻ {ky_m15_moi_*} / {ky_m15_cu_*} ở duLieu.js hoSoThayDoi.
+// Dòng đất đảo - biên giới chỉ in khi có nhà đầu tư nước ngoài (chú thích 1 của mẫu).
 #cb MẪU SỐ 15
 #ci (Ban hành kèm theo Thông tư số 121/2026/TT-BTC ngày 21 tháng 8 năm 2026
 #ci của Bộ trưởng Bộ Tài chính)
@@ -27,8 +31,12 @@
 ~
 #l Tên doanh nghiệp *(ghi bằng chữ in hoa)*: **{ten_cty}**
 #l Mã số doanh nghiệp/Mã số thuế: {ma_dn}
+{#co_ndt_nn}
+- Doanh nghiệp có Giấy chứng nhận quyền sử dụng đất tại đảo và xã, phường biên giới; xã, phường ven biển; khu vực khác có ảnh hưởng đến quốc phòng, an ninh: Có [ ] Không [ ]
+{/co_ndt_nn}
 ~
 #bk Đăng ký thay đổi chủ sở hữu công ty TNHH một thành viên với thông tin sau khi thay đổi như sau:
+{^tt_nb_la_to_chuc}
 #bk 1. Đối với chủ sở hữu là cá nhân
 #l Họ, chữ đệm và tên chủ sở hữu *(ghi bằng chữ in hoa)*: **{tt_nb_ho_ten}**
 #l Ngày, tháng, năm sinh: {tt_nb_ngay_sinh}
@@ -41,15 +49,41 @@
 #t Quốc gia: Việt Nam
 #l Điện thoại *(nếu có)*: {tt_nb_dien_thoai}{^tt_nb_dien_thoai}[..45]{/tt_nb_dien_thoai}[>50]Thư điện tử *(nếu có)*: {tt_nb_email}{^tt_nb_email}[...]{/tt_nb_email}
 *Trường hợp không có số định danh cá nhân hoặc việc kết nối giữa Cơ sở dữ liệu quốc gia về đăng ký doanh nghiệp với Cơ sở dữ liệu quốc gia về dân cư bị gián đoạn thì đề nghị kê khai các thông tin cá nhân dưới đây:*
-#l Dân tộc: [..45] Quốc tịch: [...]
-Số Hộ chiếu *(đối với cá nhân Việt Nam không có số định danh cá nhân)*/Số Hộ chiếu nước ngoài hoặc giấy tờ có giá trị thay thế hộ chiếu nước ngoài *(đối với cá nhân là người nước ngoài)*: [...]
-#l Ngày cấp: [..45] Nơi cấp: [...]
-#l Nơi thường trú: [...]
+::bang vien 100<
+Dân tộc: ……………………[>45]Quốc tịch: [...] // Số Hộ chiếu *(đối với cá nhân Việt Nam không có số định danh cá nhân)*/Số Hộ chiếu nước ngoài hoặc giấy tờ có giá trị thay thế hộ chiếu nước ngoài *(đối với cá nhân là người nước ngoài)*: [...] // Ngày cấp: ……/……/………[>45]Nơi cấp: [...] // Nơi thường trú: // Số nhà/phòng, ngách/hẻm, ngõ/kiệt, đường/phố/đại lộ, tổ/xóm/ấp/thôn: [...] // Xã/Phường/Đặc khu: [...] // Tỉnh/Thành phố trực thuộc trung ương: [...] // Quốc gia: [...]
+::
+{/tt_nb_la_to_chuc}
+{#tt_nb_la_to_chuc}
+#bk 2. Đối với chủ sở hữu là tổ chức
+#l - Thông tin về tổ chức:
+#l Tên chủ sở hữu *(ghi bằng chữ in hoa)*: **{tt_nb_tc_ten_hoa}**
+#l Mã số doanh nghiệp/Số Quyết định thành lập: {tt_nb_tc_ma_so}
+#l Ngày cấp: {tt_nb_tc_ngay_cap}{^tt_nb_tc_ngay_cap}……/……/………{/tt_nb_tc_ngay_cap}[>40]Nơi cấp: {tt_nb_tc_noi_cap}{^tt_nb_tc_noi_cap}[...]{/tt_nb_tc_noi_cap}
+#l Địa chỉ trụ sở chính:
+#t Số nhà/phòng, ngách/hẻm, ngõ/kiệt, đường/phố/đại lộ, tổ/xóm/ấp/thôn: {tt_nb_tc_dia_chi_so_nha}
+#t Xã/Phường/Đặc khu: {tt_nb_tc_dia_chi_xa}
+#t Tỉnh/Thành phố trực thuộc trung ương: {tt_nb_tc_dia_chi_tinh}
+#t Quốc gia: Việt Nam
+#l Điện thoại: {tt_nb_tc_dien_thoai}{^tt_nb_tc_dien_thoai}[..45]{/tt_nb_tc_dien_thoai}[>50]Số fax *(nếu có)*: [...]
+#l Thư điện tử *(nếu có)*: {tt_nb_tc_email}{^tt_nb_tc_email}[..45]{/tt_nb_tc_email}[>50]Website *(nếu có)*: [...]
+#l - Mô hình tổ chức công ty:
+#l Hội đồng thành viên, Giám đốc hoặc Tổng Giám đốc[>70][x:tt_nb_tc_mo_hinh_hdtv]
+#l Chủ tịch công ty, Giám đốc hoặc Tổng Giám đốc[>70][x:tt_nb_tc_mo_hinh_chu_tich]
+#lk - Thông tin về người đại diện theo pháp luật/người đại diện theo ủy quyền của chủ sở hữu:
+::bang vien 5^ 9^ 7^ 6^ 10^ 7^ 6^ 7^ 13^ 6^ 7^ 10^ 7^ co=9
+STT | Tên người đại diện theo pháp luật/ người đại diện theo uỷ quyền | Ngày, tháng, năm sinh | Giới tính | Số, ngày cấp, cơ quan cấp Giấy tờ pháp lý của cá nhân | Quốc tịch | Dân tộc | Địa chỉ liên lạc | Vốn được uỷ quyền | << | << | Chữ ký của người đại diện theo pháp luật/ người đại diện theo uỷ quyền | Ghi chú (nếu có)
+^^ | ^^ | ^^ | ^^ | ^^ | ^^ | ^^ | ^^ | Tổng giá trị vốn được đại diện (bằng số; VNĐ và giá trị tương đương theo đơn vị tiền nước ngoài, nếu có) | Tỷ lệ (%) | Thời điểm đại diện phần vốn | ^^ | ^^
+1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13
+{#m15_uq}{stt} | {ho_ten} | #c {ngay_sinh} | #c {gioi_tinh} | {giay_to_ngan} số: // {so_giay_to} // Ngày cấp: // {ngay_cap} // Nơi cấp: // {noi_cap} | #c {qt_bang} | #c {dt_bang} | {dia_chi_lien_lac} | #r {von_uy_quyen} | #c {ty_le_uq} | {thoi_diem_dai_dien} | #c | {vai_tro}{/m15_uq}
+{^m15_co_uq} | | | | | | | | | | | | {/m15_co_uq}
+::
+{/tt_nb_la_to_chuc}
 ~
 Trường hợp hồ sơ đăng ký doanh nghiệp hợp lệ, đề nghị Quý Cơ quan đăng công bố nội dung đăng ký doanh nghiệp trên Cổng thông tin quốc gia về đăng ký doanh nghiệp.
 Doanh nghiệp cam kết hoàn toàn chịu trách nhiệm trước pháp luật về tính hợp pháp, chính xác và trung thực của nội dung Giấy đề nghị này.
 Người ký tại Giấy đề nghị này cam kết là người có quyền và nghĩa vụ thực hiện thủ tục đăng ký doanh nghiệp theo quy định của pháp luật và Điều lệ công ty.
 ~
+{#m15_co_csh_cu}
 ::cot 50/50
 #cb CHỦ SỞ HỮU MỚI
 #ci (Ký và ghi họ tên)
@@ -57,7 +91,10 @@ Người ký tại Giấy đề nghị này cam kết là người có quyền v
 ~
 ~
 ~
-#cb {tt_nb_ho_ten}
+#cb {ky_m15_moi_ten}
+{#ky_m15_moi_ky_thay}
+#cb {ky_m15_moi_ky_thay}
+{/ky_m15_moi_ky_thay}
 ||
 #cb CHỦ SỞ HỮU CŨ
 #ci (Ký và ghi họ tên)
@@ -65,5 +102,25 @@ Người ký tại Giấy đề nghị này cam kết là người có quyền v
 ~
 ~
 ~
-#cb {csh_ho_ten}
+#cb {ky_m15_cu_ten}
+{#ky_m15_cu_ky_thay}
+#cb {ky_m15_cu_ky_thay}
+{/ky_m15_cu_ky_thay}
 ::
+{/m15_co_csh_cu}
+{^m15_co_csh_cu}
+::cot 40/60
+~
+||
+#cb CHỦ SỞ HỮU MỚI
+#ci (Ký và ghi họ tên)
+~
+~
+~
+~
+#cb {ky_m15_moi_ten}
+{#ky_m15_moi_ky_thay}
+#cb {ky_m15_moi_ky_thay}
+{/ky_m15_moi_ky_thay}
+::
+{/m15_co_csh_cu}

@@ -1,9 +1,11 @@
 // Mẫu số 12 — Giấy đề nghị đăng ký thay đổi nội dung GCN ĐKDN / Thông báo thay đổi nội dung đăng ký doanh nghiệp (TT 121/2026/TT-BTC,
-// Phụ lục I). Chữ theo bản trắng chính thức; cách làm theo phòng pháp lý (bảng chỉ tiêu 25/11/2026): "chỉ điền những chỉ tiêu cần
-// thay đổi, những chỉ tiêu không thay đổi sẽ ẩn/xóa đi" → mỗi trang của mẫu là một khối {#td_…} theo nội dung thay đổi đã chọn.
+// Phụ lục I). Chữ theo bản trắng chính thức; cách làm theo phòng pháp lý (bảng chỉ tiêu 25/11/2026 + nhật ký "Thaydoi" 15/12/2026):
+// "chỉ điền những chỉ tiêu cần thay đổi; chỉ tiêu nào để trống / không điền ⇒ giữ nguyên" → mỗi trang của mẫu là một khối {#td_…}.
+// Tên giấy + tên mục A theo {#td_la_dang_ky} / {#td_la_thong_bao} (duLieu.js; chỉ có mục B / C → giữ tên đủ như mẫu trắng).
+// docxtemplater không có phép HOẶC → khối nào hiện theo nhiều chỉ tiêu thì viết lồng "{#a}…{/a}{^a}{#b}…{/b}{/a}" (nội dung chép lại).
 // Bỏ hẳn (Savitax không làm): tách / sáp nhập, đất đảo-biên giới (nhà đầu tư nước ngoài), thành viên hợp danh, vốn đầu tư DNTN,
-// người đại diện theo ủy quyền của tổ chức nước ngoài, cổ đông là nhà đầu tư nước ngoài, mục C hiệu đính. Chưa in chú thích cuối trang.
-// Người ký theo ô "Người ký" (như Giấy ủy quyền).
+// cổ đông là nhà đầu tư nước ngoài. Chú thích cuối trang không in — trừ chú thích ngành nghề (phòng: giữ các lưu ý như mẫu gốc).
+// Người ký = {ky_gdn_*} (luật một chỗ ở duLieu.js hoSoThayDoi, chung với Giấy ủy quyền — phòng pháp lý 15/12/2026 mục 10).
 #cb MẪU SỐ 12
 #ci (Ban hành kèm theo Thông tư số 121/2026/TT-BTC ngày 21 tháng 8 năm 2026
 #ci của Bộ trưởng Bộ Tài chính)
@@ -22,15 +24,48 @@
 ::
 ~
 # GIẤY ĐỀ NGHỊ
+// tên giấy (nhật ký mục 1): có chỉ tiêu ĐĂNG KÝ → "Đăng ký…"; chỉ có chỉ tiêu THÔNG BÁO → "Thông báo…"; chỉ mục B / C → tên đủ
+{#td_la_dang_ky}
+#cb Đăng ký thay đổi nội dung Giấy chứng nhận đăng ký doanh nghiệp
+{/td_la_dang_ky}
+{#td_la_thong_bao}
+#cb Thông báo thay đổi nội dung đăng ký doanh nghiệp
+{/td_la_thong_bao}
+{^td_la_dang_ky}
+{^td_la_thong_bao}
+{#tt_doi_cshhl}
+#cb Thông báo thay đổi nội dung đăng ký doanh nghiệp
+{/tt_doi_cshhl}
+{^tt_doi_cshhl}
 #cb Đăng ký thay đổi nội dung Giấy chứng nhận đăng ký doanh nghiệp/
 #cb Thông báo thay đổi nội dung đăng ký doanh nghiệp
+{/tt_doi_cshhl}
+{/td_la_thong_bao}
+{/td_la_dang_ky}
 ~
 #c Kính gửi: {tt_kinh_gui}{^tt_kinh_gui}{phong_dkkd}{/tt_kinh_gui}
 ~
 #l Tên doanh nghiệp *(ghi bằng chữ in hoa)*: **{ten_cty}**
 #l Mã số doanh nghiệp/Mã số thuế: {ma_dn}
+// tiêu đề mục A chỉ in khi có chỉ tiêu in ở mục A ({td_co_muc_a}, duLieu.js) — chỉ đổi người đại diện / chủ sở hữu / mục B / C thì không
+{#td_co_muc_a}
+{#td_la_dang_ky}
 ~
-#bk A. ĐĂNG KÝ THAY ĐỔI NỘI DUNG ĐĂNG KÝ DOANH NGHIỆP/THÔNG BÁO THAY ĐỔI NỘI DUNG ĐĂNG KÝ DOANH NGHIỆP
+#bk A. ĐĂNG KÝ THAY ĐỔI NỘI DUNG ĐĂNG KÝ DOANH NGHIỆP
+{/td_la_dang_ky}
+{#td_la_thong_bao}
+~
+#bk A. THÔNG BÁO THAY ĐỔI NỘI DUNG ĐĂNG KÝ DOANH NGHIỆP
+{/td_la_thong_bao}
+{^td_la_dang_ky}
+{^td_la_thong_bao}
+{#tt_doi_cshhl}
+~
+#bk A. THÔNG BÁO THAY ĐỔI NỘI DUNG ĐĂNG KÝ DOANH NGHIỆP
+{/tt_doi_cshhl}
+{/td_la_thong_bao}
+{/td_la_dang_ky}
+{/td_co_muc_a}
 {#td_ten}
 ~
 #cbk ĐĂNG KÝ THAY ĐỔI TÊN DOANH NGHIỆP
@@ -38,6 +73,7 @@ Tên doanh nghiệp viết bằng tiếng Việt sau khi thay đổi *(ghi bằn
 Tên doanh nghiệp viết bằng tiếng nước ngoài sau khi thay đổi *(nếu có)*: {tt_ten_moi_nn}{^tt_ten_moi_nn}[...]{/tt_ten_moi_nn}
 Tên doanh nghiệp viết tắt sau khi thay đổi *(nếu có)*: {tt_ten_moi_viet_tat}{^tt_ten_moi_viet_tat}[...]{/tt_ten_moi_viet_tat}
 {/td_ten}
+// trụ sở (nhật ký mục 2): điện thoại / fax / thư điện tử / website giữ nguyên thì để TRỐNG (không in số cũ); câu cam kết đúng chữ phòng ghi
 {#td_dia_chi}
 ~
 #cbk ĐĂNG KÝ THAY ĐỔI ĐỊA CHỈ TRỤ SỞ CHÍNH
@@ -45,14 +81,15 @@ Tên doanh nghiệp viết tắt sau khi thay đổi *(nếu có)*: {tt_ten_moi_
 #l Số nhà/phòng, ngách/hẻm, ngõ/kiệt, đường/phố/đại lộ, tổ/xóm/ấp/thôn: {tt_tru_so_moi_so_nha}
 #l Xã/Phường/Đặc khu: {tt_tru_so_moi_xa}
 #l Tỉnh/Thành phố trực thuộc trung ương: {tt_tru_so_moi_tinh}
-#l Điện thoại: {tt_ts_dien_thoai}{^tt_ts_dien_thoai}{cty_dien_thoai}{^cty_dien_thoai}[..45]{/cty_dien_thoai}{/tt_ts_dien_thoai}[>50]Số fax *(nếu có)*: {cty_fax}{^cty_fax}[...]{/cty_fax}
-#l Thư điện tử *(nếu có)*: {tt_ts_email}{^tt_ts_email}{cty_email}{^cty_email}[..45]{/cty_email}{/tt_ts_email}[>50]Website *(nếu có)*: {cty_website}{^cty_website}[...]{/cty_website}
+#l Điện thoại: {tt_ts_dien_thoai}[>50]Số fax *(nếu có)*: {tt_ts_fax}
+#l Thư điện tử *(nếu có)*: {tt_ts_email}[>50]Website *(nếu có)*: {tt_ts_website}
 [x:tt_dc_thue_cung] Đồng thời thay đổi địa chỉ nhận thông báo thuế *(Đánh dấu X vào ô vuông nếu doanh nghiệp thay đổi địa chỉ nhận thông báo thuế tương ứng với địa chỉ trụ sở chính)*.
 - Doanh nghiệp nằm trong *(Doanh nghiệp phải đánh dấu X vào ô vuông tương ứng với khu công nghệ cao nếu nộp hồ sơ tới Ban quản lý khu công nghệ cao)*:
 #t Khu công nghiệp [ ][>40]Khu chế xuất [ ][>65]Khu kinh tế [ ]
 #t Khu công nghệ cao [ ]
-Doanh nghiệp/chủ doanh nghiệp tư nhân cam kết trụ sở doanh nghiệp thuộc quyền sử dụng hợp pháp của doanh nghiệp/chủ doanh nghiệp tư nhân và được sử dụng đúng mục đích theo quy định của pháp luật.
+Doanh nghiệp tư nhân cam kết trụ sở doanh nghiệp thuộc quyền sử dụng hợp pháp của doanh nghiệp và được sử dụng đúng mục đích theo quy định của pháp luật.
 {/td_dia_chi}
+// thành viên công ty TNHH (nhật ký mục 3): chỉ giữ câu "Trường hợp thay đổi thành viên công ty TNHH … Gửi kèm."
 {#td_thanh_vien}
 {#la_2tv}
 {^tt_tv_kieu_cn_noi_bo}
@@ -62,6 +99,8 @@ Trường hợp thay đổi thành viên công ty TNHH: *(kê khai Danh sách th
 {/tt_tv_kieu_cn_noi_bo}
 {/la_2tv}
 {/td_thanh_vien}
+// vốn (nhật ký mục 4): thời điểm thay đổi vốn để chấm viết tay; "Hình thức tăng vốn" / "Hình thức giảm vốn"; câu cam kết thanh toán nợ
+// CHỈ khi giảm vốn. Hai khối tăng / giảm cùng bố cục mẫu trắng (chép lại vì không có phép HOẶC).
 {#td_tang_von}
 ~
 #cbk ĐĂNG KÝ THAY ĐỔI VỐN ĐIỀU LỆ, PHẦN VỐN GÓP, TỶ LỆ PHẦN VỐN GÓP
@@ -70,8 +109,8 @@ Vốn điều lệ đã đăng ký *(bằng số, bằng chữ, VNĐ)*: {tt_von_
 Vốn điều lệ sau khi thay đổi *(bằng số, bằng chữ, VNĐ)*: **{tt_von_moi} đồng** *({tt_von_moi_chu} đồng)*
 #l Giá trị tương đương theo đơn vị tiền nước ngoài *(nếu có, ghi bằng số, loại ngoại tệ)*: [...]
 Có hiển thị thông tin về giá trị tương đương theo đơn vị tiền tệ nước ngoài trên Giấy chứng nhận đăng ký doanh nghiệp hay không? Có [ ] Không [ ]
-#l Thời điểm thay đổi vốn: {tt_thoi_diem_von}
-#l Hình thức tăng, giảm vốn: {tt_hinh_thuc_von}
+#l Thời điểm thay đổi vốn: …./…../……
+#l Hình thức tăng vốn: {tt_hinh_thuc_von}{^tt_hinh_thuc_von}[...]{/tt_hinh_thuc_von}
 #lk Nguồn vốn điều lệ sau khi thay đổi vốn điều lệ:
 ::bang vien 40< 40^ 20^
 #c Loại nguồn vốn | #c Số tiền *(bằng số; VNĐ và giá trị tương đương theo đơn vị tiền nước ngoài, nếu có)* | #c Tỷ lệ (%)
@@ -91,11 +130,12 @@ Vốn khác | #c | #c
 #c 3 | Vàng | #c | #c
 #c 4 | Quyền sử dụng đất | #c | #c
 #c 5 | Quyền sở hữu trí tuệ | #c | #c
-#c 6 | Các tài sản khác *(ghi rõ loại tài sản, số lượng và giá trị còn lại của mỗi loại tài sản)* | #c | #c
+#c 6 | Các tài sản khác *(ghi rõ loại tài sản, số lượng và giá trị còn lại của mỗi loại tài sản, có thể lập thành danh mục riêng kèm theo hồ sơ đăng ký doanh nghiệp)* | #c | #c
 #cb Tổng số | << | #cb {tt_von_moi} | #cb 100%
 ::
 {#la_cp}
-#lk Thông tin về cổ phần: Mệnh giá cổ phần: {menh_gia} đồng
+#lk Thông tin về cổ phần *(chỉ kê khai đối với công ty cổ phần)*:
+#lk Mệnh giá cổ phần: {menh_gia} đồng
 ::bang vien 8^ 37< 17^ 21^ 17^
 #c STT | #c Loại cổ phần | #c Số lượng | #c Giá trị *(bằng số, VNĐ)* | #c Tỉ lệ so với vốn điều lệ (%)
 ---
@@ -108,22 +148,30 @@ Vốn khác | #c | #c
 ::
 {/la_cp}
 {#la_2tv}
-**2. Đăng ký thay đổi phần vốn góp, tỷ lệ phần vốn góp công ty TNHH:** **Gửi kèm.** Kê khai phần vốn góp, tỷ lệ phần vốn góp mới của thành viên công ty TNHH hai thành viên trở lên theo Mẫu số 6 Phụ lục I ban hành kèm theo Thông tư này. *(Đối với thành viên có phần vốn góp không thay đổi, trong danh sách thành viên không bắt buộc phải có chữ ký của thành viên đó).*
+**2. Đăng ký thay đổi phần vốn góp, tỷ lệ phần vốn góp công ty TNHH:** **Gửi kèm.**
+Kê khai phần vốn góp, tỷ lệ phần vốn góp mới của thành viên công ty TNHH hai thành viên trở lên theo Mẫu số 6 Phụ lục I ban hành kèm theo Thông tư này.
+*(Đối với thành viên có phần vốn góp không thay đổi, trong danh sách thành viên không bắt buộc phải có chữ ký của thành viên đó).*
 {/la_2tv}
 {/td_tang_von}
+{^td_tang_von}
 {#td_giam_von}
 ~
 #cbk ĐĂNG KÝ THAY ĐỔI VỐN ĐIỀU LỆ, PHẦN VỐN GÓP, TỶ LỆ PHẦN VỐN GÓP
 #bk 1. Đăng ký thay đổi vốn điều lệ của công ty:
 Vốn điều lệ đã đăng ký *(bằng số, bằng chữ, VNĐ)*: {tt_von_cu}{^tt_von_cu}{von_dieu_le}{/tt_von_cu} đồng *({#tt_von_cu}{tt_von_cu_chu} đồng{/tt_von_cu}{^tt_von_cu}{von_dieu_le_chu}{/tt_von_cu})*
 Vốn điều lệ sau khi thay đổi *(bằng số, bằng chữ, VNĐ)*: **{tt_von_moi} đồng** *({tt_von_moi_chu} đồng)*
-#l Thời điểm thay đổi vốn: {tt_thoi_diem_von}
-#l Hình thức tăng, giảm vốn: {tt_hinh_thuc_von}
+#l Giá trị tương đương theo đơn vị tiền nước ngoài *(nếu có, ghi bằng số, loại ngoại tệ)*: [...]
+Có hiển thị thông tin về giá trị tương đương theo đơn vị tiền tệ nước ngoài trên Giấy chứng nhận đăng ký doanh nghiệp hay không? Có [ ] Không [ ]
+#l Thời điểm thay đổi vốn: …./…../……
+#l Hình thức giảm vốn: {tt_hinh_thuc_von}{^tt_hinh_thuc_von}[...]{/tt_hinh_thuc_von}
 #lk Nguồn vốn điều lệ sau khi thay đổi vốn điều lệ:
 ::bang vien 40< 40^ 20^
-#c Loại nguồn vốn | #c Số tiền *(bằng số, VNĐ)* | #c Tỷ lệ (%)
+#c Loại nguồn vốn | #c Số tiền *(bằng số; VNĐ và giá trị tương đương theo đơn vị tiền nước ngoài, nếu có)* | #c Tỷ lệ (%)
 ---
+Vốn ngân sách nhà nước | #c | #c
 Vốn tư nhân | {tt_von_moi} | 100%
+Vốn nước ngoài | #c | #c
+Vốn khác | #c | #c
 #b Tổng cộng | #cb {tt_von_moi} | #cb 100%
 ::
 #lk Tài sản góp vốn sau khi thay đổi vốn điều lệ:
@@ -131,72 +179,281 @@ Vốn tư nhân | {tt_von_moi} | 100%
 #c STT | #c Tài sản góp vốn | #c Giá trị vốn của từng tài sản trong vốn điều lệ *(bằng số, VNĐ)* | #c Tỷ lệ (%)
 ---
 #c 1 | Đồng Việt Nam | #c {tt_von_moi} | #c 100%
+#c 2 | Ngoại tệ tự do chuyển đổi *(ghi rõ loại ngoại tệ, số tiền được góp bằng mỗi loại ngoại tệ)* | #c | #c
+#c 3 | Vàng | #c | #c
+#c 4 | Quyền sử dụng đất | #c | #c
+#c 5 | Quyền sở hữu trí tuệ | #c | #c
+#c 6 | Các tài sản khác *(ghi rõ loại tài sản, số lượng và giá trị còn lại của mỗi loại tài sản, có thể lập thành danh mục riêng kèm theo hồ sơ đăng ký doanh nghiệp)* | #c | #c
 #cb Tổng số | << | #cb {tt_von_moi} | #cb 100%
 ::
 {#la_cp}
-#l Thông tin về cổ phần: Mệnh giá cổ phần: {menh_gia} đồng; cổ phần phổ thông: {tt_so_cp_moi} cổ phần, giá trị {tt_von_moi} đồng, 100% vốn điều lệ.
+#lk Thông tin về cổ phần *(chỉ kê khai đối với công ty cổ phần)*:
+#lk Mệnh giá cổ phần: {menh_gia} đồng
+::bang vien 8^ 37< 17^ 21^ 17^
+#c STT | #c Loại cổ phần | #c Số lượng | #c Giá trị *(bằng số, VNĐ)* | #c Tỉ lệ so với vốn điều lệ (%)
+---
+#c 1 | Cổ phần phổ thông | #c {tt_so_cp_moi} | #c {tt_von_moi} | #c 100%
+#c 2 | Cổ phần ưu đãi biểu quyết | #c | #c | #c
+#c 3 | Cổ phần ưu đãi cổ tức | #c | #c | #c
+#c 4 | Cổ phần ưu đãi hoàn lại | #c | #c | #c
+#c 5 | Các cổ phần ưu đãi khác | #c | #c | #c
+#cb Tổng số | << | #cb {tt_so_cp_moi} | #cb {tt_von_moi} | #cb 100%
+::
 {/la_cp}
+{#la_2tv}
+**2. Đăng ký thay đổi phần vốn góp, tỷ lệ phần vốn góp công ty TNHH:** **Gửi kèm.**
+Kê khai phần vốn góp, tỷ lệ phần vốn góp mới của thành viên công ty TNHH hai thành viên trở lên theo Mẫu số 6 Phụ lục I ban hành kèm theo Thông tư này.
+*(Đối với thành viên có phần vốn góp không thay đổi, trong danh sách thành viên không bắt buộc phải có chữ ký của thành viên đó).*
+{/la_2tv}
 Doanh nghiệp cam kết bảo đảm thanh toán đủ các khoản nợ và các nghĩa vụ tài sản khác sau khi giảm vốn.
 {/td_giam_von}
+{/td_tang_von}
+// 2TV chuyển nhượng giữa thành viên hiện có (chỉ đổi tỷ lệ), không đổi vốn điều lệ → chỉ phần 2 của trang vốn
 {#la_2tv}
 {#td_thanh_vien}
 {#tt_tv_kieu_cn_noi_bo}
+{^td_tang_von}
+{^td_giam_von}
 ~
 #cbk ĐĂNG KÝ THAY ĐỔI VỐN ĐIỀU LỆ, PHẦN VỐN GÓP, TỶ LỆ PHẦN VỐN GÓP
-**2. Đăng ký thay đổi phần vốn góp, tỷ lệ phần vốn góp công ty TNHH:** **Gửi kèm.** Kê khai phần vốn góp, tỷ lệ phần vốn góp mới của thành viên công ty TNHH hai thành viên trở lên theo Mẫu số 6 Phụ lục I ban hành kèm theo Thông tư này. *(Đối với thành viên có phần vốn góp không thay đổi, trong danh sách thành viên không bắt buộc phải có chữ ký của thành viên đó).*
+**2. Đăng ký thay đổi phần vốn góp, tỷ lệ phần vốn góp công ty TNHH:** **Gửi kèm.**
+Kê khai phần vốn góp, tỷ lệ phần vốn góp mới của thành viên công ty TNHH hai thành viên trở lên theo Mẫu số 6 Phụ lục I ban hành kèm theo Thông tư này.
+*(Đối với thành viên có phần vốn góp không thay đổi, trong danh sách thành viên không bắt buộc phải có chữ ký của thành viên đó).*
+{/td_giam_von}
+{/td_tang_von}
 {/tt_tv_kieu_cn_noi_bo}
 {/td_thanh_vien}
 {/la_2tv}
+// ngành (nhật ký mục 5): mục nào trống thì in MỘT hàng trống; giữ nguyên chữ hướng dẫn + Lưu ý + chú thích như mẫu gốc
 {#td_nganh}
 ~
-#cbk THÔNG BÁO THAY ĐỔI NGÀNH, NGHỀ KINH DOANH
-#lk 1. Bổ sung ngành, nghề kinh doanh sau:
-::bang vien 8^ 57< 13^ 22^
-#c STT | #c Tên ngành, nghề kinh doanh được bổ sung | #c Mã ngành | #c Ngành, nghề kinh doanh chính
+#cbk THÔNG BÁO THAY ĐỔI NGÀNH, NGHỀ KINH DOANH¹
+1. Bổ sung ngành, nghề kinh doanh sau *(kê khai trong trường hợp doanh nghiệp thông báo bổ sung ngành, nghề kinh doanh vào danh sách ngành, nghề kinh doanh đã đăng ký với cơ quan đăng ký kinh doanh)*:
+::bang vien 8^ 46< 12^ 34^
+#c STT | #c Tên ngành, nghề kinh doanh được bổ sung | #c Mã ngành | #c Ngành, nghề kinh doanh chính *(Trường hợp ngành, nghề kinh doanh được bổ sung là ngành, nghề kinh doanh chính thì đánh dấu X để chọn một trong các ngành, nghề đã kê khai)*
 ---
 {#tt_nganh_them}{stt} | {ten} | #c {ma} | #c {chinh}{/tt_nganh_them}
+{^tt_nganh_them} | | | {/tt_nganh_them}
 ::
 ~
-#lk 2. Bỏ ngành, nghề kinh doanh sau:
-::bang vien 8^ 57< 13^ 22^
+2. Bỏ ngành, nghề kinh doanh sau *(kê khai trong trường hợp doanh nghiệp thông báo bỏ ngành, nghề kinh doanh khỏi danh sách ngành, nghề kinh doanh đã đăng ký với cơ quan đăng ký kinh doanh)*:
+::bang vien 8^ 46< 12^ 34^
 #c STT | #c Tên ngành, nghề kinh doanh được bỏ khỏi danh sách đã đăng ký | #c Mã ngành | #c Ghi chú
 ---
 {#tt_nganh_bo}{stt} | {ten} | #c {ma} | {/tt_nganh_bo}
+{^tt_nganh_bo} | | | {/tt_nganh_bo}
 ::
 ~
-#lk 3. Sửa đổi chi tiết ngành, nghề kinh doanh sau:
-::bang vien 8^ 57< 13^ 22^
-#c STT | #c Tên ngành, nghề kinh doanh được sửa đổi chi tiết | #c Mã ngành | #c Ngành, nghề kinh doanh chính
+3. Sửa đổi chi tiết ngành, nghề kinh doanh sau *(kê khai trong trường hợp doanh nghiệp thông báo thay đổi nội dung chi tiết của ngành, nghề kinh doanh đã đăng ký với cơ quan đăng ký kinh doanh)*:
+::bang vien 8^ 46< 12^ 34^
+#c STT | #c Tên ngành, nghề kinh doanh được sửa đổi chi tiết | #c Mã ngành | #c Ngành, nghề kinh doanh chính *(Trường hợp ngành, nghề kinh doanh được sửa đổi là ngành, nghề kinh doanh chính thì đánh dấu X để chọn một trong các ngành, nghề đã kê khai)*
 ---
 {#tt_nganh_sua}{stt} | {ten} | #c {ma} | #c {chinh}{/tt_nganh_sua}
+{^tt_nganh_sua} | | | {/tt_nganh_sua}
 ::
 ~
 Doanh nghiệp cam kết đáp ứng điều kiện tiếp cận thị trường đối với các ngành nghề thuộc Danh mục ngành, nghề hạn chế tiếp cận thị trường đối với nhà đầu tư nước ngoài theo quy định của pháp luật về đầu tư.
+#bk Lưu ý:
+- Trường hợp doanh nghiệp thay đổi ngành, nghề kinh doanh từ ngành này sang ngành khác, doanh nghiệp kê khai đồng thời tại mục 1, 2 nêu trên, cụ thể như sau: kê khai ngành, nghề kinh doanh mới tại mục 1; kê khai ngành, nghề kinh doanh cũ tại mục 2.
+- Trường hợp doanh nghiệp thay đổi ngành, nghề kinh doanh chính từ ngành này sang ngành khác nhưng không thay đổi danh sách ngành, nghề kinh doanh đã đăng ký, doanh nghiệp thực hiện cập nhật, bổ sung thông tin đăng ký doanh nghiệp theo quy định tại khoản 1 Điều 57 Nghị định số 168/2025/NĐ-CP ngày 30/6/2025 của Chính phủ về đăng ký doanh nghiệp.
+- Trường hợp chỉ bỏ ngành, nghề kinh doanh chính mà không bổ sung thêm ngành, nghề kinh doanh mới và chọn một ngành, nghề kinh doanh khác trong số các ngành, nghề kinh doanh còn lại đã đăng ký làm ngành, nghề kinh doanh chính thì đồng thời kê khai tại mục 2, 3 nêu trên, cụ thể như sau: kê khai ngành, nghề kinh doanh bị bỏ tại mục 2; kê khai ngành, nghề kinh doanh chính mới tại mục 3.
+#lk10 -----------------------------------
+#lk10 ¹ - Doanh nghiệp có quyền tự do kinh doanh trong những ngành, nghề mà luật không cấm;
+#lk10 - Các ngành, nghề cấm đầu tư kinh doanh quy định tại Điều 6 Luật Đầu tư;
+#l10 - Đối với những ngành, nghề đầu tư kinh doanh có điều kiện được quy định tại các văn bản quy phạm pháp luật khác, ngành, nghề kinh doanh được ghi theo ngành, nghề quy định tại các văn bản quy phạm pháp luật đó. Doanh nghiệp chỉ được kinh doanh khi có đủ điều kiện theo quy định.
 {/td_nganh}
+// người đại diện theo ủy quyền của chủ sở hữu / thành viên là tổ chức (chỉ tiêu uq_csh) — danh sách SAU thay đổi lấy ở tab Người
+// (dai_dien_uq: 1TV = chủ sở hữu là tổ chức, 2TV = thành viên là tổ chức; tỷ lệ = trên phần vốn của tổ chức đó)
+{#td_uq_csh}
+~
+#cbk THÔNG BÁO THAY ĐỔI NGƯỜI ĐẠI DIỆN THEO ỦY QUYỀN CỦA CHỦ SỞ HỮU/THÀNH VIÊN CÔNG TY TRÁCH NHIỆM HỮU HẠN LÀ TỔ CHỨC/CỔ ĐÔNG LÀ TỔ CHỨC NƯỚC NGOÀI
+#lk Thông tin về người đại diện theo ủy quyền sau khi thay đổi:
+::bang vien 4^ 9< 9< 7^ 5^ 10< 6^ 5^ 9< 9^ 5^ 8< 7^ 7^ co=8
+#c STT | #c Chủ sở hữu/Thành viên công ty TNHH/ Cổ đông là nhà đầu tư nước ngoài là tổ chức | #c Tên người đại diện theo ủy quyền | #c Ngày, tháng, năm sinh | #c Giới tính | #c Số, ngày cấp, cơ quan cấp Giấy tờ pháp lý của cá nhân | #c Quốc tịch | #c Dân tộc | #c Địa chỉ liên lạc | #c Vốn được ủy quyền | << | << | #c Chữ ký của người đại diện theo ủy quyền | #c Ghi chú (nếu có)
+^^ | ^^ | ^^ | ^^ | ^^ | ^^ | ^^ | ^^ | ^^ | #c Tổng giá trị vốn được đại diện *(bằng số; VNĐ và giá trị tương đương theo đơn vị tiền nước ngoài, nếu có)* | #c Tỷ lệ (%) | #c Thời điểm đại diện phần vốn | ^^ | ^^
+#c 1 | #c 2 | #c 3 | #c 4 | #c 5 | #c 6 | #c 7 | #c 8 | #c 9 | #c 10 | #c 11 | #c 12 | #c 13 | #c 14
+---
+{#dai_dien_uq}{stt} | {cua_ten} | {ho_ten} | {ngay_sinh} | {gioi_tinh} | {giay_to_ngan} số: // {so_giay_to} // Ngày cấp: // {ngay_cap} // Nơi cấp: // {noi_cap} | {qt_bang} | {dt_bang} | {dia_chi_lien_lac} | {von_uy_quyen} | {ty_le_uq} | {thoi_diem_dai_dien} | #c | {/dai_dien_uq}
+{^co_nguoi_uq} | | | | | | | | | | | | | {/co_nguoi_uq}
+::
+{/td_uq_csh}
+// cổ đông sáng lập (công ty cổ phần): chỉ tiêu co_dong_sl HOẶC thay đổi cổ đông
 {#la_cp}
+{#td_co_dong_sl}
+~
+#cbk THÔNG BÁO THAY ĐỔI CỔ ĐÔNG SÁNG LẬP
+Trường hợp thay đổi cổ đông sáng lập *(kê khai theo Mẫu số 7 Phụ lục I ban hành kèm theo Thông tư này)*: **Gửi kèm** *(Đối với cổ đông sáng lập có phần vốn góp không thay đổi, trong danh sách cổ đông sáng lập không bắt buộc phải có chữ ký của cổ đông sáng lập đó)*.
+Doanh nghiệp cam kết đáp ứng điều kiện tiếp cận thị trường đối với các ngành nghề thuộc Danh mục ngành, nghề hạn chế tiếp cận thị trường đối với nhà đầu tư nước ngoài theo quy định của pháp luật về đầu tư.
+{/td_co_dong_sl}
+{^td_co_dong_sl}
 {#td_thanh_vien}
 ~
 #cbk THÔNG BÁO THAY ĐỔI CỔ ĐÔNG SÁNG LẬP
 Trường hợp thay đổi cổ đông sáng lập *(kê khai theo Mẫu số 7 Phụ lục I ban hành kèm theo Thông tư này)*: **Gửi kèm** *(Đối với cổ đông sáng lập có phần vốn góp không thay đổi, trong danh sách cổ đông sáng lập không bắt buộc phải có chữ ký của cổ đông sáng lập đó)*.
+Doanh nghiệp cam kết đáp ứng điều kiện tiếp cận thị trường đối với các ngành nghề thuộc Danh mục ngành, nghề hạn chế tiếp cận thị trường đối với nhà đầu tư nước ngoài theo quy định của pháp luật về đầu tư.
 {/td_thanh_vien}
+{/td_co_dong_sl}
 {/la_cp}
-{#td_thanh_vien}
+// thông tin đăng ký thuế (nhật ký mục 6): đổi chỉ tiêu nào điền chỉ tiêu đó; không đổi thì để chấm, không tích
+{#td_thue}
 ~
+#cbk THÔNG BÁO THAY ĐỔI THÔNG TIN ĐĂNG KÝ THUẾ
+::bang vien 8^ 92<
+#c STT | #c Các chỉ tiêu thông tin đăng ký thuế
+---
+#c 1 | Thông tin về Giám đốc/Tổng giám đốc *(nếu có)*: // Họ, chữ đệm và tên Giám đốc/Tổng giám đốc: {tt_thue_gd_ho_ten}{^tt_thue_gd_ho_ten}……………………………{/tt_thue_gd_ho_ten} // Ngày, tháng, năm sinh: {tt_thue_gd_ngay_sinh}{^tt_thue_gd_ngay_sinh}....../....../......{/tt_thue_gd_ngay_sinh} // Giới tính: {tt_thue_gd_gioi_tinh}{^tt_thue_gd_gioi_tinh}…………{/tt_thue_gd_gioi_tinh} // Số định danh cá nhân: {tt_thue_gd_so_dinh_danh}{^tt_thue_gd_so_dinh_danh}……………………………{/tt_thue_gd_so_dinh_danh} // Điện thoại: {tt_thue_gd_dien_thoai}{^tt_thue_gd_dien_thoai}……………………………{/tt_thue_gd_dien_thoai}
+#c 2 | Thông tin về Kế toán trưởng/Phụ trách kế toán *(nếu có)*: // Họ, chữ đệm và tên Kế toán trưởng/Phụ trách kế toán: {tt_thue_kt_ho_ten}{^tt_thue_kt_ho_ten}……………………………{/tt_thue_kt_ho_ten} // Ngày, tháng, năm sinh: {tt_thue_kt_ngay_sinh}{^tt_thue_kt_ngay_sinh}....../....../......{/tt_thue_kt_ngay_sinh} // Giới tính: {tt_thue_kt_gioi_tinh}{^tt_thue_kt_gioi_tinh}…………{/tt_thue_kt_gioi_tinh} // Số định danh cá nhân: {tt_thue_kt_so_dinh_danh}{^tt_thue_kt_so_dinh_danh}……………………………{/tt_thue_kt_so_dinh_danh} // Điện thoại: {tt_thue_kt_dien_thoai}{^tt_thue_kt_dien_thoai}……………………………{/tt_thue_kt_dien_thoai}
+#c 3 | Địa chỉ nhận thông báo thuế: // Số nhà/phòng, ngách/hẻm, ngõ/kiệt, đường/phố/đại lộ, tổ/xóm/ấp/thôn: {tt_thue_dc_so_nha}{^tt_thue_dc_so_nha}…………………{/tt_thue_dc_so_nha} // Xã/Phường/Đặc khu: {tt_thue_dc_xa}{^tt_thue_dc_xa}……………………………{/tt_thue_dc_xa} // Tỉnh/Thành phố trực thuộc trung ương: {tt_thue_dc_tinh}{^tt_thue_dc_tinh}……………………{/tt_thue_dc_tinh} // Điện thoại *(nếu có)*: {tt_thue_dc_dien_thoai}{^tt_thue_dc_dien_thoai}…………………{/tt_thue_dc_dien_thoai} Số fax *(nếu có)*: {tt_thue_dc_fax}{^tt_thue_dc_fax}…………………{/tt_thue_dc_fax} // Thư điện tử *(nếu có)*: {tt_thue_dc_email}{^tt_thue_dc_email}……………………………{/tt_thue_dc_email}
+#c 4 | Ngày bắt đầu hoạt động: {tt_thue_ngay_bd}{^tt_thue_ngay_bd}...../...../.......{/tt_thue_ngay_bd}
+#c 5 | Hình thức hạch toán *(Đánh dấu X vào một trong hai ô "Hạch toán độc lập" hoặc "Hạch toán phụ thuộc". Trường hợp chọn ô "Hạch toán độc lập" mà thuộc đối tượng phải lập và gửi báo cáo tài chính hợp nhất cho cơ quan có thẩm quyền theo quy định thì chọn thêm ô "Có báo cáo tài chính hợp nhất")*: // Hạch toán độc lập [x:tt_thue_hach_toan_doc_lap]    Có báo cáo tài chính hợp nhất [x:tt_thue_bctc_hn] // Hạch toán phụ thuộc [x:tt_thue_hach_toan_phu_thuoc]
+#c 6 | Năm tài chính: // Áp dụng từ ngày {tt_thue_nam_tc_tu}{^tt_thue_nam_tc_tu}........./........{/tt_thue_nam_tc_tu} đến ngày {tt_thue_nam_tc_den}{^tt_thue_nam_tc_den}......../.........{/tt_thue_nam_tc_den} // *(Ghi ngày, tháng bắt đầu và kết thúc niên độ kế toán)*
+#c 7 | Tổng số lao động: {tt_thue_lao_dong}{^tt_thue_lao_dong}……………………………{/tt_thue_lao_dong}
+#c 8 | Có hoạt động theo dự án BOT/BTO/BT/BOO, BLT, BTL, O&M không? // Có [x:tt_thue_bot_co]    Không [x:tt_thue_bot_khong]
+#c 9 | Phương pháp tính thuế GTGT *(chọn 1 trong 4 phương pháp)*: // Khấu trừ [x:tt_thue_pp_gtgt_khau_tru] // Trực tiếp trên GTGT [x:tt_thue_pp_gtgt_truc_tiep_gtgt] // Trực tiếp trên doanh số [x:tt_thue_pp_gtgt_truc_tiep_doanh_so] // Không phải nộp thuế GTGT [x:tt_thue_pp_gtgt_khong_nop]
+::
+{/td_thue}
+// chủ sở hữu hưởng lợi (nhật ký mục 7): ô "Chủ sở hữu hưởng lợi" (cshhl_kieu) — đã có → tên a) + chỉ mục a); chưa có → tên b) + chỉ mục b).
+// Hiện khi chỉ tiêu cshhl HOẶC ô cũ doi_cshhl HOẶC thay đổi thành viên / cổ đông HOẶC người quản lý (kèm Mẫu 10) — chép lại theo từng cờ.
+{#td_cshhl}
+~
+{#tt_cshhl_kieu_bo_sung}
+#cbk THÔNG BÁO THAY ĐỔI THÔNG TIN ĐỂ XÁC ĐỊNH CHỦ SỞ HỮU HƯỞNG LỢI
+b) Đối với doanh nghiệp được thành lập trước ngày 01/7/2025, doanh nghiệp bổ sung thông tin về chủ sở hữu hưởng lợi của doanh nghiệp theo quy định tại khoản 1 Điều 3 Luật số 76/2025/QH15 ngày 17/6/2025 sửa đổi, bổ sung một số điều của Luật Doanh nghiệp *(kê khai theo Mẫu số 10 Phụ lục I ban hành kèm theo Thông tư này)*: **Gửi kèm.**
+{/tt_cshhl_kieu_bo_sung}
+{^tt_cshhl_kieu_bo_sung}
 #cbk THÔNG BÁO THAY ĐỔI THÔNG TIN VỀ CHỦ SỞ HỮU HƯỞNG LỢI CỦA DOANH NGHIỆP
-Trường hợp doanh nghiệp có sự thay đổi thông tin về chủ sở hữu hưởng lợi của doanh nghiệp đã kê khai với Cơ quan đăng ký kinh doanh cấp tỉnh thì doanh nghiệp kê khai theo Mẫu số 10 Phụ lục I ban hành kèm theo Thông tư này: **Gửi kèm.**
-{/td_thanh_vien}
-{^td_thanh_vien}
+a) Trường hợp doanh nghiệp có sự thay đổi thông tin về chủ sở hữu hưởng lợi của doanh nghiệp *(bao gồm người quản lý doanh nghiệp)* đã kê khai với Cơ quan đăng ký kinh doanh cấp tỉnh thì doanh nghiệp kê khai theo Mẫu số 10 Phụ lục I ban hành kèm theo Thông tư này: **Gửi kèm.**
+{/tt_cshhl_kieu_bo_sung}
+{/td_cshhl}
+{^td_cshhl}
 {#tt_doi_cshhl}
 ~
+{#tt_cshhl_kieu_bo_sung}
+#cbk THÔNG BÁO THAY ĐỔI THÔNG TIN ĐỂ XÁC ĐỊNH CHỦ SỞ HỮU HƯỞNG LỢI
+b) Đối với doanh nghiệp được thành lập trước ngày 01/7/2025, doanh nghiệp bổ sung thông tin về chủ sở hữu hưởng lợi của doanh nghiệp theo quy định tại khoản 1 Điều 3 Luật số 76/2025/QH15 ngày 17/6/2025 sửa đổi, bổ sung một số điều của Luật Doanh nghiệp *(kê khai theo Mẫu số 10 Phụ lục I ban hành kèm theo Thông tư này)*: **Gửi kèm.**
+{/tt_cshhl_kieu_bo_sung}
+{^tt_cshhl_kieu_bo_sung}
 #cbk THÔNG BÁO THAY ĐỔI THÔNG TIN VỀ CHỦ SỞ HỮU HƯỞNG LỢI CỦA DOANH NGHIỆP
-Trường hợp doanh nghiệp có sự thay đổi thông tin về chủ sở hữu hưởng lợi của doanh nghiệp đã kê khai với Cơ quan đăng ký kinh doanh cấp tỉnh thì doanh nghiệp kê khai theo Mẫu số 10 Phụ lục I ban hành kèm theo Thông tư này: **Gửi kèm.**
+a) Trường hợp doanh nghiệp có sự thay đổi thông tin về chủ sở hữu hưởng lợi của doanh nghiệp *(bao gồm người quản lý doanh nghiệp)* đã kê khai với Cơ quan đăng ký kinh doanh cấp tỉnh thì doanh nghiệp kê khai theo Mẫu số 10 Phụ lục I ban hành kèm theo Thông tư này: **Gửi kèm.**
+{/tt_cshhl_kieu_bo_sung}
 {/tt_doi_cshhl}
+{^tt_doi_cshhl}
+{#td_thanh_vien}
+~
+{#tt_cshhl_kieu_bo_sung}
+#cbk THÔNG BÁO THAY ĐỔI THÔNG TIN ĐỂ XÁC ĐỊNH CHỦ SỞ HỮU HƯỞNG LỢI
+b) Đối với doanh nghiệp được thành lập trước ngày 01/7/2025, doanh nghiệp bổ sung thông tin về chủ sở hữu hưởng lợi của doanh nghiệp theo quy định tại khoản 1 Điều 3 Luật số 76/2025/QH15 ngày 17/6/2025 sửa đổi, bổ sung một số điều của Luật Doanh nghiệp *(kê khai theo Mẫu số 10 Phụ lục I ban hành kèm theo Thông tư này)*: **Gửi kèm.**
+{/tt_cshhl_kieu_bo_sung}
+{^tt_cshhl_kieu_bo_sung}
+#cbk THÔNG BÁO THAY ĐỔI THÔNG TIN VỀ CHỦ SỞ HỮU HƯỞNG LỢI CỦA DOANH NGHIỆP
+a) Trường hợp doanh nghiệp có sự thay đổi thông tin về chủ sở hữu hưởng lợi của doanh nghiệp *(bao gồm người quản lý doanh nghiệp)* đã kê khai với Cơ quan đăng ký kinh doanh cấp tỉnh thì doanh nghiệp kê khai theo Mẫu số 10 Phụ lục I ban hành kèm theo Thông tư này: **Gửi kèm.**
+{/tt_cshhl_kieu_bo_sung}
 {/td_thanh_vien}
+{^td_thanh_vien}
+{#td_nguoi_quan_ly}
+~
+#cbk THÔNG BÁO THAY ĐỔI THÔNG TIN VỀ CHỦ SỞ HỮU HƯỞNG LỢI CỦA DOANH NGHIỆP
+a) Trường hợp doanh nghiệp có sự thay đổi thông tin về chủ sở hữu hưởng lợi của doanh nghiệp *(bao gồm người quản lý doanh nghiệp)* đã kê khai với Cơ quan đăng ký kinh doanh cấp tỉnh thì doanh nghiệp kê khai theo Mẫu số 10 Phụ lục I ban hành kèm theo Thông tư này: **Gửi kèm.**
+{/td_nguoi_quan_ly}
+{/td_thanh_vien}
+{/tt_doi_cshhl}
+{/td_cshhl}
+// MỤC B (nhật ký mục 8) — tiêu đề in một lần khi có cap_nhat HOẶC nganh_chinh; mỗi trường hợp in khi ô của nó có dữ liệu.
+// Lối trình bày theo bản Mẫu 19 phòng đã nộp: "- Cập nhật … như sau:" → "Thông tin sau khi cập nhật:" → nội dung.
 {#td_cap_nhat}
 ~
 #bk B. BỔ SUNG, CẬP NHẬT THÔNG TIN ĐĂNG KÝ DOANH NGHIỆP
-{tt_cap_nhat}
 {/td_cap_nhat}
+{^td_cap_nhat}
+{#td_nganh_chinh}
+~
+#bk B. BỔ SUNG, CẬP NHẬT THÔNG TIN ĐĂNG KÝ DOANH NGHIỆP
+{/td_nganh_chinh}
+{/td_cap_nhat}
+{#td_cap_nhat}
+// (1) căn cước / số định danh cá nhân
+{#tt_b_cccd}
+- Cập nhật thông tin về Giấy tờ pháp lý của cá nhân như sau:
+Thông tin sau khi cập nhật:
+{tt_b_cccd}
+{/tt_b_cccd}
+// (2) địa chỉ theo địa giới hành chính mới (sau sáp nhập): trụ sở chính; chủ sở hữu / người đại diện / thành viên
+{#tt_b_dc_tru_so}
+- Cập nhật Địa chỉ trụ sở chính theo địa giới hành chính mới như sau:
+Thông tin sau khi cập nhật:
+#l Số nhà/phòng, ngách/hẻm, ngõ/kiệt, đường/phố/đại lộ, tổ/xóm/ấp/thôn: {tt_b_dc_tru_so_so_nha}
+#l Xã/Phường/Đặc khu: {tt_b_dc_tru_so_xa}
+#l Tỉnh/Thành phố trực thuộc trung ương: {tt_b_dc_tru_so_tinh}
+{/tt_b_dc_tru_so}
+{#tt_b_dc_nguoi}
+- Cập nhật địa chỉ của cá nhân theo địa giới hành chính mới như sau:
+Thông tin sau khi cập nhật:
+{tt_b_dc_nguoi}
+{/tt_b_dc_nguoi}
+// (3) bổ sung Giám đốc / Kế toán trưởng + (4) địa chỉ nhận thông báo thuế — ô thue_… dùng chung với khối thuế mục A:
+// đã chọn chỉ tiêu "Thông tin đăng ký thuế" thì in ở mục A, không in lại ở đây
+{^td_thue}
+{#tt_thue_gd_ho_ten}
+- Bổ sung Thông tin về Giám đốc/Tổng giám đốc ở Khối thông tin về thuế như sau:
+#l Họ, chữ đệm và tên Giám đốc/Tổng giám đốc: {tt_thue_gd_ho_ten}
+#l Ngày, tháng, năm sinh: {tt_thue_gd_ngay_sinh}{^tt_thue_gd_ngay_sinh}....../....../......{/tt_thue_gd_ngay_sinh}
+#l Giới tính: {tt_thue_gd_gioi_tinh}{^tt_thue_gd_gioi_tinh}[...]{/tt_thue_gd_gioi_tinh}
+#l Số định danh cá nhân: {tt_thue_gd_so_dinh_danh}{^tt_thue_gd_so_dinh_danh}[...]{/tt_thue_gd_so_dinh_danh}
+#l Điện thoại: {tt_thue_gd_dien_thoai}{^tt_thue_gd_dien_thoai}[...]{/tt_thue_gd_dien_thoai}
+{/tt_thue_gd_ho_ten}
+{#tt_thue_kt_ho_ten}
+- Bổ sung Thông tin về Kế toán trưởng/Phụ trách kế toán ở Khối thông tin về thuế như sau:
+#l Họ, chữ đệm và tên Kế toán trưởng/Phụ trách kế toán: {tt_thue_kt_ho_ten}
+#l Ngày, tháng, năm sinh: {tt_thue_kt_ngay_sinh}{^tt_thue_kt_ngay_sinh}....../....../......{/tt_thue_kt_ngay_sinh}
+#l Giới tính: {tt_thue_kt_gioi_tinh}{^tt_thue_kt_gioi_tinh}[...]{/tt_thue_kt_gioi_tinh}
+#l Số định danh cá nhân: {tt_thue_kt_so_dinh_danh}{^tt_thue_kt_so_dinh_danh}[...]{/tt_thue_kt_so_dinh_danh}
+#l Điện thoại: {tt_thue_kt_dien_thoai}{^tt_thue_kt_dien_thoai}[...]{/tt_thue_kt_dien_thoai}
+{/tt_thue_kt_ho_ten}
+{#tt_thue_dc}
+- Cập nhật Thông tin về Địa chỉ nhận thông báo thuế ở Khối thông tin về thuế như sau:
+Thông tin sau khi cập nhật:
+#l Số nhà/phòng, ngách/hẻm, ngõ/kiệt, đường/phố/đại lộ, tổ/xóm/ấp/thôn: {tt_thue_dc_so_nha}
+#l Xã/Phường/Đặc khu: {tt_thue_dc_xa}
+#l Tỉnh/Thành phố trực thuộc trung ương: {tt_thue_dc_tinh}
+{#tt_thue_dc_dien_thoai}
+#l Điện thoại: {tt_thue_dc_dien_thoai}
+{/tt_thue_dc_dien_thoai}
+{#tt_thue_dc_fax}
+#l Số fax: {tt_thue_dc_fax}
+{/tt_thue_dc_fax}
+{#tt_thue_dc_email}
+#l Thư điện tử: {tt_thue_dc_email}
+{/tt_thue_dc_email}
+{/tt_thue_dc}
+{/td_thue}
+// nội dung bổ sung, cập nhật khác (ô tự do)
+{#tt_cap_nhat}
+{tt_cap_nhat}
+{/tt_cap_nhat}
+{/td_cap_nhat}
+// (5) đổi ngành chính, giữ nguyên danh sách ngành — không cần quyết định
+{#td_nganh_chinh}
+- Thay đổi ngành, nghề kinh doanh chính *(không thay đổi danh sách ngành, nghề kinh doanh đã đăng ký)* như sau:
+{#nganh}
+{#chinh}
+Ngành, nghề kinh doanh chính đã đăng ký: {ten} *(Mã ngành: {ma})*
+{/chinh}
+{/nganh}
+{#tt_nganh_chinh_moi}
+Ngành, nghề kinh doanh chính sau khi thay đổi: **{ten}** *(Mã ngành: {ma})*
+{/tt_nganh_chinh_moi}
+{^tt_nganh_chinh_moi}
+Ngành, nghề kinh doanh chính sau khi thay đổi: [...]
+{/tt_nganh_chinh_moi}
+{/td_nganh_chinh}
+// MỤC C (nhật ký mục 9): gạch 1 = thông tin ĐANG SAI (trên GCN / giấy xác nhận / trang ĐKKD), gạch 2 = thông tin ĐÚNG đã đăng ký; ngày trống in chấm
+{#td_hieu_dinh}
+~
+#bk C. ĐỀ NGHỊ HIỆU ĐÍNH THÔNG TIN ĐĂNG KÝ DOANH NGHIỆP
+- Thông tin trên Giấy chứng nhận đăng ký doanh nghiệp/Giấy xác nhận về việc thay đổi nội dung đăng ký doanh nghiệp cấp ngày {tt_hd_ngay_cap}{^tt_hd_ngay_cap}…/…/…{/tt_hd_ngay_cap} là: {tt_hd_sai}{^tt_hd_sai}[...]{/tt_hd_sai}
+- Thông tin đã đăng ký trong hồ sơ đăng ký doanh nghiệp nộp ngày {tt_hd_ngay_nop}{^tt_hd_ngay_nop}…../…../……..{/tt_hd_ngay_nop} là: {tt_hd_dung}{^tt_hd_dung}[...]{/tt_hd_dung}
+Do vậy, đề nghị Quý Cơ quan hiệu đính thông tin trên Giấy chứng nhận đăng ký doanh nghiệp, Giấy xác nhận về việc thay đổi nội dung đăng ký doanh nghiệp theo đúng thông tin trong hồ sơ đăng ký doanh nghiệp mà doanh nghiệp đã đăng ký.
+{/td_hieu_dinh}
 ~
 [x:tt_xac_nhan] Đề nghị Quý Cơ quan cấp Giấy xác nhận thay đổi nội dung đăng ký doanh nghiệp cho doanh nghiệp đối với các thông tin thay đổi nêu trên. *(Đánh dấu X vào ô vuông nếu doanh nghiệp có nhu cầu được cấp Giấy xác nhận thay đổi nội dung đăng ký doanh nghiệp).*
 Trường hợp hồ sơ đăng ký doanh nghiệp hợp lệ, đề nghị Quý Cơ quan đăng công bố nội dung đăng ký doanh nghiệp trên Cổng thông tin quốc gia về đăng ký doanh nghiệp.
@@ -206,11 +463,14 @@ Người ký tại Thông báo này cam kết là người có quyền và nghĩ
 ::cot 40/60
 ~
 ||
-#cb {#tt_nguoi_ky_dd}NGƯỜI ĐẠI DIỆN THEO PHÁP LUẬT{/tt_nguoi_ky_dd}{#tt_nguoi_ky_ct}{#la_1tv}CHỦ TỊCH CÔNG TY{/la_1tv}{#la_2tv}CHỦ TỊCH HỘI ĐỒNG THÀNH VIÊN{/la_2tv}{#la_cp}CHỦ TỊCH HỘI ĐỒNG QUẢN TRỊ{/la_cp}{/tt_nguoi_ky_ct}{#tt_nguoi_ky_dm}NGƯỜI ĐẠI DIỆN THEO PHÁP LUẬT{/tt_nguoi_ky_dm}{#tt_nguoi_ky_nb}CHỦ SỞ HỮU{/tt_nguoi_ky_nb}
+#cb {ky_gdn_chuc_danh}
 #ci (Ký và ghi họ tên)
 ~
 ~
 ~
 ~
-#cb {#tt_nguoi_ky_dd}{dd_ho_ten}{/tt_nguoi_ky_dd}{#tt_nguoi_ky_ct}{#la_1tv}{csh_ho_ten}{/la_1tv}{^la_1tv}{ct_ho_ten}{/la_1tv}{/tt_nguoi_ky_ct}{#tt_nguoi_ky_dm}{tt_dm_ho_ten}{/tt_nguoi_ky_dm}{#tt_nguoi_ky_nb}{tt_nb_ho_ten}{/tt_nguoi_ky_nb}
+#cb {ky_gdn_ten}
+{#ky_gdn_ky_thay}
+#cb {ky_gdn_ky_thay}
+{/ky_gdn_ky_thay}
 ::

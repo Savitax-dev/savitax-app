@@ -8,7 +8,7 @@ import { Modal, Field, NumInput, inputCls, btnPrimary, btnGhost, api, fmt, Nhan 
 import { NguoiForm, DiaChiChon, noiDiaChiNgan } from '../../_nguoi'
 import { VAI_TRO, VAI_TRO_THEO_LOAI, CHUC_DANH, THOI_HAN_GOP, oBatBuoc, laSauThanhLap } from '@/lib/phaply/phapNhan'
 import { mauCuaBo, luuYInKy } from '@/lib/phaply/word/danhMuc'
-import { inTyLe } from '@/lib/phaply/word/duLieu'
+import { inTyLe, LOAI_TAI_SAN_GOP_VON } from '@/lib/phaply/word/duLieu'
 import { bienThe, dsBo } from '@/lib/phaply/boHoSo'
 import { oCua } from '@/lib/phaply/thongTin'
 
@@ -421,6 +421,9 @@ function SuaNguoi({ mo, choPhep, goi, id, toast, onClose, von = {}, toChuc = [] 
                     <Field label="Vốn góp (đồng)"><NumInput value={vt[k].von_gop} onChange={v => setV(k, 'von_gop', v)} />
                       <ConVon tong={von.tvKhac + (Number(vt[k].von_gop) || 0)} rieng={Number(vt[k].von_gop) || 0} vdl={von.vdl} /></Field>
                     <Field label="Thời hạn góp" className="md:col-span-2"><input className={inputCls} value={vt[k].thoi_han_gop || ''} onChange={e => setV(k, 'thoi_han_gop', e.target.value)} /></Field>
+                    {/* loại tài sản góp vốn (Mẫu 6 — phòng pháp lý 15/12/2026): chọn trong danh sách hoặc ghi rõ; để trống = Đồng Việt Nam */}
+                    <Field label="Loại tài sản góp vốn" className="md:col-span-2"><input className={inputCls} list="pl-tai-san-gop" value={vt[k].loai_tai_san || ''} placeholder="Đồng Việt Nam" onChange={e => setV(k, 'loai_tai_san', e.target.value)} />
+                      <datalist id="pl-tai-san-gop">{LOAI_TAI_SAN_GOP_VON.map(t => <option key={t} value={t} />)}</datalist></Field>
                     <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={!!vt[k].chu_tich} onChange={e => setV(k, 'chu_tich', e.target.checked)} />Chủ tịch Hội đồng thành viên</label>
                   </div>
                 )}
