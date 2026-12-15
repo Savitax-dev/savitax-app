@@ -555,7 +555,9 @@ function ThongTinThuTuc({ d, sua, goi }) {
   const set = (k, v) => setF(o => ({ ...o, [k]: v }))
   const doi = JSON.stringify(f) !== JSON.stringify(dau())
   // khi: 'td_<nội dung thay đổi>' (chọn lúc tạo hồ sơ) hoặc khoá ô có/không khác — chỉ hiện ô khi điều kiện đúng
-  const hien = o => !o.khi || (o.khi.startsWith('td_') ? (d.noi_dung_thay_doi || []).includes(o.khi.slice(3)) : !!f[o.khi])
+  // khi: một khoá hoặc MẢNG khoá (hiện khi một trong các điều kiện đúng)
+  const dung = k => (k.startsWith('td_') ? (d.noi_dung_thay_doi || []).includes(k.slice(3)) : !!f[k])
+  const hien = o => !o.khi || [].concat(o.khi).some(dung)
   const ds = oCua(d.bt, d.don_vi, d.truong_them || []).filter(hien)
   const o1 = o => {
     const v = f[o.k] ?? (o.kieu === 'chon' ? o.md : undefined)
@@ -638,7 +640,9 @@ function XuatWord({ d, id, lh, toast, sua, taiLai, doiTab }) {
   const [luuDrive, setLuuDrive] = useState(false)
   const lhm = d.lh_mau || lh
   if (!lhm) return <div className="p-panel p-4 text-sm text-gray-500">Đơn vị phụ thuộc: hồ sơ phải gắn với công ty mẹ (TNHH 1TV, 2TV hoặc cổ phần) để chọn mẫu.</div>
-  const bo = dsBo(d.bt || 'tlm').filter(b => mauCuaBo(b.dot, lhm, d.bt, d.don_vi).length)
+  // chỉ liệt kê mẫu THỰC SỰ có trong bộ của hồ sơ này (máy chủ đã xét điều kiện từng tờ — d.ap_dung); máy chủ lỗi thì liệt kê cả bộ
+  const dsMau = dot => { const tat = mauCuaBo(dot, lhm, d.bt, d.don_vi); return d.ap_dung?.[dot] ? tat.filter(m => d.ap_dung[dot].includes(m.ma)) : tat }
+  const bo = dsBo(d.bt || 'tlm').filter(b => dsMau(b.dot).length)
   if (!bo.length) return <div className="p-panel p-4 text-sm text-gray-500">Thủ tục này chưa có mẫu Word.</div>
   // kieu: 'word' | 'pdf' (PDF đổi ở VPS — chậm hơn vài giây)
   const tai = async (dot, ma, kieu = 'word') => {
@@ -685,10 +689,10 @@ function XuatWord({ d, id, lh, toast, sua, taiLai, doiTab }) {
             </div>
             <div className="p-3 space-y-3">
               <div className="border border-[#DCE2EB] rounded-[10px] overflow-hidden"><table className="p-tbl w-full"><tbody>
-                {mauCuaBo(dot, lhm, d.bt, d.don_vi).map((m, i) => (
+                {dsMau(dot).map((m, i) => (
                   <tr key={m.ma}>
                     <td className="l num w-8">{String(i + 1).padStart(2, '0')}</td>
-                    <td className="l"><b>{m.ten}</b><div className="text-xs text-gray-500">{m.nguoiKy[lhm]}{m.dieuKien ? ' · chỉ có khi đúng trường hợp' : ''}</div></td>
+                    <td className="l"><b>{m.ten}</b><div className="text-xs text-gray-500">{m.nguoiKy[lhm]}{m.dieuKien && !d.ap_dung ? ' · chỉ có khi đúng trường hợp' : ''}</div></td>
                     <td className="r whitespace-nowrap w-[120px]"><button className="p-btn p-btn-sm p-btn-w" title="Tải Word" disabled={!!dang} onClick={() => tai(dot, m.ma)}>{dang === dot + m.ma + 'word' ? '…' : 'W'}</button>
                       {d.pdf && <button className="p-btn p-btn-sm p-btn-pdf ml-1" title="Tải PDF" disabled={!!dang} onClick={() => tai(dot, m.ma, 'pdf')}>{dang === dot + m.ma + 'pdf' ? '…' : 'PDF'}</button>}</td>
                   </tr>

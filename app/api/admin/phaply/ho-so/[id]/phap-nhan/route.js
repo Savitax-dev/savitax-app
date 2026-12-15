@@ -9,6 +9,7 @@ import { coPdf } from '@/lib/phaply/pdf'
 import { bienThe, dsBo, loaiHinhMau, DVPT } from '@/lib/phaply/boHoSo'
 import { locThongTin, thieuThongTin, oCua } from '@/lib/phaply/thongTin'
 import { docMauSua } from '@/lib/phaply/mauWordMayChu'
+import { mauApDung } from '@/lib/phaply/xuatBo'
 
 async function moHoSo(auth, id) {
   const { data: hs } = await auth.admin.from('legal_cases').select(COT_HO_SO).eq('id', id).maybeSingle()
@@ -34,12 +35,14 @@ export async function GET(request, { params }) {
     const { data: nvPl } = await auth.admin.from('legal_people').select('id, ho_ten').not('staff_id', 'is', null).order('ho_ten').order('id')
     const thieuTt = thieuThongTin(bt, donVi, tt, truong).map(muc => ({ nhom: 'Thông tin thủ tục', muc, chan: true }))
     const thieu = Object.fromEntries(dsBo(bt).map(({ dot }) => [dot, [...conThieu(dauVao, { dot: dot === 'thue' ? 'thue' : 'so', bt }), ...thieuTt]]))
+    // mẫu thực sự có trong từng bộ (điều kiện từng tờ) — lỗi thì null: giao diện liệt kê cả bộ như cũ
+    const apDung = await mauApDung(auth.admin, hs, [...dsBo(bt).map(b => b.dot), 'ban_giao']).catch(() => null)
     return Response.json({
       bt, don_vi: donVi, lh_mau: loaiHinhMau(hs.entity_type, d.entity?.entity_type), thong_tin: tt, noi_dung_thay_doi: hs.noi_dung_thay_doi || [], co_thong_tin: oCua(bt, donVi, truong).length > 0, truong_them: truong.filter(o => o.bien_the === bt),
       entity: d.entity, vai_tro: d.vaiTro.map(({ nguoi, ...v }) => ({ ...v, nguoi: anAnh(auth, nguoi) })),
       nganh: d.nganh, uy_quyen: anAnh(auth, d.uyQuyen), goi_y: d.goiY,
       nv_phap_ly: (nvPl || []).filter(x => (x.ho_ten || '').trim()),
-      thieu,
+      thieu, ap_dung: apDung,
       sua_duoc: suaDuoc(auth, hs),
       drive: { co: coDrive(hs.procedure_code), url: linkThuMuc(hs.drive_folder_id), luc: hs.drive_saved_at },
       pdf: coPdf(),
