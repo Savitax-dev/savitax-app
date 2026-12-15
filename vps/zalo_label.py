@@ -144,13 +144,10 @@ def main():
     tcb_done = set(load_json(TCB_PROCESSED_PATH, []))
     nhan_ma = imap_utf7(NHAN)
 
-    try:
-        imap = imaplib.IMAP4_SSL(cfg["imap_host"], cfg["imap_port"], timeout=60)
-    except TypeError:
-        imap = imaplib.IMAP4_SSL(cfg["imap_host"], cfg["imap_port"])
-    imap.login(cfg["email_account"], cfg["email_app_password"])
     # Ghi nhan can che do doc-ghi; doc thu luon bang BODY.PEEK nen khong danh dau "da doc".
-    imap.select("INBOX", readonly=dry)
+    # mo_imap CO kiem chung chi may chu thu (an_toan_thu.py — ra soat ma nguon 15/12/2026, III.21).
+    from an_toan_thu import mo_imap
+    imap = mo_imap(cfg, readonly=dry)
 
     try:
         uidv = str(imap.response("UIDVALIDITY")[1][0])

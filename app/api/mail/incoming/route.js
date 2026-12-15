@@ -10,7 +10,15 @@ import { emailChinh } from '@/lib/emailNhanVien'
 // Không dùng phiên đăng nhập: xác thực bằng `Authorization: Bearer <MAIL_WEBHOOK_SECRET>`, y hệt
 // /api/bank/incoming.
 //
-// Body: { mails: [{ message_id, subject, from_email?, sent_at }] }  (gửi 1 thư trần cũng được)
+// Body: { mails: [{ message_id, subject, from_email?, sent_at, received_at?, xac_thuc? }] }  (gửi 1 thư trần cũng được)
+//
+// AI GỬI + GỬI LÚC NÀO (rà soát mã nguồn 15/12/2026, III.2 — càng quan trọng khi việc này KHOÁ tick tay):
+//   · CHỈ TICK khi người gửi là NHÂN VIÊN (email trong bảng staff, kể cả hộp phụ — lib/emailNhanVien.js). Thư từ địa chỉ
+//     khác vẫn lưu, kèm lý do, hiện ở "mail chưa khớp". Trước đây ai gửi thư đúng tiêu đề vào hộp thư cũng làm việc được tick.
+//   · `xac_thuc` (VPS đọc kết quả SPF/DKIM do Gmail ghi — vps/an_toan_thu.py): 'khong' / 'khong_ro' = dòng From có thể bị
+//     giả danh → KHÔNG tick. VPS bản cũ không gửi trường này thì bỏ qua bước này.
+//   · `received_at` = giờ MÁY CHỦ THƯ NHẬN (INTERNALDATE). Có thì giờ hoàn thành + kỳ suy theo giờ này, KHÔNG theo dòng
+//     "Date" người gửi tự ghi (ghi lùi ngày là việc trễ thành đúng hạn). VPS bản cũ không gửi thì vẫn dùng sent_at như trước.
 //
 // ────────────────────────────────────────────────────────────────────────────────────────────
 // BA LUẬT, chép lại từ đầu lib/mailBaoCao.js vì đây là nơi chúng được THI HÀNH:
@@ -70,12 +78,12 @@ export async function POST(request) {
   const [{ data: tatCaCty }, { data: taskDefs }, { data: staffRows }] = await Promise.all([
     supabase.from('clients').select('id, name, client_code, tax_code, report_type, status'),
     supabase.from('task_definitions').select('id, name, month, report_type, is_active').eq('is_active', true),
-    supabase.from('staff').select('id, email'),
+    supabase.from('staff').select('id, email, is_active'),
   ])
   const clients = (tatCaCty || []).filter(c => (c.status || 'active') === 'active')
   const ctyNgung = (tatCaCty || []).filter(c => (c.status || 'active') !== 'active')
   const staffByEmail = new Map((staffRows || [])
-    .filter(s => s.email).map(s => [String(s.email).trim().toLowerCase(), s.id]))
+    .filter(s => s.email && s.is_active !== false).map(s => [String(s.email).trim().toLowerCase(), s.id]))   // người đã nghỉ không tính
 
   const ghi = [], ketQua = { nhan: list.length, trungLap: 0, khop: 0, tick: 0, khongKhop: 0 }
 
@@ -89,8 +97,13 @@ export async function POST(request) {
     // lên app". Chúng không bao giờ được tính là lượt gửi bộ hồ sơ, lưu vào chỉ làm rối nhật ký.
     if (laTraLoi(subject)) { ketQua.boQuaTraLoi = (ketQua.boQuaTraLoi || 0) + 1; continue }
     const fromEmail = m?.from_email ? String(m.from_email).trim().toLowerCase().slice(0, 200) : null
-    const sentAt = m?.sent_at ? new Date(m.sent_at) : null
+    const ngayGhi = m?.sent_at ? new Date(m.sent_at) : null
+    const ngayNhan = m?.received_at ? new Date(m.received_at) : null
+    const nhanOk = ngayNhan && !Number.isNaN(ngayNhan.getTime())
+    // Giờ dùng để chấm: giờ máy chủ thư NHẬN nếu VPS có gửi, không thì dòng Date (VPS bản cũ).
+    const sentAt = nhanOk ? ngayNhan : ngayGhi
     const sentOk = sentAt && !Number.isNaN(sentAt.getTime())
+    const xacThuc = m?.xac_thuc == null ? null : String(m.xac_thuc)
 
     const dong = {
       message_id: messageId, subject, from_email: fromEmail,
@@ -127,6 +140,18 @@ export async function POST(request) {
     dong.matched = true
     ketQua.khop++
 
+    // Người gửi phải là NHÂN VIÊN và không bị giả danh — không thì KHÔNG tick (lưu kèm lý do, hiện ở "mail chưa khớp").
+    const nguoiGui = (fromEmail && staffByEmail.get(emailChinh(fromEmail))) || null
+    const lyDoNguoiGui = !nguoiGui ? 'người gửi không phải nhân viên (' + (fromEmail || 'không có địa chỉ') + ') — không tự tick'
+      : (xacThuc === 'khong' || xacThuc === 'khong_ro') ? 'thư không qua kiểm xác thực người gửi (SPF/DKIM) — không tự tick'
+      : null
+    if (lyDoNguoiGui) {
+      dong.matched = false
+      dong.reason = lyDoNguoiGui
+      ketQua.khop--; ketQua.khongKhop++; ketQua.nguoiGuiLa = (ketQua.nguoiGuiLa || 0) + 1
+      ghi.push(dong); continue
+    }
+
     // Đã tick từ trước -> GIỮ NGUYÊN, chỉ lưu bằng chứng. Xem luật 1 ở đầu file.
     const { data: rec } = await supabase.from('task_records')
       .select('id, is_done').eq('client_id', r.client.id).eq('task_def_id', r.task.id)
@@ -134,15 +159,14 @@ export async function POST(request) {
 
     if (rec?.is_done) { ghi.push(dong); continue }
 
-    // `done_at` = GIỜ GỬI MAIL, không phải giờ VPS đọc được. Đó mới là lúc việc thật sự xong, và
-    // chênh lệch quyết định đúng hạn hay trễ.
-    // `done_by` = nhân viên gửi thư, tra theo email. Không tra ra thì để trống — thà thiếu tên
-    // còn hơn gán nhầm cho người khác.
+    // `done_at` = GIỜ GỬI MAIL (giờ máy chủ thư nhận nếu VPS có gửi), không phải giờ VPS đọc được. Đó mới là lúc việc
+    // thật sự xong, và chênh lệch quyết định đúng hạn hay trễ.
+    // `done_by` = nhân viên gửi thư, tra theo email (đã bắt buộc có ở trên).
     const payload = {
       client_id: r.client.id, task_def_id: r.task.id,
       year: r.dich.year, month: r.dich.month,
       is_done: true, done_at: sentAt.toISOString(),
-      done_by: (fromEmail && staffByEmail.get(emailChinh(fromEmail))) || null,   // hộp thư phụ → đúng người
+      done_by: nguoiGui,   // hộp thư phụ → đúng người
     }
     const { error } = rec?.id
       ? await supabase.from('task_records').update(payload).eq('id', rec.id)

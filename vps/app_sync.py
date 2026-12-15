@@ -39,6 +39,8 @@ from acb_zalo import (  # noqa: E402 — dung CHINH ham cua ban dang chay tren V
     CONFIG_PATH, BASE_DIR, VN_TZ,
 )
 
+from an_toan_thu import mo_imap, nguoi_gui_tin_duoc  # noqa: E402 — kiem nguoi gui + chung chi may chu thu
+
 APP_CFG_PATH = os.path.join(BASE_DIR, "app_sync.json")
 POSTED_PATH = os.path.join(BASE_DIR, "app_posted.json")
 SCAN_PATH = os.path.join(BASE_DIR, "app_scanned_uids.json")
@@ -92,13 +94,28 @@ def post_to_app(app_cfg, items):
 
 
 def open_imap(cfg):
-    try:
-        imap = imaplib.IMAP4_SSL(cfg["imap_host"], cfg["imap_port"], timeout=60)
-    except TypeError:  # Python < 3.9 khong co tham so timeout
-        imap = imaplib.IMAP4_SSL(cfg["imap_host"], cfg["imap_port"])
-    imap.login(cfg["email_account"], cfg["email_app_password"])
-    imap.select("INBOX", readonly=True)
-    return imap
+    return mo_imap(cfg, readonly=True)   # CO kiem chung chi may chu thu (an_toan_thu.py)
+
+
+# ── Ai duoc gui giao dich vao app ────────────────────────────────────────────────────────────
+# (Ra soat ma nguon 15/12/2026, II.1.) Giao dich doc tu thu se duoc app TU GHI CONG NO, nen thu
+# phai (1) den tu dia chi trong danh sach cho phep va (2) qua kiem SPF/DKIM do Gmail ghi — dong
+# From ai cung tu ghi duoc. Cau hinh trong app_sync.json (khong khai thi dung mac dinh duoi day):
+#   "acb_senders": ["mailalert@acb.com.vn"]        mac dinh = acb_sender trong config.json
+#   "tcb_senders": ["@savitax.vn", "@techcombank.com.vn"]   + chinh hop thu nay (tu chuyen tiep)
+#   "kiem_xac_thuc": true                            false = chi loc theo danh sach (KHONG nen)
+def ds_acb(cfg, app_cfg):
+    ds = app_cfg.get("acb_senders")
+    if ds:
+        return ds
+    s = str(cfg.get("acb_sender") or "").strip().lower()
+    if "@" in s:
+        return [s[s.find("@"):] if s.startswith("@") else s]
+    return ["@" + s] if "." in s else []
+
+
+def ds_tcb(cfg, app_cfg):
+    return app_cfg.get("tcb_senders") or ["@savitax.vn", "@techcombank.com.vn", str(cfg.get("email_account") or "").lower()]
 
 
 # ── Bo nho UID da doc ────────────────────────────────────────────────────────────────────────
@@ -150,6 +167,11 @@ def collect_acb(cfg, app_cfg, posted, dry):
         if st != "OK" or not md or md[0] is None:
             continue
         msg = email.message_from_bytes(md[0][1])
+        ok, tu, ly_do = nguoi_gui_tin_duoc(msg, ds_acb(cfg, app_cfg), app_cfg.get("kiem_xac_thuc", True))
+        if not ok:
+            log("BO QUA thu ACB UID %s tu <%s>: %s" % (u, tu, ly_do))
+            done_uids.append(u)
+            continue
         tx = parse_transaction(get_email_text(msg))
         if not tx or tx["kind"] != "credit":
             done_uids.append(u)
@@ -179,12 +201,15 @@ def tcb_time(date_str):
     return datetime.now(VN_TZ).isoformat()
 
 
-def collect_tcb(cfg, posted, dry):
+def collect_tcb(cfg, app_cfg, posted, dry):
     from tcb_zalo import parse_statement, decode_filename  # can openpyxl — chi nap khi chay --tcb
     imap = open_imap(cfg)
     days = int(cfg.get("tcb_days", 14))
-    # KHONG loc theo nguoi gui: sao ke hay duoc chuyen tiep tay (dung y tcb_zalo.py), nen phai quet
-    # ca hop thu trong N ngay. Bu lai bang bo nho UID de moi email chi tai ve MOT lan.
+    # Sao ke hay duoc chuyen tiep tay nen van quet ca hop thu trong N ngay (bo nho UID de moi email
+    # chi tai ve MOT lan) — nhung CHI NHAN file sao ke tu nguoi gui trong danh sach cho phep va qua
+    # kiem SPF/DKIM (ds_tcb o tren). Truoc 15/12/2026 khong loc: ai gui file Excel gia vao hop thu
+    # la app tu ghi "khach da tra tien".
+    cho_phep, kiem = ds_tcb(cfg, app_cfg), app_cfg.get("kiem_xac_thuc", True)
     st, data = imap.uid("SEARCH", None, '(SINCE "%s")' % imap_since(days))
     if st != "OK":
         imap.logout()
@@ -200,6 +225,13 @@ def collect_tcb(cfg, posted, dry):
             continue
         had_new = False
         msg = email.message_from_bytes(md[0][1])
+        co_file = any(decode_filename(p.get_filename()).lower().endswith((".xlsx", ".xls")) for p in msg.walk())
+        if co_file:
+            ok, tu, ly_do = nguoi_gui_tin_duoc(msg, cho_phep, kiem)
+            if not ok:
+                log("BO QUA sao ke UID %s tu <%s>: %s" % (u, tu, ly_do))
+                done_uids.append(u)
+                continue
         for part in msg.walk():
             fn = decode_filename(part.get_filename())
             if not fn.lower().endswith((".xlsx", ".xls")):
@@ -259,7 +291,7 @@ def main():
 
     try:
         if tcb:
-            items, done_uids, mark_scanned = collect_tcb(cfg, posted, dry)
+            items, done_uids, mark_scanned = collect_tcb(cfg, app_cfg, posted, dry)
         else:
             items, done_uids, mark_scanned = collect_acb(cfg, app_cfg, posted, dry)
     except Exception as e:

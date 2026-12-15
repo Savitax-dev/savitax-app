@@ -22,10 +22,12 @@ Cau hinh: mail_sync.json canh file nay
 Gmail dung chung config.json cua acb_zalo.py (chi doc).
 """
 import email
+import email.utils
 import imaplib
 import json
 import os
 import sys
+import time
 import unicodedata
 import urllib.error
 import urllib.request
@@ -37,6 +39,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from acb_zalo import (  # noqa: E402 — dung CHINH ham cua ban dang chay tren VPS
     load_json, save_json, CONFIG_PATH, BASE_DIR, VN_TZ,
 )
+
+from an_toan_thu import mo_imap, dia_chi, xac_thuc  # noqa: E402 — kiem nguoi gui + chung chi may chu thu
 
 APP_CFG_PATH = os.path.join(BASE_DIR, "mail_sync.json")
 SCAN_PATH = os.path.join(BASE_DIR, "mail_scanned_uids.json")
@@ -70,13 +74,7 @@ def imap_since(days):
 
 
 def open_imap(cfg):
-    try:
-        imap = imaplib.IMAP4_SSL(cfg["imap_host"], cfg["imap_port"], timeout=60)
-    except TypeError:  # Python < 3.9 khong co tham so timeout
-        imap = imaplib.IMAP4_SSL(cfg["imap_host"], cfg["imap_port"])
-    imap.login(cfg["email_account"], cfg["email_app_password"])
-    imap.select("INBOX", readonly=True)
-    return imap
+    return mo_imap(cfg, readonly=True)   # CO kiem chung chi may chu thu (an_toan_thu.py)
 
 
 def load_scan(imap):
@@ -103,15 +101,25 @@ def giai_ma(raw):
 
 
 def doc_header(imap, uid):
-    """Chi lay 4 truong can dung. BODY.PEEK = khong danh dau thu la da doc."""
-    st, data = imap.uid("FETCH", uid, "(BODY.PEEK[HEADER.FIELDS (SUBJECT FROM DATE MESSAGE-ID)])")
+    """Chi lay cac truong can dung. BODY.PEEK = khong danh dau thu la da doc.
+
+    Them (ra soat ma nguon 15/12/2026, III.2):
+      received_at = INTERNALDATE — gio MAY CHU THU NHAN duoc thu. Dong "Date" do nguoi gui tu ghi,
+                    ghi lui ngay la viec tre thanh "dung han"; gio nhan thi nguoi gui khong sua duoc.
+      xac_thuc    = 'dat' / 'khong' / 'khong_ro' — dong From co bi gia danh khong (an_toan_thu.py).
+    App quyet dinh co tick hay khong; script chi bao lai."""
+    st, data = imap.uid("FETCH", uid, "(INTERNALDATE BODY.PEEK[HEADER.FIELDS (SUBJECT FROM DATE MESSAGE-ID AUTHENTICATION-RESULTS)])")
     if st != "OK" or not data or not isinstance(data[0], tuple):
         return None
     msg = email.message_from_bytes(data[0][1])
-    tu = giai_ma(msg.get("From"))
-    # "Luong Tan Duc <ltduc@savitax.vn>" -> "ltduc@savitax.vn"
-    if "<" in tu and ">" in tu:
-        tu = tu[tu.rfind("<") + 1:tu.rfind(">")]
+    tu = dia_chi(giai_ma(msg.get("From")))
+    nhan_iso = None
+    try:
+        t = imaplib.Internaldate2tuple(data[0][0])
+        if t:
+            nhan_iso = datetime.fromtimestamp(time.mktime(t), VN_TZ).isoformat()
+    except Exception:
+        nhan_iso = None
     ngay = msg.get("Date")
     try:
         ngay_iso = email.utils.parsedate_to_datetime(ngay).isoformat() if ngay else None
@@ -120,8 +128,10 @@ def doc_header(imap, uid):
     return {
         "message_id": (msg.get("Message-ID") or "").strip(),
         "subject": giai_ma(msg.get("Subject")),
-        "from_email": tu.strip().lower(),
+        "from_email": tu,
         "sent_at": ngay_iso,
+        "received_at": nhan_iso,
+        "xac_thuc": xac_thuc(msg),
     }
 
 
@@ -199,7 +209,7 @@ def main():
 
     if dry:
         for h in items[:30]:
-            log("  [dry] %s | %s | %s" % (h["sent_at"][:16], h["from_email"], h["subject"][:70]))
+            log("  [dry] gui %s | nhan %s | %-8s | %s | %s" % (h["sent_at"][:16], (h.get("received_at") or "?")[:16], h.get("xac_thuc"), h["from_email"], h["subject"][:60]))
         log("(dry: khong gui, khong ghi file)")
         return 0
 
