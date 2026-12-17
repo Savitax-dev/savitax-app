@@ -111,7 +111,10 @@ kiem('tổng theo tiểu mục tự cộng từ các khoản', km.muc1.map(r => 
 kiem('tóm tắt: còn phải nộp 1.300.000, quá hạn 1.000.000 (khoản 300.000 đã nộp ngân hàng)', [tomTatNo(km, '2026-12-17').tongConPhaiNop, tomTatNo(km, '2026-12-17').tongQuaHan], [1300000, 1000000])
 const kmTrong = docNghiaVuThue(MOI.replace(/<tr style="height: 30px"><td align="center">[\s\S]*?<\/tr>/g, ''))
 kiem('công ty không nợ (chỉ còn các dòng tiêu đề) → đọc được, 0 khoản', [kmTrong.docDuoc, kmTrong.muc2.length, tomTatNo(kmTrong, '2026-12-17').tongConPhaiNop], [true, 0, 0])
-kiem('trang "Không tìm thấy thông tin nghĩa vụ thuế" → CHƯA coi là không nợ (chờ đối chiếu tay)', docNghiaVuThue('<form id="corpQueryNVTFrom"></form>Không tìm thấy thông tin nghĩa vụ thuế').docDuoc, false)
+// Đổi 17/12/2026 sau khi có lượt tra thật: cùng mã, công ty khác ra đủ bảng → câu này là câu trả lời thật của cổng.
+const kt = docNghiaVuThue('<form id="corpQueryNVTFrom"><input id="mst" name="mst" value="0100000001"/></form><p>Không tìm thấy thông tin nghĩa vụ thuế</p>')
+kiem('trang "Không tìm thấy thông tin nghĩa vụ thuế" (đúng trang tra cứu) → hợp lệ, 0 khoản', [kt.docDuoc, kt.khongCoDuLieu, kt.muc2.length, kt.mst, tomTatNo(kt, '2026-12-17').tongConPhaiNop], [true, true, 0, '0100000001', 0])
+kiem('câu đó ở trang KHÁC (không có form tra cứu) → vẫn là không đọc được', docNghiaVuThue('<p>Không tìm thấy thông tin nghĩa vụ thuế</p>').docDuoc, false)
 
 // 17/12/2026: 4 công ty đầu tiên trên bản thật hỏng ở bước cuối, dòng lỗi không đủ để biết vì sao.
 console.log('')
