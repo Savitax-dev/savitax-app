@@ -86,6 +86,33 @@ console.log('')
 console.log('Trang lạ / đổi giao diện:')
 kiem('không có Mục I/II → không đọc được, không bịa số', docNghiaVuThue('<html>Phiên đã hết hạn</html>').docDuoc, false)
 
+// Bố cục MỚI của cổng (anh chụp 17/12/2026): không còn Mục I / Mục II, một bảng duy nhất. HTML giả, số bịa.
+console.log('')
+console.log('Bố cục mới (không có Mục I / Mục II):')
+const MOI = `<form name="corpQueryNVTFrom" id="corpQueryNVTFrom"><input type="hidden" name="dse_sessionId" value="A"/>
+<input type="text" value="0100000001" id="mst" name="mst"/></form>
+<b>Các khoản còn phải nộp, nộp thừa, còn được hoàn đã được ghi nhận trong hệ thống ứng dụng quản lý thuế</b>
+<table><thead><tr><td>STT</td><td>Thứ tự thanh toán</td></tr></thead><tbody id="allResultTableBody">
+${tieuDe('A. CÁC KHOẢN CÒN PHẢI NỘP')}
+${tieuDe('I. Các khoản thuế, tiền phạt')}
+${dongMuc2(1, '00/Q3/2026', '1701 - Thuế giá trị gia tăng', '1,000,000', '02/11/2026', '0')}
+${dongMuc2(2, '00/Q3/2026', '1001 - Thuế thu nhập từ tiền lương, tiền công', '300,000', '02/11/2026', '300,000')}
+${tieuDe('II. Các khoản tiền chậm nộp')}
+${tieuDe('III. Các khoản thu khác thuộc NSNN trừ tiền chậm nộp, tiền phạt')}
+${tieuDe('IV. Khoản thuế đang chờ xử lý')}
+${tieuDe('B. CÁC KHOẢN THUẾ ĐÃ NỘP')}
+${dongMuc2(1, '00/CN/2025', '1001 - Thuế thu nhập từ tiền lương, tiền công', '50,000', '23/03/2026', '0', 'Tạm nộp/nộp thừa')}
+${tieuDe('C. CÁC KHOẢN THUẾ CÒN ĐƯỢC HOÀN')}
+</tbody></table>`
+const km = docNghiaVuThue(MOI)
+kiem('đọc được, nhận là bố cục mới, đúng MST', [km.docDuoc, km.boCucMoi, km.mst], [true, true, '0100000001'])
+kiem('phần A 2 khoản, phần B 1 khoản', [km.muc2.filter(r => r.phan === 'A').length, km.muc2.filter(r => r.phan === 'B').length], [2, 1])
+kiem('tổng theo tiểu mục tự cộng từ các khoản', km.muc1.map(r => [r.maTieuMuc, r.conPhaiNop, r.nopThua]), [['1701', 1000000, 0], ['1001', 300000, 50000]])
+kiem('tóm tắt: còn phải nộp 1.300.000, quá hạn 1.000.000 (khoản 300.000 đã nộp ngân hàng)', [tomTatNo(km, '2026-12-17').tongConPhaiNop, tomTatNo(km, '2026-12-17').tongQuaHan], [1300000, 1000000])
+const kmTrong = docNghiaVuThue(MOI.replace(/<tr style="height: 30px"><td align="center">[\s\S]*?<\/tr>/g, ''))
+kiem('công ty không nợ (chỉ còn các dòng tiêu đề) → đọc được, 0 khoản', [kmTrong.docDuoc, kmTrong.muc2.length, tomTatNo(kmTrong, '2026-12-17').tongConPhaiNop], [true, 0, 0])
+kiem('trang "Không tìm thấy thông tin nghĩa vụ thuế" → CHƯA coi là không nợ (chờ đối chiếu tay)', docNghiaVuThue('<form id="corpQueryNVTFrom"></form>Không tìm thấy thông tin nghĩa vụ thuế').docDuoc, false)
+
 // 17/12/2026: 4 công ty đầu tiên trên bản thật hỏng ở bước cuối, dòng lỗi không đủ để biết vì sao.
 console.log('')
 console.log('Trang viết chữ bằng thực thể HTML / chữ tách dấu / "MỤC I." vẫn đọc được:')
