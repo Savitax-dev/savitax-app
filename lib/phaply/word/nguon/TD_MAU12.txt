@@ -87,7 +87,7 @@ Tên doanh nghiệp viết tắt sau khi thay đổi *(nếu có)*: {tt_ten_moi_
 - Doanh nghiệp nằm trong *(Doanh nghiệp phải đánh dấu X vào ô vuông tương ứng với khu công nghệ cao nếu nộp hồ sơ tới Ban quản lý khu công nghệ cao)*:
 #t Khu công nghiệp [ ][>40]Khu chế xuất [ ][>65]Khu kinh tế [ ]
 #t Khu công nghệ cao [ ]
-Doanh nghiệp tư nhân cam kết trụ sở doanh nghiệp thuộc quyền sử dụng hợp pháp của doanh nghiệp và được sử dụng đúng mục đích theo quy định của pháp luật.
+Doanh nghiệp cam kết trụ sở doanh nghiệp thuộc quyền sử dụng hợp pháp của doanh nghiệp và được sử dụng đúng mục đích theo quy định của pháp luật.
 {/td_dia_chi}
 // thành viên công ty TNHH (nhật ký mục 3): chỉ giữ câu "Trường hợp thay đổi thành viên công ty TNHH … Gửi kèm."
 {#td_thanh_vien}

@@ -92,7 +92,9 @@ export default (G, h) => {
     nb_tc_ten: 'Công ty TNHH Đầu tư Mẫu Thử Ba', nb_tc_ma_so: '0399000003', nb_tc_ngay_cap: '01/02/2021',
     nb_tc_noi_cap: 'Phòng Đăng ký kinh doanh Thành phố Hồ Chí Minh', nb_tc_dia_chi: TS, nb_tc_dien_thoai: '0286666666', nb_tc_mo_hinh: 'chu_tich',
     nb_tc_dai_dien: 'MAI VĂN GIÀU', ...ttNguoi('nbd', GIAU), nbd_la_dd: false, nbd_von: 2000000000,
-    nbd_thoi_diem: 'Kể từ ngày được cấp Giấy chứng nhận đăng ký doanh nghiệp' })
+    nbd_thoi_diem: 'Kể từ ngày được cấp Giấy chứng nhận đăng ký doanh nghiệp',
+    // 17/12/2026: chủ sở hữu mới tổ chức có 2 người đại diện theo ủy quyền
+    ...ttNguoi('nbd2', DUNG), nbd2_von: 1000000000, nbd2_thoi_diem: 'Kể từ ngày được cấp Giấy chứng nhận đăng ký doanh nghiệp' })
   // 1TV chủ sở hữu CŨ là tổ chức (người đại diện theo pháp luật của tổ chức ký Mẫu 15 phần chủ sở hữu cũ) → chủ sở hữu mới cá nhân
   ra.td_1tv_tc_doi_csh = td('1tv_tc', ['chu_so_huu'], { csh_ly_do: 'chuyen_nhuong', ...ttNguoi('nb', GIAU), cn_von: 2000000000, cn_gia: 2000000000 })
   // 2TV: Chủ tịch HĐTV (BÌNH) đồng thời là người đại diện bị thay → Chủ tịch MỚI (người đại diện mới HẠNH) ký; tiếp nhận thành viên mới do tăng vốn
@@ -102,6 +104,8 @@ export default (G, h) => {
     dai_dien: { ...BINH, chuc_danh: 'Giám đốc' }, giam_doc: { ...BINH, chuc_danh: 'Giám đốc' } }
   // CP: chỉ đổi người đại diện; Chủ tịch HĐQT (EM) kiêm người đại diện bị thay → Chủ tịch mới ký; sau thay đổi 3 người đại diện (Mẫu 13 ghi đủ)
   ra.td_cp_chi_dd = td('cp_nhieu_dd', ['dai_dien'], { ...ttNguoi('dm', HANH, { dm_chuc_danh: 'Chủ tịch Hội đồng quản trị' }) })
+  // 17/12/2026: đổi người đại diện + BẦU LẠI Chủ tịch HĐQT là người thứ ba (DŨNG) → Chủ tịch mới ký giấy ủy quyền, giấy đề nghị, Mẫu 13
+  ra.td_cp_ct_moi = td('cp_nhieu_dd', ['dai_dien'], { ...ttNguoi('dm', HANH, { dm_chuc_danh: 'Giám đốc' }), ct_moi_khac: true, ...ttNguoi('ctm', DUNG) })
 
   // ─── hộ kinh doanh ───
   const hkd =(nd, tt, them = {}) => ({ ...G.hkd, cty: { ...G.hkd.cty, ma_so: '0399000002' }, thu_tuc: 'thay_doi', bien_the: 'thay_doi_hkd', noi_dung_thay_doi: nd, thong_tin: tt, ...them })
