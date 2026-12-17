@@ -117,6 +117,14 @@ công việc hàng tháng/quý, công nợ dịch vụ, KPI nhân viên/phòng b
   sẵn cho vai trò nào) **và** đúng phạm vi công ty — `lib/checklistScope.js`: nhân viên chỉ công ty
   mình phụ trách chính/phụ, trưởng phòng chỉ trong phòng mình, "không đụng lẫn nhau" (anh chốt
   01/10/2026). Nút sửa "trễ hạn → đúng hạn" vẫn CHỈ admin — đó là sửa thẳng số liệu KPI.
+- **Việc "Gửi mail bộ báo cáo thuế …" KHOÁ TICK TAY** (anh chốt 14/12/2026, spec `docs/spec/khoa-tick-gui-mail.md`, luật thuần
+  `lib/khoaTickMail.js`, công tắc `KHOA_TICK_MAIL`): app tự tick theo mail thật (`app/api/mail/incoming`); nhân viên bấm tick bị từ
+  chối ở `task-toggle`. Quản trị / người làm TRƯỞNG đúng phòng của công ty (`canTickHoTroMail`) tick hỗ trợ, bắt buộc `lyDo` — lưu
+  `task_records.note` = "Tick hỗ trợ: …" (cột có sẵn, không SQL), giờ hoàn thành = giờ bấm. 17 việc nhận theo TÊN (tháng + quý);
+  CHƯA khoá "Gửi mail bộ báo cáo tài chính năm" (chưa có mail thật để kiểm) và "Gửi mail sổ sách". Không có `MAIL_WEBHOOK_SECRET`
+  (bản clone, máy dev) thì không khoá. Đường ống mail hỏng → TP / quản trị tick hỗ trợ (anh chọn không tự mở khoá). Bộ kiểm:
+  `test-khoa-tick-mail` (bảng ví dụ spec) + phần cuối `test-pham-vi-cong-ty --url …` (máy thử phải đặt `MAIL_WEBHOOK_SECRET` —
+  cấu hình `thu-khoa-mail` trong `.claude/launch.json`).
 - ⚠ Xét phòng của một công ty thì **suy từ nhân viên phụ trách** (`lib/clientRoom.js`), đừng đọc
   `clients.room_id` — cột đó 0/294 công ty có giá trị, tin vào nó là trưởng phòng mất quyền trên
   chính công ty phòng mình. `lib/debtScope.js` còn đọc thẳng cột này, là chỗ nên soát lại.
@@ -671,6 +679,22 @@ TRÊN APP. Tab trong `ClientChecklist` + nút "📊 Lập BC" cạnh việc "G�
 - Ảnh `components/AnhBaoCaoKH.js` (1080px, Times New Roman, màu thương hiệu, chụp html2canvas — cùng lưu ý với mẫu nhắc chứng từ). ⚠ Ô bo tròn có chữ (Thời gian) PHẢI là `<img>` SVG data-URL: html2canvas làm lệch chữ Times trong inline-block và BỎ QUA thẻ `<svg>` đặt tuyệt đối. "Lưu + ảnh
   vào Tài liệu" (gắn luôn vào nút Chép ảnh / Tải ảnh — anh yêu cầu 28/11, khỏi bấm 2 lần; số liệu không đổi thì không tải ảnh trùng) tải PNG vào bucket `client-files` (key base64url) tên `BCKD_<kỳ>_<MÃ KH>_<YYYYMMDD-HHmm>.png`; mỗi lần lưu
   một file mới, `file_path` giữ ảnh mới nhất. Lời nhắn Zalo bỏ dòng trống.
+
+## Kiểm tra dữ liệu cuối năm — 20 mục QT.09 (tab "🧾 Kiểm tra cuối năm" + `/kiem-tra-cuoi-nam`)
+
+Anh chốt 14/12/2026 (spec `docs/spec/kiem-tra-du-lieu-cuoi-nam-qt09.md`): bảng 20 mục trước BCTC năm làm TRÊN APP, bỏ sheet MB14.
+Một dòng mỗi (công ty, năm tài chính) ở `kiem_tra_cuoi_nam` (sql/70, RLS bật không policy). Luật thuần `lib/kiemTraCuoiNam.js` (20 mục,
+5 trạng thái, "Không đạt" / "Không áp dụng" bắt buộc ghi chú, nghiệm thu khi đủ 20 mục Đạt / Không áp dụng), route
+`app/api/admin/kiem-tra-cuoi-nam`, tab `components/KiemTraCuoiNam.js`, trang tiến độ + Excel `app/kiem-tra-cuoi-nam`. Bộ kiểm:
+`node scripts/test-kiem-tra-cuoi-nam.mjs` (bảng ví dụ A–D của spec — KHÔNG tự sửa cho xanh). **KHÔNG đưa vào bản clone.**
+
+- Phạm vi = `canAccessCredentials`; nghiệm thu / mở lại (bắt buộc lý do) = trưởng phòng ĐÚNG phòng của công ty hoặc quản trị. Nghiệm thu
+  xong là khoá. Ghi TỪNG mục qua `ghiCoKhoa` (cột `phien_ban`) — đừng ghi đè cả cột `muc`.
+- Ngoài đợt (`lyDoNgoaiDot`): hộ kinh doanh, công ty chỉ Dịch vụ khác, công ty đã ngưng dịch vụ.
+- Chưa nghiệm thu thì CHỈ CẢNH BÁO ở việc "Gửi / Nộp BCTC năm" (nhãn + hỏi lại khi tick), không chặn. Checklist tháng 3 năm N → BCTC năm N−1.
+- Mục 1 (môn bài bãi bỏ từ 01/01/2026) và mục 18 (mốc 5 triệu) đã sửa trong danh mục; ghi chú ⚠ ở QT.09 (`lib/iso/cauHinh.js`).
+- ⏳ Chưa làm: 2 việc Checklist (chờ anh chốt hạn), ghi số đếm cảnh báo Soát xét năm vào cột `goi_y` (GĐ 2 — bản rời `banRoi/apiMay.js`
+  không có route này, phải bỏ qua êm), các phép so còn lại của spec mục 3b.
 
 ## Quy trình ISO (`/quy-trinh`, menu "📘 Quy trình ISO")
 

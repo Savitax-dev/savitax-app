@@ -7,7 +7,10 @@ import { loadPermissionData, can } from '@/lib/permissions'
 import DichVuKhac from './DichVuKhac'
 import BaoCaoKhachHang from './BaoCaoKhachHang'
 import { kyMacDinh as kyBcMacDinh, kyTuTenViec } from '@/lib/baoCaoKh'
+import KiemTraCuoiNam from './KiemTraCuoiNam'
+import { laViecBctcNam, namBctcCuaChecklist } from '@/lib/kiemTraCuoiNam'
 import { layMe } from '@/lib/khoiDong'
+import { laViecKhoaTickMail, lyDoHoTro, LY_DO_TOI_THIEU } from '@/lib/khoaTickMail'
 import { KHOA_GHI_TAY_CONG_NO, biKhoaGhiTay } from '@/lib/khoaGhiTay'
 
 const fmt    = (n) => Number(n || 0).toLocaleString('vi-VN')
@@ -68,6 +71,15 @@ export default function ClientChecklist({ client, clientMonth, onMonthChange, on
   const [canHcnsWork, setCanHcnsWork] = useState(hcnsOnly)
   // Tạm khóa ghi công nợ tay (lib/khoaGhiTay.js, anh chốt 03/12/2026): chưa biết vai trò thì coi như khóa — máy chủ cũng chặn
   const [khoaTay, setKhoaTay] = useState(KHOA_GHI_TAY_CONG_NO)
+  // Khoá tick tay việc "Gửi mail bộ báo cáo thuế" (lib/khoaTickMail.js, anh chốt 14/12/2026): app tự tick theo mail;
+  // hoTro = quản trị / trưởng phòng của công ty này được tick hỗ trợ kèm lý do. Máy chủ chặn thật, đây chỉ làm mờ.
+  const [khoaMail, setKhoaMail] = useState({ khoaMail: false, hoTro: false })
+  useEffect(() => {
+    let alive = true
+    fetch('/api/admin/task-toggle?clientId=' + client.id).then(r => r.json())
+      .then(j => { if (alive && j && !j.error) setKhoaMail({ khoaMail: !!j.khoaMail, hoTro: !!j.hoTro }) }).catch(() => {})
+    return () => { alive = false }
+  }, [client.id])
   useEffect(() => {
     if (!KHOA_GHI_TAY_CONG_NO) return
     let alive = true
@@ -81,6 +93,10 @@ export default function ClientChecklist({ client, clientMonth, onMonthChange, on
   const [panel,        setPanel]        = useState(defaultPanel)
   // Kỳ mở sẵn của tab "📊 Báo cáo KH" — nút "📊 Lập BC" cạnh việc gửi báo cáo thuế truyền kỳ suy từ tên việc
   const [bcKy,         setBcKy]         = useState(null)
+  // Bảng 20 mục kiểm tra cuối năm (QT.09): năm mở sẵn của tab + tình trạng nghiệm thu để NHẮC ở việc Gửi / Nộp BCTC năm
+  // (chỉ cảnh báo, không chặn — anh chốt 14/12/2026). undefined = chưa hỏi / không cần hỏi.
+  const [ktNam,        setKtNam]        = useState(null)
+  const [ntBctc,       setNtBctc]       = useState(undefined)
   const [extraRows,    setExtraRows]    = useState([])
   const [b1Label,      setB1Label]      = useState('')
   const [b1Amount,     setB1Amount]     = useState('')
@@ -136,6 +152,18 @@ export default function ClientChecklist({ client, clientMonth, onMonthChange, on
   const selYear = selOpt.y
 
   useEffect(() => { loadTasks() }, [clientMonth, client.id])
+
+  // Checklist tháng này có việc Gửi / Nộp BCTC năm → hỏi bảng 20 mục của năm tài chính trước đã nghiệm thu chưa.
+  const coViecBctcNam = !hcnsOnly && tasks.some(t => laViecBctcNam(t.name))
+  useEffect(() => {
+    if (!coViecBctcNam) { setNtBctc(undefined); return }
+    let huy = false
+    fetch(`/api/admin/kiem-tra-cuoi-nam?clientId=${client.id}&nam=${namBctcCuaChecklist(selYear)}`).then(r => r.json()).then(j => {
+      if (huy) return
+      setNtBctc(j.error || j.ngoaiDot ? undefined : !!j.bang?.nghiemThu)
+    }).catch(() => {})
+    return () => { huy = true }
+  }, [coViecBctcNam, client.id, selYear])
 
   // Dấu "TP đã kiểm tra" của ĐÚNG (công ty, tháng) đang mở. null = chưa ai soát; undefined = chưa
   // đọc xong.
@@ -727,6 +755,21 @@ export default function ClientChecklist({ client, clientMonth, onMonthChange, on
     if (isDone) {
       if (!canUncheck) return
       if (!confirm('Bỏ đánh dấu hoàn thành việc này?')) return
+    } else if (ntBctc === false && laViecBctcNam(task.name)) {
+      // QT.09: công ty đã nghiệm thu 20 mục mới gửi / nộp BCTC năm. Năm đầu chỉ nhắc, không chặn.
+      if (!confirm(`Công ty chưa được trưởng phòng nghiệm thu 20 mục kiểm tra dữ liệu năm ${namBctcCuaChecklist(selYear)} (QT.09).\n\nVẫn đánh dấu hoàn thành việc này?`)) return
+    }
+
+    // Việc gửi mail bộ báo cáo thuế: app tự tick theo mail. Nhân viên không tick tay; trưởng phòng / quản trị tick hỗ trợ có lý do.
+    let lyDo
+    if (!isDone && khoaMail.khoaMail && laViecKhoaTickMail(task.name)) {
+      if (!khoaMail.hoTro) {
+        alert('Việc này app tự tick khi mail gửi khách về hộp công nợ (nhớ CC hộp công nợ, tiêu đề đúng tên công ty + kỳ).\n\nMail đã gửi mà chưa được tick thì báo trưởng phòng tick hỗ trợ.')
+        return
+      }
+      lyDo = prompt('Tick hỗ trợ việc gửi mail cho ' + client.name + '.\nGiờ hoàn thành tính theo lúc này. Ghi lý do (vì sao mail không tự tick):')
+      if (lyDo === null) return
+      if (lyDo.trim().length < LY_DO_TOI_THIEU) { alert('Cần ghi lý do, ít nhất ' + LY_DO_TOI_THIEU + ' ký tự.'); return }
     }
 
     setToggling(task.id)
@@ -745,10 +788,11 @@ export default function ClientChecklist({ client, clientMonth, onMonthChange, on
         isDone,
         userId,
         recordId:  task.rec ? task.rec.id : null,
+        ...(lyDo !== undefined ? { lyDo } : {}),
       }),
     })
     const json = await res.json()
-    if (json.error) console.error('Toggle error:', json.error)
+    if (json.error) { console.error('Toggle error:', json.error); if (res.status === 403 || res.status === 400) alert(json.error) }
     setToggling(null)
     await loadTasks()
   }
@@ -854,6 +898,9 @@ export default function ClientChecklist({ client, clientMonth, onMonthChange, on
         {!hcnsOnly && btn('bckh', '📊', 'Báo cáo KH',
           'bg-[#8B1A1A] text-white border-[#8B1A1A]',
           'bg-[#FBF5EA] text-[#8B1A1A] border-[#E8D3A9] hover:bg-[#F6EAD2]')}
+        {!hcnsOnly && client.is_hkd !== true && btn('ktcn', '🧾', 'Kiểm tra cuối năm',
+          'bg-teal-600 text-white border-teal-600',
+          'bg-teal-50 text-teal-700 border-teal-200 hover:bg-teal-100')}
         {btn('files', '📁', 'Tài liệu',
           'bg-amber-600 text-white border-amber-600',
           'bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100')}
@@ -1631,6 +1678,12 @@ export default function ClientChecklist({ client, clientMonth, onMonthChange, on
         <BaoCaoKhachHang client={client} kyBanDau={bcKy || kyBcMacDinh(client.report_type, clientMonth, selYear)} />
       )}
 
+      {/* ── Panel: Kiểm tra dữ liệu cuối năm — 20 mục QT.09 (sql/70) ── */}
+      {panel === 'ktcn' && !hcnsOnly && (
+        <KiemTraCuoiNam client={client} namBanDau={ktNam}
+          onDoi={(b, nam) => { if (coViecBctcNam && nam === namBctcCuaChecklist(selYear)) setNtBctc(!!b?.nghiemThu) }} />
+      )}
+
       {/* ── Panel: Tài liệu ── */}
       {panel === 'files' && (
         <div className="mx-3 my-2 bg-white border border-amber-200 rounded-xl overflow-hidden">
@@ -1752,6 +1805,17 @@ export default function ClientChecklist({ client, clientMonth, onMonthChange, on
                             {t.name}
                           </span>
                         </button>
+                        {/* Việc gửi mail bộ báo cáo thuế: tick tay đã khoá, app tự tick theo mail (lib/khoaTickMail.js) */}
+                        {!isDone && khoaMail.khoaMail && laViecKhoaTickMail(t.name) && (
+                          <span title={khoaMail.hoTro ? 'App tự tick khi mail gửi khách về hộp công nợ. Anh/chị được tick hỗ trợ — bấm vào ô, ghi lý do.' : 'App tự tick khi mail gửi khách về hộp công nợ. Cần hỗ trợ thì báo trưởng phòng.'}
+                            className="text-[11px] px-1.5 py-0.5 rounded-md border border-slate-300 text-slate-600 bg-slate-50 flex-shrink-0 whitespace-nowrap">
+                            {khoaMail.hoTro ? '🔒 Tự tick theo mail · TP tick hỗ trợ được' : '🔒 Tự tick theo mail'}</span>
+                        )}
+                        {isDone && lyDoHoTro(t.rec?.note) && (
+                          <span title={'Tick hỗ trợ: ' + lyDoHoTro(t.rec.note)}
+                            className="text-[11px] px-1.5 py-0.5 rounded-md border border-amber-300 text-amber-800 bg-amber-50 flex-shrink-0 max-w-[260px] truncate">
+                            🤝 Tick hỗ trợ: {lyDoHoTro(t.rec.note)}</span>
+                        )}
                         {/* Mẫu ảnh + lời nhắn gửi khách qua Zalo (app/nhac-chung-tu) — đúng tháng chứng từ của việc này (tháng trước của checklist) */}
                         {/^Gửi thông báo cung cấp chứng từ/i.test(t.name || '') && (
                           <a href={`/nhac-chung-tu?nam=${clientMonth === 1 ? selYear - 1 : selYear}&thang=${clientMonth === 1 ? 12 : clientMonth - 1}`}
@@ -1763,6 +1827,14 @@ export default function ClientChecklist({ client, clientMonth, onMonthChange, on
                           <button type="button" title="Lập báo cáo tình hình kinh doanh gửi khách (ảnh + lời nhắn Zalo)"
                             onClick={() => { setBcKy(kyTuTenViec(t.name, clientMonth, selYear, client.report_type)); setPanel('bckh') }}
                             className="text-[11px] px-1.5 py-0.5 rounded-md border border-[#E8D3A9] text-[#8B1A1A] hover:bg-[#FBF5EA] flex-shrink-0 whitespace-nowrap">📊 Lập BC</button>
+                        )}
+                        {/* Việc Gửi / Nộp BCTC năm: nhắc tình trạng nghiệm thu 20 mục của năm tài chính trước (QT.09) */}
+                        {ntBctc !== undefined && laViecBctcNam(t.name) && (
+                          <button type="button" title="Mở bảng 20 mục kiểm tra dữ liệu cuối năm (QT.09)"
+                            onClick={() => { setKtNam(namBctcCuaChecklist(selYear)); setPanel('ktcn') }}
+                            className={'text-[11px] px-1.5 py-0.5 rounded-md border flex-shrink-0 whitespace-nowrap font-medium ' +
+                              (ntBctc ? 'border-green-300 text-green-700 bg-green-50 hover:bg-green-100' : 'border-red-300 text-red-700 bg-red-50 hover:bg-red-100')}>
+                            {ntBctc ? '✔ Đã nghiệm thu 20 mục' : '⚠ Chưa nghiệm thu 20 mục'}</button>
                         )}
                         <div className="flex items-center gap-2 flex-shrink-0 ml-auto">
                           <span className={'text-xs flex-shrink-0 ' + st.text}>

@@ -1,13 +1,25 @@
 import { createClient } from '@supabase/supabase-js'
 import { requireLogin } from '@/lib/serverAuth'
-import { canUncheckTask } from '@/lib/checklistScope'
+import { canUncheckTask, canTickHoTroMail } from '@/lib/checklistScope'
+import { dangKhoaTickMail, laViecKhoaTickMail, xetTickMail, lyDoHoTro } from '@/lib/khoaTickMail'
 import { coTheXemCongTy } from '@/lib/phamViCongTy'
 
 function getAdmin() {
   return createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY)
 }
 
-// POST { clientId, taskDefId, year, month, isDone, userId }
+// GET ?clientId= → { khoaMail, hoTro } — giao diện hỏi một lần cho mỗi công ty: việc "Gửi mail bộ báo cáo thuế" có đang khoá
+// tick tay không, và người này có được tick hỗ trợ không (lib/khoaTickMail.js). Chỉ để làm mờ nút; POST tự kiểm lại.
+export async function GET(request) {
+  const authCheck = await requireLogin()
+  if (!authCheck.ok) return Response.json({ error: authCheck.error }, { status: authCheck.status })
+  const clientId = new URL(request.url).searchParams.get('clientId')
+  const khoaMail = dangKhoaTickMail()
+  if (!khoaMail || !clientId) return Response.json({ khoaMail, hoTro: false })
+  return Response.json({ khoaMail, hoTro: await canTickHoTroMail(getAdmin(), authCheck.caller, clientId) })
+}
+
+// POST { clientId, taskDefId, year, month, isDone, userId, lyDo? }
 //
 // isDone = trạng thái HIỆN TẠI trước khi toggle — isDone=true nghĩa là request này đang xin BỎ
 // TICK (chuyển đã làm -> chưa làm).
@@ -18,8 +30,10 @@ function getAdmin() {
 // (lib/checklistScope.js). Trước 01/10/2026 chỗ này là `requireAdmin()` cứng; anh chốt mở cho
 // trưởng phòng nhưng "không đụng lẫn nhau" nên quyền thôi chưa đủ, còn phải đúng phạm vi.
 // Chặn ở đây là lớp THẬT — giao diện chỉ làm mờ nút, gọi thẳng API vẫn phải qua cửa này.
+// TICK việc "Gửi mail bộ báo cáo thuế" (14/12/2026, lib/khoaTickMail.js): app tự tick theo mail; người bấm tay phải là quản
+// trị / trưởng đúng phòng của công ty và gửi kèm `lyDo` — lưu vào task_records.note, giờ hoàn thành = giờ bấm.
 export async function POST(request) {
-  const { clientId, taskDefId, year, month, isDone, userId, recordId } = await request.json()
+  const { clientId, taskDefId, year, month, isDone, userId, recordId, lyDo } = await request.json()
   if (!clientId || !taskDefId) return Response.json({ error: 'Missing params' }, { status: 400 })
 
   const authCheck = await requireLogin()
@@ -53,6 +67,18 @@ export async function POST(request) {
     return Response.json(
       { error: 'Không có quyền bỏ tick việc đã hoàn thành của công ty này' }, { status: 403 })
   }
+  // Việc gửi mail đang khoá tick tay → chỉ tick hỗ trợ (quản trị / trưởng phòng của công ty, có lý do).
+  let ghiChu                                                 // undefined = không đụng cột note
+  if (muonXong && dangKhoaTickMail()) {
+    const { data: def } = await supabase.from('task_definitions').select('name').eq('id', dong?.task_def_id || taskDefId).maybeSingle()
+    if (laViecKhoaTickMail(def?.name)) {
+      const x = xetTickMail({ khoa: true, tenViec: def.name, lyDo, duocHoTro: await canTickHoTroMail(supabase, caller, clientId) })
+      if (!x.ok) return Response.json({ error: x.loi }, { status: x.status })
+      ghiChu = x.note
+    }
+  }
+  // Bỏ tick một dấu tick hỗ trợ → xoá luôn lý do cũ, không để dính sang lần tick sau.
+  if (!muonXong && lyDoHoTro(dong?.note)) ghiChu = null
   const now = new Date().toISOString()
 
   if (dong) {
@@ -62,6 +88,7 @@ export async function POST(request) {
         is_done: muonXong,
         done_by: muonXong ? nguoiTick : null,
         done_at: muonXong ? now : null,
+        ...(ghiChu !== undefined ? { note: ghiChu } : {}),
       })
       .eq('id', dong.id)
       .select().single()
@@ -79,6 +106,7 @@ export async function POST(request) {
         is_done:     true,
         done_by:     nguoiTick,
         done_at:     now,
+        ...(ghiChu !== undefined ? { note: ghiChu } : {}),
       }, { onConflict: 'client_id,task_def_id,year,month' })
       .select().single()
     if (error) return Response.json({ error: error.message }, { status: 400 })

@@ -53,6 +53,7 @@ const TABLES = [
   'sales_quote_items', 'sales_contract_payments',
   'sales_bonus_reports', 'sales_bonus_settings', 'sales_staff_bonus',
   'bao_cao_khach',
+  'kiem_tra_cuoi_nam',   // bảng 20 mục kiểm tra cuối năm QT.09 (sql/70)
   'zalo_tin_nhan', 'zalo_nhom', 'zalo_mau_anh', 'zalo_gui',   // Zalo Bot đang gác
 ]
 
