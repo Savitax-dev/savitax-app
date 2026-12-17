@@ -737,7 +737,12 @@ function duongDanFileToKhai(p, hs, noiDungJson) {
 function duongDanFileThongBao(p, hs, tb, noiDungJson) {
   try {
     const j = JSON.parse(noiDungJson)
-    if (!j?.content) return null
+    // Trước 17/12/2026 chỗ này bỏ qua IM LẶNG: cổng không trả nội dung thì thông báo không về đĩa mà màn hình vẫn báo
+    // "xong, 0 lỗi" (ca M VÀ S: 3 hồ sơ chỉ về 1 thông báo, không ai biết vì sao). Giờ ghi rõ vào danh sách lỗi.
+    if (!j?.content) {
+      p.loi.push(`${hs.maHoSo}: cổng không trả nội dung thông báo "${String(tb.tieuDe || '').slice(0, 60)}" — ${String(j?.desc || j?.message || noiDungJson || '').replace(/\s+/g, ' ').slice(0, 100)}`)
+      return null
+    }
     const loai = timLoai(p, hs)
     const ky = chuanHoaKyBang(hs.kyTinhThue, loai?.period_kind) || 'PS.' + (hs.ngayNop || '').slice(0, 10)
     const boSung = soLanBoSung(hs)
