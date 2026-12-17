@@ -23,8 +23,10 @@ import { chayDongBo } from '@/lib/tokhaiSyncClient'
 
 const tien = n => (Number(n) || 0).toLocaleString('vi-VN')
 const ngayVN = s => (s ? `${s.slice(8, 10)}/${s.slice(5, 7)}/${s.slice(0, 4)}` : '')
-// Tra từng công ty một: tra 2 công ty song song đã gặp cổng cũ trả nhầm dữ liệu công ty khác (06/11/2026).
-const SO_CUNG_LUC = 1
+// Mở 3 công ty cùng lúc để nhân viên GÕ MÃ LIÊN TỤC (anh báo 17/12/2026: để 1 thì gõ xong một mã phải ngồi chờ công ty đó tra
+// hết ~40 giây mới có mã kế). Phần đăng nhập chạy song song; riêng ĐOẠN TRA NỢ vẫn mỗi lúc một công ty nhờ hàng đợi xepHangNo
+// (lib/tokhaiSyncClient.js) — đó mới là chỗ cổng cũ từng trả nhầm dữ liệu công ty khác.
+const SO_CUNG_LUC = 3
 
 // Tên ngắn theo tiểu mục để nhìn lướt; tên đầy đủ để ở title.
 function loaiNgan(ma, ten) {
@@ -481,7 +483,8 @@ export default function TrangNoThue() {
                           )}
                         </td>
                         <td className="px-2 py-2 text-xs text-gray-500 whitespace-nowrap" onClick={e => e.stopPropagation()}>
-                          {c.traLuc ? gioVN(c.traLuc) : 'Chưa tra'}
+                          {c.khongHoTro ? <span title="Cổng chuyển hộ kinh doanh / cá nhân sang cổng thuế cá nhân (canhan.gdt.gov.vn) — app chưa tra được">Hộ KD — chưa hỗ trợ</span>
+                            : c.traLuc ? gioVN(c.traLuc) : 'Chưa tra'}
                           {c.chayDuoc && (
                             <button onClick={() => traNo([c])} disabled={dangChay || !tienIchDu}
                               className="block mt-1 px-2 py-0.5 rounded-md border border-gray-300 text-gray-600 hover:border-[#BE1E2D] hover:text-[#BE1E2D] disabled:opacity-40">

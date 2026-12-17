@@ -5,7 +5,7 @@
 // số và tên là bịa — KHÔNG đưa phản hồi thật của khách vào mã nguồn.
 // Hỏng ở đây là hỏng LẶNG LẼ: trang Nợ thuế vẫn hiện, chỉ có con số sai.
 
-import { docNghiaVuThue, tomTatNo, docTruongAn, docPageId, docSo, docNgay, laDiaChiEtax } from '../lib/noThue.js'
+import { docNghiaVuThue, tomTatNo, docTruongAn, docPageId, docSo, docNgay, laDiaChiEtax, chanDoanTrang } from '../lib/noThue.js'
 
 let hong = 0
 const kiem = (ten, thucTe, mongDoi) => {
@@ -85,6 +85,18 @@ kiem('có gia hạn', tt.coGiaHan, true)
 console.log('')
 console.log('Trang lạ / đổi giao diện:')
 kiem('không có Mục I/II → không đọc được, không bịa số', docNghiaVuThue('<html>Phiên đã hết hạn</html>').docDuoc, false)
+
+// 17/12/2026: 4 công ty đầu tiên trên bản thật hỏng ở bước cuối, dòng lỗi không đủ để biết vì sao.
+console.log('')
+console.log('Trang viết chữ bằng thực thể HTML / chữ tách dấu / "MỤC I." vẫn đọc được:')
+const maHoa = s => s.replace(/[^\x00-\x7f]/g, k => '&#' + k.codePointAt(0) + ';')
+kiem('chữ có dấu viết bằng thực thể số', docNghiaVuThue(maHoa(HTML)).muc2.length, 4)
+kiem('chữ tách dấu (NFD)', docNghiaVuThue(HTML.normalize('NFD')).muc1.length, 2)
+kiem('"MỤC I." viết hoa, dấu chấm', docNghiaVuThue(HTML.replace('Mục I:', 'MỤC I.').replace('Mục II:', 'MỤC II.')).docDuoc, true)
+console.log('')
+console.log('Không đọc được thì tóm tắt trang để biết cổng trả gì:')
+const cd = chanDoanTrang('<html><head><title>L&#7895;i</title><script>var a="Mục I: x"</script></head><body><form id="corpQueryNVTFrom"></form><p>Không tìm thấy dữ liệu nghĩa vụ</p></body></html>')
+kiem('có tiêu đề, cờ form, đoạn chữ quanh câu báo', [cd.tieuDe, cd.coForm, cd.coBangKetQua, /Không tìm thấy dữ liệu/.test(cd.quanhLoi || ''), cd.quanhMuc], ['Lỗi', true, false, true, null])
 
 console.log(hong === 0 ? '\nTẤT CẢ ĐỀU ĐẠT.' : `\nCÓ ${hong} MỤC HỎNG.`)
 process.exit(hong === 0 ? 0 : 1)

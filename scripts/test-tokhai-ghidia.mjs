@@ -365,5 +365,33 @@ try {
 kiem('thiếu quyền ghi → nói đúng là thiếu quyền', /chưa được cấp quyền GHI/.test(loi), true)
 kiem('và chỉ đúng nút phải bấm', /Cấp lại quyền/.test(loi), true)
 
+// ── Trỏ vào '7. BỘ BÁO CÁO' hay thư mục bên trong nó: KHÔNG được đẻ chồng 'Năm …\7. BỘ BÁO CÁO' (anh soát 17/12/2026) ──
+console.log('')
+console.log('Trỏ vào bộ báo cáo / thư mục bên trong — không tạo chồng:')
+for (const ten of ['7. BỘ BÁO CÁO', '7.BỘ BÁO CÁO', '7. BO BAO CAO', '7. BỘ BÁO CÁO THUẾ', '7. BỘ BÁO CÁO 2026',
+  'BỘ BÁO CÁO THUẾ QUÝ', 'BỘ BÁO CÁO THUẾ QUÝ_THÁNG', '1. BỘ BCT QUÝ_THÁNG', '2. BỘ BCTC NĂM', '3. BÁO CÁO THUẾ']) {
+  const tay = thuMucGia(ten)
+  const bo = await moBoBaoCao(tay, '2026')
+  kiem(`"${ten}" → là đích, không thêm tầng nào`, [tangCuaThuMuc(ten), bo === tay, liet(tay)], ['bo_bao_cao', true, []])
+}
+{
+  const tay = thuMucGia('BỘ BÁO CÁO THUẾ QUÝ_THÁNG')
+  await ghiVaoDia({ goc: await moBoBaoCao(tay, '2026'), duongDan: ['BAOCAOTHUE_Q3_2026_ABC', 'TỜ KHAI THUẾ'], tenFile: 'TK_GTGT_Q3.2026_ABC.xml', duLieu: new Uint8Array([1, 2, 3]) })
+  kiem('ghi vào thư mục nhóm: thư mục kỳ nằm NGAY trong đó, không có "Năm 2026" hay "7. BỘ BÁO CÁO" lồng',
+    [...tay.con.keys()], ['BAOCAOTHUE_Q3_2026_ABC'])
+}
+for (const ten of ['BAOCAOTHUE_Q1_2026_ABC', 'BAOCAOTHUE_PS0713_2026_ABC', 'BCT-Q1', 'BCT-T01', 'BỘ BÁO CÁO TÀI CHÍNH_2026_ABC', 'BỘ BÁO CÁO TÀI CHÍNH_2021_MS_BSL1',
+  'TỜ KHAI THUẾ', 'THÔNG BÁO CHẤP NHẬN', 'BẢNG KÊ']) {
+  const tay = thuMucGia(ten)
+  let loiMo = ''
+  try { await moBoBaoCao(tay, '2026') } catch (e) { loiMo = e.message }
+  const soat = await soatThuMucCongTy(tay)
+  kiem(`"${ten}" → thư mục con của bộ báo cáo: KHÔNG ghi, bắt chọn lại`,
+    [tangCuaThuMuc(ten), /chọn lại thư mục "7\. BỘ BÁO CÁO"/.test(loiMo), soat.ok, liet(tay)], ['qua_sau', true, false, []])
+}
+kiem('thư mục công ty / hồ sơ kế toán / năm vẫn như cũ',
+  ['3.THỊNH PHÁT', '2. HỒ SƠ KẾ TOÁN', '5. MINH ĐỨC DŨNG', '4. NĂM 2026', 'CÔNG TY BÁO CÁO THUẾ ABC', 'BCT GROUP'].map(tangCuaThuMuc),
+  [null, null, null, 'nam:2026', null, null])
+
 console.log(hong === 0 ? '\nTẤT CẢ ĐỀU ĐẠT.' : `\nCÓ ${hong} MỤC HỎNG.`)
 process.exit(hong === 0 ? 0 : 1)

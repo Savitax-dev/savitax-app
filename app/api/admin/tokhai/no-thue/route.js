@@ -94,7 +94,8 @@ export async function GET() {
         nhanVien: tenNV.get(c.assigned_to) || '(chưa giao)',
         // Chạy được lượt tra nợ khi tài khoản cổng còn dùng được — sai mật khẩu thì thử lại là khoá
         // tài khoản của khách.
-        chayDuoc: tk === 'active' || tk === 'portal_error',
+        chayDuoc: (tk === 'active' || tk === 'portal_error') && !no?.khongHoTro,
+        khongHoTro: !!no?.khongHoTro,
         trangThaiTaiKhoan: tk || 'not_connected',
         traLuc: t?.checked_at || null,
         // Lần tra gần nhất HỎNG (sau lần thành công) thì báo lý do cho người xem biết vì sao số cũ.
