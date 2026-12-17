@@ -415,6 +415,29 @@ hạn nộp app tự sinh, rồi tải file về đúng thư mục từng công 
   từng công ty qua `lib/credentialScope.js`, kiểm cả trong vòng lặp nên chọn hàng loạt không lọt.
 - Mọi câu truy vấn không giới hạn phải lật trang (`docHet`) — **PostgREST cắt im lặng ở 1000 dòng**.
 - Bộ kiểm: `test-tokhai-xml | -thumuc | -ghidia | -thongke | -tienich | -pdf`.
+- **Nợ thuế** (tab 💰, `/tokhai/no-thue`, anh duyệt 17/12/2026, spec `docs/spec/no-thue.md`, nguồn gói Linh Phong 09/12; `sql/71`): tra trang "Thông tin
+  nghĩa vụ" của cổng thuế điện tử cũ ở CUỐI lượt Đồng bộ khi tới lượt (`canTraNo`, `lib/noThueLich.js`: quá hạn mỗi ngày · chờ hạch toán 3 ngày ·
+  không nợ sau mỗi hạn nộp, chậm nhất 30 ngày · lỗi 4 giờ) hoặc nút "Tra nợ" (lượt `chiTraNo`, 1 mã, không mở `tax_sync_jobs`). 7 bước `no_…`
+  ở `lib/noThueBuoc.js`, đi nhờ phiên dichvucong (cờ `theoChuyenHuong`, tiện ích 1.3 đủ). Hỏng bước nào cũng CHỈ bỏ phần nợ — khối `no_` ở
+  `sync-ext` / `tai-file` xét TRƯỚC kiểm `ph.ok`. Còn nợ thật = số tiền − đã nộp NHTM − nộp thừa CÙNG tiểu mục − dấu "báo đã nộp" (10 ngày);
+  dấu "gia hạn" lùi hạn. Tình trạng luôn tính lại theo hôm nay (`tinhTrangNo`) — trang không tự cộng. **Tra nợ mỗi lúc MỘT công ty** (`xepHangNo`,
+  `lib/tokhaiSyncClient.js`): cổng cũ từng trả số công ty khác khi tra song song; kết quả khác MST thì không lưu; hộ lưu CCCD 12 số không so
+  được → vẫn lưu, ghi chú (`soDuocMst`). Phạm vi xem = `locCongTyDuocXem`; đánh dấu / tra = `canAccessCredentials`. Bộ kiểm (bảng ví dụ spec,
+  tên giả + số tròn — bản gốc dùng số khách thật): `test-no-thue-lich`, `test-no-thue` (bộ đọc trang, HTML giả). ⏳ Chưa có mẫu thật khoản cổng tự
+  ghi "gia hạn" (đang dò chữ trên cả dòng).
+- **Tự đồng bộ theo lịch** (tab ⏰, `/tokhai/tu-dong`, anh duyệt 17/12/2026, spec `docs/spec/tu-dong-bo.md`): tiện ích **1.5** nhắc giờ
+  (`chrome.alarms` + thông báo; lịch một dòng `tax_auto_sync_settings`, quyền sửa `manage_tax_auto_sync` không gán sẵn) — CHỈ NHẮC, không tự
+  gọi cổng. Giờ tính ở `chrome-extension/lich.js`, app nhập lại qua `lib/tuDongBoLich.js` (KHÔNG phải `tokhaiLich.js` — file đó là luật sinh lịch
+  hạn nộp). "Cần quét" = hàm thuần `chamCongTy`. Chế độ `dongBo` của `tai-file`: một lượt đồng bộ + tải tờ khai + thông báo chấp nhận (2 mã thay
+  4), lật trang, ghi `tax_sync_jobs` (`trigger_kind='batch'`), đánh dấu RIÊNG từng thông báo (`tax_notices.file_path`), không tải GNT; chưa trỏ
+  thư mục thì `khongTai`. Danh sách tự chọn chỉ công ty phụ trách CHÍNH; TP / quản trị có bảng theo dõi; người không phụ trách chính công ty
+  nào có tài khoản cổng thì không nhắc (`khongNhac`). Dải nhắc `components/NhacTuDongBo.js` ở AppShell (nhớ 10 phút, xoá khi đăng xuất).
+  Bộ kiểm: `test-tu-dong-bo` (bảng A, B + danh sách thao tác), phần Nợ thuế / Tự đồng bộ trong `test-pham-vi-cong-ty --url …` (bảng C).
+- **Tiện ích 1.5 — danh sách thao tác** (`chrome-extension/duocGoi.js`, mục II.5 báo cáo rà soát 15/12/2026): không còn "thuộc miền thuế là
+  gọi" — dichvucong khớp ĐÚNG đường dẫn + phương thức, thuedientu chỉ `/etaxnnt/`, tracuunnt chỉ `/tcnnt/`. ⚠ App thêm lượt gọi cổng MỚI thì
+  phải thêm vào `duocGoi.js` VÀ phát hành lại tiện ích (`test-tu-dong-bo` dò địa chỉ dichvucong trong mã và báo cái thiếu). Trang được ra lệnh
+  lấy từ manifest; **bản phát cho nhân viên dựng bằng `node scripts/dong-goi-tien-ich.mjs`** (`dist-tien-ich/`, gỡ localhost) — đừng chép thẳng
+  thư mục `chrome-extension`. Không có bản 1.4 phát hành (số đó là bản thử Hóa đơn điện tử trên demo).
 - ⏸ **Đang chờ người dùng, đừng tự làm**: GĐ 5 Checklist + KPI (hoãn tới sau khi chạy demo), và bản
   PDF thật do cổng xuất.
 

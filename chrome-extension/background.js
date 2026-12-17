@@ -19,21 +19,23 @@
 //
 // BẢN 1.3 (19/11/2026): thêm tracuunnt.gdt.gov.vn — trang tra cứu thông tin người nộp thuế của Cục Thuế. App gửi yêu cầu mở
 // trang / lấy ảnh mã xác nhận / gửi form (MST + mã NHÂN VIÊN TỰ GÕ); tiện ích không đọc mã, không tự tra hàng loạt.
+//
+// BẢN 1.5 (17/12/2026):
+//   · DANH SÁCH THAO TÁC (duocGoi.js — báo cáo rà soát mã nguồn 15/12/2026, mục II.5): không còn "miền thuế nào cũng gọi",
+//     chỉ đúng các địa chỉ + phương thức app đang dùng. Trang được ra lệnh lấy từ manifest; bản phát hành không có localhost.
+//   · NHẮC GIỜ TỰ ĐỒNG BỘ (lich.js, docs/spec/tu-dong-bo.md): app gửi lịch xuống (lệnh 'datLich'), tới giờ tiện ích hiện
+//     thông báo, bấm vào là mở trang Tự đồng bộ. CHỈ NHẮC — không bao giờ tự gọi cổng khi không có người ngồi máy.
+//   (Số 1.4 đã dùng cho bản thử Hóa đơn điện tử trên demo, đang gác — nên bản này là 1.5.)
 
 import {
   docCookieCong, xoaCookieCong, datCookieCong, khoPhien, taoHangDoi,
 } from './phien.js'
+import { duocGoi, thuocMienThue, nguonDuocPhep } from './duocGoi.js'
+import { chuanHoaLich, lanNhacKeTiep } from './lich.js'
 
-// Chỉ cho gọi đúng các tên miền của cơ quan thuế dưới đây. Thiếu chặn này thì bất kỳ trang nào trên
-// app.savitax.vn (kể cả trang bị chèn mã độc) cũng biến tiện ích thành máy chủ trung chuyển
-// gọi đi khắp nơi bằng máy của nhân viên.
-const MIEN_CHO_PHEP = [
-  'https://dichvucong.gdt.gov.vn/',
-  'https://thuedientu.gdt.gov.vn/',
-  'https://tracuunnt.gdt.gov.vn/',     // 1.3: tra trạng thái MST người bán (Rủi ro thuế → Tra cứu NCC), nhân viên tự gõ mã xác nhận
-]
-
-const duocPhep = url => MIEN_CHO_PHEP.some(m => typeof url === 'string' && url.startsWith(m))
+// Chỉ cho gọi đúng các thao tác trong duocGoi.js. Thiếu chặn này thì bất kỳ trang nào trên app.savitax.vn (kể cả trang
+// bị chèn mã độc) cũng mượn được phiên cổng thuế của khách để gọi chức năng tuỳ ý bằng máy của nhân viên.
+const NGUON = chrome.runtime.getManifest().externally_connectable?.matches || []
 
 const kho = khoPhien(chrome.storage.session)
 // MỘT hàng đợi cho cả tiện ích: mỗi lúc đúng một lượt gọi cổng, và giữ khoảng cách giữa các lượt.
@@ -62,7 +64,7 @@ async function goiMotLuot(req, phien) {
     })
 
     // Đi theo chuyển hướng mà dừng ở tên miền khác → không trả nội dung về
-    if (req.theoChuyenHuong && res.url && !duocPhep(res.url)) {
+    if (req.theoChuyenHuong && res.url && !thuocMienThue(res.url)) {
       return { ok: false, loi: 'Cổng chuyển hướng ra ngoài tên miền thuế: ' + res.url.split('?')[0] }
     }
 
@@ -97,9 +99,8 @@ async function goiMotLuot(req, phien) {
 
 function goiCong(tin) {
   const req = tin?.yeuCau
-  if (!duocPhep(req?.url)) {
-    return Promise.resolve({ ok: false, loi: 'Địa chỉ không nằm trong danh sách cho phép: ' + (req?.url || '(trống)') })
-  }
+  const xet = duocGoi(req)
+  if (!xet.ok) return Promise.resolve({ ok: false, loi: xet.lyDo })
   return xepHang(() => goiMotLuot(req, tin.phien || null), tin.nhip)
 }
 
@@ -125,17 +126,18 @@ async function dongPhien(phien) {
 }
 
 chrome.runtime.onMessageExternal.addListener((tin, nguoiGui, traLoi) => {
-  // Chỉ nhận tin từ đúng trang của Savitax (đã khai trong externally_connectable, kiểm lại cho chắc).
+  // Chỉ nhận tin từ đúng trang đã khai trong externally_connectable của manifest (kiểm lại cho chắc).
   const goc = nguoiGui?.origin || ''
-  if (!/^https:\/\/app\.savitax\.vn$/.test(goc) && !/^http:\/\/localhost(:\d+)?$/.test(goc)) {
+  if (!nguonDuocPhep(goc, NGUON)) {
     traLoi({ ok: false, loi: 'Nguồn gọi không được phép: ' + goc })
     return false
   }
 
   if (tin?.viec === 'ping') {
-    traLoi({ ok: true, phienBan: chrome.runtime.getManifest().version, coPhienAo: true, theoChuyenHuong: true, traNnt: true })
+    traLoi({ ok: true, phienBan: chrome.runtime.getManifest().version, coPhienAo: true, theoChuyenHuong: true, traNnt: true, coLich: true, coDanhSachThaoTac: true })
     return false
   }
+  if (tin?.viec === 'datLich') { datLich(tin.lich, goc).then(traLoi); return true }
   if (tin?.viec === 'xoaCookie') { donCookie().then(traLoi); return true }
   if (tin?.viec === 'moPhien') { moPhien(tin.phien).then(traLoi); return true }
   if (tin?.viec === 'dongPhien') { dongPhien(tin.phien).then(traLoi); return true }
@@ -144,3 +146,67 @@ chrome.runtime.onMessageExternal.addListener((tin, nguoiGui, traLoi) => {
   traLoi({ ok: false, loi: 'Không hiểu yêu cầu' })
   return false
 })
+
+// ── NHẮC GIỜ TỰ ĐỒNG BỘ (bản 1.5) ────────────────────────────────────────────
+//
+// Trang app gửi lịch xuống mỗi lần mở (lệnh 'datLich'); tiện ích cất vào chrome.storage.local rồi
+// hẹn MỘT báo thức cho lần nhắc kế tiếp. Tới giờ: hiện thông báo, bấm vào là mở trang Tự đồng bộ.
+//
+// ⚠ CHỈ NHẮC, KHÔNG TỰ GỌI CỔNG. Đồng bộ cần người gõ captcha, nên báo thức chỉ mở trang cho
+// người ngồi máy — tiện ích không bao giờ tự đăng nhập cổng thuế lúc không ai ngồi đó.
+//
+// Cách tính giờ nằm ở lich.js, DÙNG CHUNG với web app (lib/tuDongBoLich.js) để hai bên khỏi lệch.
+// Dùng chrome.alarms chứ không setTimeout: service worker MV3 bị Chrome tắt bật liên tục, hẹn giờ thường là mất.
+
+const TEN_BAO_THUC = 'tu-dong-bo'
+const TEN_THONG_BAO = 'tu-dong-bo'
+// Máy tắt suốt buổi rồi mới mở Chrome thì báo thức cũ nổ muộn — quá chừng này thì thôi, không
+// nhắc giờ đã qua lâu (8h30 sáng mà 17h mới bật máy thì nhắc làm gì). Cùng giá trị với lib/tuDongBoLich.js.
+const TRE_TOI_DA = 2 * 3600 * 1000
+
+async function henGio() {
+  const { lich, goc } = await chrome.storage.local.get(['lich', 'goc'])
+  await chrome.alarms.clear(TEN_BAO_THUC)
+  if (!lich || !goc) return null
+  const keTiep = lanNhacKeTiep(chuanHoaLich(lich), new Date())
+  if (!keTiep) { await chrome.storage.local.remove('keTiep'); return null }
+  await chrome.alarms.create(TEN_BAO_THUC, { when: keTiep.getTime() })
+  await chrome.storage.local.set({ keTiep: keTiep.toISOString() })
+  return keTiep
+}
+
+async function datLich(lich, goc) {
+  if (!lich || typeof lich !== 'object') return { ok: false, loi: 'Thiếu lịch' }
+  // Chỉ cất đúng các trường của lịch (đã chuẩn hoá) — không cất nguyên thứ trang gửi.
+  const l = chuanHoaLich(lich)
+  await chrome.storage.local.set({ lich: l, goc })
+  const keTiep = await henGio()
+  return { ok: true, keTiep: keTiep ? keTiep.toISOString() : null }
+}
+
+chrome.alarms.onAlarm.addListener(async bt => {
+  if (bt.name !== TEN_BAO_THUC) return
+  try {
+    if (Date.now() - bt.scheduledTime <= TRE_TOI_DA) {
+      await chrome.notifications.create(TEN_THONG_BAO, {
+        type: 'basic', iconUrl: 'icon128.png', priority: 2, requireInteraction: true,
+        title: 'Đến giờ đồng bộ tờ khai',
+        message: 'Bấm vào đây để mở danh sách công ty cần quét. Bạn chỉ cần gõ mã captcha, phần còn lại máy tự làm.',
+      })
+    }
+  } finally {
+    await henGio()
+  }
+})
+
+chrome.notifications.onClicked.addListener(async ten => {
+  if (ten !== TEN_THONG_BAO) return
+  chrome.notifications.clear(ten)
+  const { goc } = await chrome.storage.local.get('goc')
+  // goc do tiện ích tự ghi từ nguồn gửi lệnh (đã qua kiểm nguonDuocPhep) — kiểm lại trước khi mở.
+  if (goc && nguonDuocPhep(goc, NGUON)) chrome.tabs.create({ url: goc + '/tokhai/tu-dong?tu-lich=1' })
+})
+
+// Mở lại trình duyệt / cập nhật tiện ích thì hẹn lại cho chắc.
+chrome.runtime.onStartup.addListener(() => { henGio() })
+chrome.runtime.onInstalled.addListener(() => { henGio() })

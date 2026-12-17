@@ -54,6 +54,32 @@ const mien = manifest.externally_connectable?.matches || []
 kiem('có app.savitax.vn', mien.includes('https://app.savitax.vn/*'), true)
 kiem('có localhost (chạy thử)', mien.includes('http://localhost/*'), true)
 
+// Bản 1.5 (17/12/2026): nhắc giờ Tự đồng bộ + danh sách thao tác được phép (II.5 báo cáo rà soát 15/12/2026).
+// Thiếu quyền là tiện ích nạp lỗi ngay ở chrome.alarms / chrome.notifications.
+console.log('')
+console.log('Bản 1.5 — nhắc giờ + danh sách thao tác:')
+const quyen = manifest.permissions || []
+const nen = fs.readFileSync(path.join(GOC, 'chrome-extension/background.js'), 'utf8')
+const cau = fs.readFileSync(path.join(GOC, 'lib/portalBridge.js'), 'utf8')
+kiem('phiên bản 1.5 trở lên', /^1\.([5-9]|\d\d)\./.test(manifest.version), true)
+kiem('có quyền alarms', quyen.includes('alarms'), true)
+kiem('có quyền notifications', quyen.includes('notifications'), true)
+kiem('KHÔNG xin quyền tabs / scripting / host của app (thông báo chỉ mở trang, không đọc gì của app)',
+  quyen.some(q => ['tabs', 'scripting', 'webRequest', 'history'].includes(q)) || (manifest.host_permissions || []).some(h => /savitax/.test(h)), false)
+kiem('chỉ 3 miền cơ quan thuế, không thêm miền lạ',
+  (manifest.host_permissions || []).every(h => /^https:\/\/(dichvucong|thuedientu|tracuunnt)\.gdt\.gov\.vn\/\*$/.test(h)), true)
+for (const ten of ['lich.js', 'duocGoi.js', 'popup.js', 'phien.js']) {
+  kiem('có file ' + ten, fs.existsSync(path.join(GOC, 'chrome-extension', ten)), true)
+}
+kiem('mọi lượt gọi cổng đi qua duocGoi (không còn kiểm mỗi tên miền)', /const xet = duocGoi\(req\)/.test(nen) && !/MIEN_CHO_PHEP/.test(nen), true)
+kiem('đích chuyển hướng vẫn phải thuộc miền cơ quan thuế', /req\.theoChuyenHuong && res\.url && !thuocMienThue\(res\.url\)/.test(nen), true)
+kiem('mặc định KHÔNG đi theo chuyển hướng', /redirect: req\.theoChuyenHuong \? 'follow' : 'manual'/.test(nen), true)
+kiem('trang được ra lệnh lấy từ manifest, không viết cứng localhost trong mã', /nguonDuocPhep\(goc, NGUON\)/.test(nen) && !/localhost/.test(nen.replace(/\/\/.*$/gm, '')), true)
+kiem('báo thức dùng chrome.alarms, không setTimeout cho việc nhắc giờ', /chrome\.alarms\.create/.test(nen), true)
+kiem('tiện ích KHÔNG tự gọi cổng trong phần nhắc giờ', /fetch\(/.test(nen.slice(nen.indexOf('── NHẮC GIỜ TỰ ĐỒNG BỘ'))), false)
+kiem('ping báo coLich', /coLich: true/.test(nen), true)
+kiem('portalBridge trả cờ coLich + traNnt cho trang', /coLich: !!kq\.coLich/.test(cau) && /traNnt: !!kq\.traNnt/.test(cau), true)
+
 console.log('')
 console.log('Biến môi trường máy này:')
 const duongDanEnv = path.join(GOC, '.env.local')

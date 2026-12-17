@@ -11,12 +11,26 @@
 //
 // Máy chủ KHÔNG giữ file: nội dung đi thẳng từ cổng qua tiện ích về trình duyệt, máy chủ chỉ ra
 // lệnh "ghi file này vào thư mục kia". Nhờ vậy file lớn không phải qua Vercel hai lần.
+//
+// ── CHẾ ĐỘ `dongBo` (màn hình Tự đồng bộ, anh duyệt 17/12/2026 — docs/spec/tu-dong-bo.md) ──────────────
+// Trước đây muốn đủ dữ liệu phải chạy HAI lượt: Đồng bộ (/sync-ext, 2 mã) rồi Tải file (2 mã nữa)
+// — mỗi lượt tự đăng nhập, tự tra lại từ đầu. Bật `dongBo: true` thì MỘT lượt làm cả hai:
+//   · lật đủ các trang kết quả (chế độ thường chỉ đọc trang đầu)
+//   · mở chi tiết hồ sơ còn thiếu ngày tiếp nhận hoặc còn đang chờ chấp nhận, GHI kèm chi tiết
+//     (ngày tiếp nhận → xét đúng hạn, thông báo) — y như /sync-ext
+//   · tải tờ khai chưa có trên đĩa và từng thông báo CHẤP NHẬN chưa tải (thông báo chấp nhận về sau tờ khai
+//     vài ngày — chế độ thường bỏ qua cả hồ sơ khi tờ khai đã tải nên không bao giờ lấy được nó)
+//   · ghi một dòng tax_sync_jobs như lượt đồng bộ, để biết công ty nào đã quét hôm nay
+//   · tới lượt thì tra nợ thuế trước khi đăng xuất (lib/noThueBuoc.js)
+// `khongTai: true` = công ty chưa trỏ thư mục trên máy này → chỉ đồng bộ, không tải file nào.
+// Không tải giấy nộp tiền ở chế độ này. Luật thư mục / tên file / "không tải thông báo tiếp nhận" giữ nguyên.
 import { createClient } from '@supabase/supabase-js'
 import { requireLogin } from '@/lib/serverAuth'
 import { canAccessCredentials } from '@/lib/credentialScope'
+import { nenTraNo, batDauTraNo, tiepTraNo, ghiTraNo } from '@/lib/noThueBuoc'
 import { ghiHoSoVaThongBao } from '@/lib/tokhaiGhi'
 import { decrypt } from '@/lib/taxCrypto'
-import { docBangKetQua, docBangKetQuaEtax, docChiTiet, doanLoaiToKhaiTuTen } from '@/lib/dvcPortal'
+import { docBangKetQua, docBangKetQuaEtax, docChiTiet, doanLoaiToKhaiTuTen, chuanHoaTrangThai } from '@/lib/dvcPortal'
 import { chiaCuaSo } from '@/lib/tokhaiCuaSo'
 import { chuanHoaKyBang } from '@/lib/taxDeadline'
 import {
@@ -149,7 +163,12 @@ export async function POST(request) {
     // ── Bắt đầu ────────────────────────────────────────────────────────────
     if (!body.maPhien) {
       // toKhai (mặc định có) / gnt: chọn tải tờ khai + thông báo, giấy nộp tiền, hoặc cả hai (04/11/2026)
-      const { clientId, tuNgay = null, denNgay = null, taiLai = false, toKhai = true, gnt = false } = body
+      const { clientId, tuNgay = null, denNgay = null, taiLai = false } = body
+      const dongBo = body.dongBo === true
+      const khongTai = dongBo && body.khongTai === true
+      // Tự đồng bộ (dongBo) luôn làm tờ khai, không tải giấy nộp tiền.
+      const toKhai = dongBo || body.toKhai !== false
+      const gnt = !dongBo && body.gnt === true
       if (!toKhai && !gnt) return Response.json({ error: 'Chọn ít nhất một loại: tờ khai hoặc giấy nộp tiền' }, { status: 400 })
       if (!clientId) return Response.json({ error: 'Thiếu clientId' }, { status: 400 })
       if (!(await canAccessCredentials(supabase, auth.caller, clientId))) {
@@ -163,13 +182,16 @@ export async function POST(request) {
       ])
       if (!tk) return Response.json({ error: 'Công ty này chưa có tài khoản cổng Dịch vụ công' }, { status: 400 })
       // Mã khách hàng là bắt buộc: thiếu thì không đặt được tên file theo quy ước Savitax.
-      if (!cty?.client_code) {
+      if (!cty?.client_code && !khongTai) {
         return Response.json({ error: `${cty?.name || 'Công ty'} chưa có Mã khách hàng — bổ sung trong hồ sơ công ty rồi mới tải được file` }, { status: 400 })
       }
 
       // Hồ sơ đã tải file rồi thì bỏ qua, trừ khi người dùng cố ý tải lại.
       const { data: daTai } = await supabase.from('tax_filings')
         .select('portal_code, file_path').eq('client_id', clientId).not('file_path', 'is', null)
+
+      const them = dongBo ? await batDauDongBo(supabase, auth.caller, clientId, { tuNgay, denNgay, taiLai }) : {}
+      if (them.error) return Response.json({ error: them.error }, { status: them.status || 400 })
 
       const maPhien = crypto.randomUUID()
       phienTam.set(maPhien, {
@@ -182,9 +204,14 @@ export async function POST(request) {
         hangDoi: [], viHangDoi: 0, buocFile: null, viThongBao: 0,
         chiTietHienTai: null, tokenTai: null,
         soFile: 0, soBoQua: 0, loi: [],
-        toKhai: toKhai !== false,
+        trang: 0, conTrangSau: false,
+        dongBo, khongTai, jobId: null, soMaDaGo: 0, soHoSo: 0,
+        tong: { themMoi: 0, capNhat: 0, khopNghiaVu: 0, khongKhop: 0, soThongBao: 0 },
+        daTaiTB: new Set(), coTBChuaTai: new Set(), daCoChiTiet: new Set(),
+        toKhai,
         // Giấy nộp tiền: tra theo "Ngày lập GNT" trong CÙNG khoảng ngày nhân viên chọn
         gnt: gnt ? { bat: true, xong: false, form: null, hangDoi: [], vi: 0, trang: 1, soTrang: 1, soFile: 0, buocNhay: 0 } : { bat: false },
+        ...them,
       })
       const p = phienTam.get(maPhien)
       return traYeuCau(p, {
@@ -196,7 +223,7 @@ export async function POST(request) {
 
     if (body.huy) {
       const pHuy = phienTam.get(body.maPhien)
-      if (pHuy) return ketThuc(supabase, pHuy, body.maPhien, 'Người dùng dừng giữa chừng')
+      if (pHuy) return ketThuc(supabase, pHuy, body.maPhien, 'Người dùng dừng giữa chừng', 'skipped')
       return Response.json({ viec: 'loi', moTa: 'Phiên đã đóng' })
     }
 
@@ -215,7 +242,14 @@ export async function POST(request) {
     // ⚠ Đoạn đọc cột này (khi mở phiên) có từ đầu, nhưng KHÔNG CHỖ NÀO GHI vào — nên chức năng
     // "bỏ qua hồ sơ đã tải" chưa bao giờ chạy: lần nào cũng tải lại từ đầu, đẻ ra file _v2, _v3 và
     // gõ cửa cổng thêm mấy chục lượt vô ích. Phát hiện 29/09/2026 khi soi thư mục sau lượt chạy thật.
-    if (body.daGhi?.maHoSo) {
+    if (body.daGhi?.portalIdTB) {
+      // Thông báo ghi riêng vào tax_notices — dòng thông báo đã có sẵn vì chế độ dongBo ghi chi
+      // tiết hồ sơ TRƯỚC khi tải. Nhờ vậy lần sau chỉ tải thông báo MỚI về.
+      await supabase.from('tax_notices')
+        .update({ file_path: String(body.daGhi.duongDan || '').slice(0, 500) })
+        .eq('client_id', p.clientId).eq('portal_id', String(body.daGhi.portalIdTB))
+      p.daTaiTB.add(body.daGhi.portalIdTB)
+    } else if (body.daGhi?.maHoSo) {
       await supabase.from('tax_filings')
         .update({ file_path: String(body.daGhi.duongDan || '').slice(0, 500) })
         .eq('client_id', p.clientId).eq('portal_code', body.daGhi.maHoSo)
@@ -225,6 +259,10 @@ export async function POST(request) {
     // ── Người vừa gõ captcha ───────────────────────────────────────────────
     if (body.captcha) {
       const ma = String(body.captcha).trim()
+      if (p.dongBo && p.jobId) {
+        p.soMaDaGo++
+        await supabase.from('tax_sync_jobs').update({ captcha_count: p.soMaDaGo }).eq('id', p.jobId)
+      }
       if (p.buoc === 'cho_captcha_dn') {
         const { data: tk } = await supabase.from('tax_accounts')
           .select('username, password_enc').eq('client_id', p.clientId).eq('portal', 'dvc').maybeSingle()
@@ -241,6 +279,15 @@ export async function POST(request) {
 
     const ph = body.phanHoi
     if (!ph) return Response.json({ error: 'Thiếu phản hồi' }, { status: 400 })
+    // Tra nợ thuế ở cuối lượt Tự đồng bộ (lib/noThueBuoc.js). Hỏng — tiện ích gọi lỗi, 429, cổng đổi trang — chỉ bỏ
+    // phần nợ, nên xét TRƯỚC kiểm ph.ok: tờ khai và file đã lấy xong không bị tính là lượt hỏng.
+    if (String(p.buoc).startsWith('no_')) {
+      const r = ph.status === 429 ? { xong: true, ok: false, lyDo: 'Cổng báo quá dày (429)' } : tiepTraNo(p, ph)
+      if (!r.xong) return traYeuCau(p, { viec: 'goi', buoc: p.buoc, yeuCau: r.yeuCau, tienDo: r.tienDo })
+      await ghiTraNo(supabase, p, r)
+      p.buoc = 'dang_xuat'
+      return traYeuCau(p, { viec: 'goi', buoc: p.buoc, yeuCau: yc.dangXuat(p.csrf), tienDo: 'Đang đăng xuất' })
+    }
     if (!ph.ok) return ketThuc(supabase, p, body.maPhien, ph.loi || 'Tiện ích gọi cổng thất bại')
 
     // 429: lùi lại rồi gửi lại đúng yêu cầu vừa rồi.
@@ -268,6 +315,9 @@ export async function POST(request) {
 
       case 'dang_nhap': {
         if (/"status"\s*:\s*"?20[01]"?/.test(noiDung)) {
+          await supabase.from('tax_accounts')
+            .update({ status: 'active', last_success_at: new Date().toISOString(), last_error_code: null })
+            .eq('client_id', p.clientId).eq('portal', 'dvc')
           p.buoc = 'trang_tra_cuu'
           return traYeuCau(p, { viec: 'goi', buoc: p.buoc, yeuCau: yc.trangTraCuu() })
         }
@@ -277,7 +327,12 @@ export async function POST(request) {
           p.buoc = 'anh_captcha_dn'
           return traYeuCau(p, { viec: 'goi', buoc: p.buoc, yeuCau: yc.anhCaptcha(), moTa: 'Mã captcha chưa đúng' })
         }
-        return ketThuc(supabase, p, body.maPhien, 'Sai mật khẩu: ' + moTa)
+        // Sai mật khẩu: ĐÁNH DẤU tài khoản như /sync-ext (17/12/2026). Trước đây màn hình này không đánh dấu,
+        // nên lượt sau vẫn đem mật khẩu sai đi thử — thử nhiều lần là cổng khoá tài khoản thuế của khách.
+        await supabase.from('tax_accounts')
+          .update({ status: 'wrong_password', last_error_code: moTa.slice(0, 200) })
+          .eq('client_id', p.clientId).eq('portal', 'dvc')
+        return ketThuc(supabase, p, body.maPhien, 'Sai mật khẩu: ' + moTa, 'wrong_password')
       }
 
       case 'trang_tra_cuu':
@@ -304,11 +359,13 @@ export async function POST(request) {
 
       case 'tra_cuu': {
         const cs = p.cuaSo[p.viCuaSo]
-        const { ds } = cs.nguon === 'etax'
+        const { ds, conTrangSau } = cs.nguon === 'etax'
           ? docBangKetQuaEtax(noiDung, cs)
-          : docBangKetQua(noiDung, { ...cs, trang: 0 })
+          : docBangKetQua(noiDung, { ...cs, trang: p.trang || 0 })
         // Hồ sơ nhớ mình đến từ tab nào: các bước sau (chi tiết, tải) cần biết để gọi đúng địa chỉ.
         for (const r of ds) r.nguon = cs.nguon
+
+        if (p.dongBo) return xepHangDongBo(supabase, p, ds, conTrangSau && cs.nguon !== 'etax')
 
         // GHI HỒ SƠ VÀO CƠ SỞ DỮ LIỆU NGAY, dùng chung hàm với màn hình Đồng bộ.
         //
@@ -340,6 +397,12 @@ export async function POST(request) {
         // Token để tải nằm TRONG trang chi tiết, không phải token của phiên.
         p.tokenTai = noiDung.match(/id="csrfToken"\s+value="([^"]+)"/)?.[1] || p.csrf
         p.viThongBao = 0
+        if (p.dongBo) {
+          const boQua = await ghiChiTietDongBo(supabase, p, ph.status === 200 ? p.chiTietHienTai : null)
+          if (boQua) { p.viHangDoi++; return hoSoKeTiep(p, null) }
+          // Tờ khai đã nằm trên đĩa thì chỉ tải thông báo mới — khỏi xin phép, khỏi tải lại tờ khai.
+          if (p.daTai.has(hoSoHienTai(p).maHoSo)) return tiepThongBao(p, null)
+        }
         p.buoc = 'xin_phep'
         return traYeuCau(p, { viec: 'goi', buoc: p.buoc, yeuCau: yc.xinPhep(hoSoHienTai(p).maHoSo),
           tienDo: `Xin phép tải ${hoSoHienTai(p).maHoSo}` })
@@ -470,8 +533,9 @@ export async function POST(request) {
 
 const hoSoHienTai = p => p.hangDoi[p.viHangDoi] || null
 
-function traCuuCuaSo(p, viTri, ghiFile) {
+function traCuuCuaSo(p, viTri, ghiFile, trang = 0) {
   p.viCuaSo = viTri
+  p.trang = trang
   p.buoc = 'tra_cuu'
   return traYeuCau(p, {
     viec: 'goi', buoc: p.buoc, nghi: 5000, ghiFile,
@@ -479,8 +543,9 @@ function traCuuCuaSo(p, viTri, ghiFile) {
     // hệt "công ty không nộp gì", nên đừng bao giờ gọi thẳng một trong hai hàm.
     yeuCau: p.cuaSo[viTri].nguon === 'etax'
       ? yc.traCuuEtax(p.csrf, p.cuaSo[viTri], p.maCaptcha)
-      : yc.traCuu(p.csrf, p.cuaSo[viTri], p.maCaptcha, 0),
-    tienDo: `Tra cửa sổ ${viTri + 1}/${p.cuaSo.length} (${p.cuaSo[viTri].tuNgay} – ${p.cuaSo[viTri].denNgay})`,
+      : yc.traCuu(p.csrf, p.cuaSo[viTri], p.maCaptcha, trang),
+    tienDo: `Tra cửa sổ ${viTri + 1}/${p.cuaSo.length} (${p.cuaSo[viTri].tuNgay} – ${p.cuaSo[viTri].denNgay})`
+      + (trang ? `, trang ${trang + 1}` : ''),
   })
 }
 
@@ -494,6 +559,12 @@ function hoSoKeTiep(p, ghiFile) {
       viec: 'goi', buoc: p.buoc, ghiFile, yeuCau: yc.chiTiet(hoSoHienTai(p).maHoSo),
       tienDo: `Cửa sổ ${p.viCuaSo + 1}/${p.cuaSo.length} — hồ sơ ${p.viHangDoi + 1}/${p.hangDoi.length}`,
     })
+  }
+  // Chế độ dongBo lật trang SAU KHI xử lý xong trang này: cổng chỉ cho mở chi tiết / tải file của
+  // LẦN TRA GẦN NHẤT, mà lật trang là một lần tra mới.
+  if (p.conTrangSau) {
+    p.conTrangSau = false
+    return traCuuCuaSo(p, p.viCuaSo, ghiFile, (p.trang || 0) + 1)
   }
   if (p.viCuaSo + 1 < p.cuaSo.length) {
     // TAB CŨ KHÔNG CHO DÙNG LẠI MÃ CAPTCHA (đo thật 11/10/2026) — mỗi cửa sổ một mã mới. Tab DVC
@@ -510,6 +581,12 @@ function hoSoKeTiep(p, ghiFile) {
   }
   // Hết tờ khai: còn giấy nộp tiền thì làm tiếp trong CÙNG phiên đăng nhập, rồi mới đăng xuất
   if (p.gnt?.bat && !p.gnt.xong) return batDauGnt(p, ghiFile)
+  // Tự đồng bộ: tra nợ thuế trước khi đăng xuất (nếu tới lượt). ghiFile của lượt tải cuối PHẢI
+  // đi kèm bước đầu tra nợ, không thì file cuối cùng không được ghi xuống đĩa.
+  if (p.dongBo && p.canTraNo) {
+    const { yeuCau, tienDo } = batDauTraNo(p)
+    return traYeuCau(p, { viec: 'goi', buoc: p.buoc, ghiFile, yeuCau, tienDo })
+  }
   p.buoc = 'dang_xuat'
   return traYeuCau(p, { viec: 'goi', buoc: p.buoc, ghiFile, yeuCau: yc.dangXuat(p.csrf), tienDo: 'Đang đăng xuất' })
 }
@@ -617,7 +694,8 @@ function tiepThongBao(p, ghiFile) {
   if (p.viThongBao < ds.length) {
     const tb = ds[p.viThongBao]
     p.viThongBao++
-    if (!canTaiThongBao(tb)) return tiepThongBao(p, ghiFile)
+    // dongBo: thông báo đã tải ở lượt trước (tax_notices.file_path) thì thôi.
+    if (!canTaiThongBao(tb) || p.daTaiTB?.has(String(tb.portalId))) return tiepThongBao(p, ghiFile)
     const tai = ds.filter(canTaiThongBao)
     p.buoc = 'tai_thong_bao'
     return traYeuCau(p, {
@@ -670,6 +748,9 @@ function duongDanFileThongBao(p, hs, tb, noiDungJson) {
       nam: tachKy(ky)?.nam || null,
       maHoSo: hs.maHoSo,
       laThongBao: true,
+      // dongBo: đánh dấu RIÊNG từng thông báo; và nếu trên đĩa đã có đúng file này (tải bằng màn Tải file trước khi có
+      // Tự đồng bộ — lúc đó chưa đánh dấu từng thông báo) thì không ghi thêm bản _v2.
+      ...(p.dongBo ? { portalIdTB: String(tb.portalId), boQuaNeuGiong: true } : {}),
     }
   } catch (e) {
     p.loi.push(`${hs.maHoSo}: ${e.message}`)
@@ -693,15 +774,132 @@ function timLoai(p, hs) {
     || null
 }
 
-async function ketThuc(supabase, p, maPhien, loi) {
+async function ketThuc(supabase, p, maPhien, loi, maKetQua = null) {
+  const ketQua = maKetQua || (loi ? 'portal_error' : 'success')
+  if (p.dongBo && p.jobId) {
+    await supabase.from('tax_sync_jobs').update({
+      finished_at: new Date().toISOString(), result: ketQua,
+      error_detail: loi ? String(loi).slice(0, 500) : null,
+      new_filings: p.tong.themMoi, changed_filings: p.tong.capNhat,
+    }).eq('id', p.jobId)
+  }
   await supabase.from('tax_access_logs').insert({
-    staff_id: p.staffId, client_id: p.clientId, action: 'download',
-    detail: { so_file: p.soFile, bo_qua: p.soBoQua, loi: p.loi.slice(0, 5), ket_qua: loi ? 'loi' : 'xong' },
+    staff_id: p.staffId, client_id: p.clientId, action: p.dongBo ? 'sync' : 'download',
+    detail: {
+      so_file: p.soFile, bo_qua: p.soBoQua, loi: p.loi.slice(0, 5), ket_qua: loi ? 'loi' : 'xong',
+      ...(p.dongBo ? { qua: 'tu_dong_bo', khong_tai: p.khongTai, so_ma_captcha: p.soMaDaGo, ...p.tong } : {}),
+    },
   })
   phienTam.delete(maPhien)
-  if (loi) return Response.json({ viec: 'loi', moTa: loi, soFile: p.soFile })
+  if (loi) return Response.json({ viec: 'loi', moTa: loi, soFile: p.soFile, maKetQua: ketQua })
   return Response.json({
     viec: 'xong', soFile: p.soFile, soBoQua: p.soBoQua, loi: p.loi.slice(0, 5),
     tenCty: p.tenCty, maKH: p.maKH, soGnt: p.gnt?.bat ? p.gnt.soFile : null, soGntLoi: p.gnt?.soLoi || 0,
+    ...(p.dongBo ? { soHoSo: p.soHoSo, soMaCaptcha: p.soMaDaGo, ...p.tong, traNo: p.traNo } : {}),
   })
+}
+
+// ── Chế độ dongBo ────────────────────────────────────────────────────────────
+
+// Khoá "mỗi công ty một lượt" + nạp những gì đã có, để lượt này chỉ làm phần còn thiếu.
+async function batDauDongBo(supabase, caller, clientId, { tuNgay, denNgay, taiLai }) {
+  const { data: dangChay } = await supabase.from('tax_sync_jobs')
+    .select('id, started_at, trigger_kind').eq('client_id', clientId).is('finished_at', null)
+    .order('started_at', { ascending: false }).order('id').limit(1).maybeSingle()
+  if (dangChay) {
+    // Lượt của CHÍNH màn hình này mà không còn phiên sống ở đây → đã chết (đóng tab, bấm hủy):
+    // đóng ngay. Lượt của màn hình Đồng bộ (/sync-ext, kho phiên riêng — ở đây không nhìn thấy)
+    // thì chờ đủ 10 phút mới coi là treo, kẻo hai lượt cùng đăng nhập một tài khoản đá nhau.
+    const conSong = [...phienTam.values()].some(x => x.clientId === clientId)
+    const tuoi = Date.now() - new Date(dangChay.started_at).getTime()
+    const treo = (dangChay.trigger_kind === 'batch' && !conSong) || tuoi > 10 * 60 * 1000
+    if (!treo) return { error: 'Công ty này đang có một lượt đồng bộ khác chạy dở (có thể người khác đang quét)', status: 409 }
+    await supabase.from('tax_sync_jobs').update({
+      finished_at: new Date().toISOString(), result: 'captcha_timeout',
+      error_detail: 'Lượt cũ đã chết (đóng tab / bấm hủy / hết giờ), tự đóng',
+    }).eq('id', dangChay.id)
+  }
+
+  const [hoSo, thongBao] = await Promise.all([
+    docHetCty(supabase, 'tax_filings', 'id, portal_code, received_at', clientId),
+    docHetCty(supabase, 'tax_notices', 'id, portal_id, file_path, filing_id, notice_kind', clientId),
+  ])
+  const maTheoId = new Map(hoSo.map(h => [h.id, h.portal_code]))
+
+  const { data: job, error } = await supabase.from('tax_sync_jobs').insert({
+    client_id: clientId, portal: 'dvc', trigger_kind: 'batch',
+    window_from: tuNgay || null, window_to: denNgay || null,
+    captcha_entered_by: caller.staffId, captcha_count: 0,
+  }).select('id').single()
+  if (error) return { error: 'Không mở được lượt đồng bộ: ' + error.message, status: 409 }
+
+  // Thông báo TIẾP NHẬN không bao giờ tải (anh chốt 31/10/2026) → không tính là "còn thông báo chưa tải",
+  // không thì hồ sơ nào cũng bị mở lại trang chi tiết ở mọi lượt quét.
+  const canTai = thongBao.filter(t => t.portal_id && t.notice_kind !== 'tiep_nhan')
+  return {
+    jobId: job.id,
+    canTraNo: await nenTraNo(supabase, clientId),
+    traNo: null,
+    daCoChiTiet: new Set(hoSo.filter(h => h.received_at).map(h => h.portal_code)),
+    daTaiTB: taiLai ? new Set() : new Set(canTai.filter(t => t.file_path).map(t => String(t.portal_id))),
+    // Hồ sơ còn thông báo chấp nhận chưa có trên đĩa (thường về sau tờ khai vài ngày).
+    coTBChuaTai: new Set(canTai.filter(t => !t.file_path && t.filing_id)
+      .map(t => maTheoId.get(t.filing_id)).filter(Boolean)),
+  }
+}
+
+// Lật trang theo id — một công ty hiếm khi quá 1.000 hồ sơ, nhưng cắt im lặng thì không ai biết.
+async function docHetCty(supabase, bang, cot, clientId) {
+  let ra = [], tu = 0
+  for (;;) {
+    const { data, error } = await supabase.from(bang).select(cot).eq('client_id', clientId)
+      .order('id').range(tu, tu + 999)
+    if (error) throw new Error(error.message)
+    ra = ra.concat(data || [])
+    if (!data || data.length < 1000) return ra
+    tu += 1000
+  }
+}
+
+const congTong = (p, t) => { for (const k of Object.keys(p.tong)) p.tong[k] += t?.[k] || 0 }
+
+// Một trang kết quả vừa về: hồ sơ nào cần mở chi tiết (thiếu ngày tiếp nhận, còn đang chờ chấp
+// nhận, hoặc còn file chưa tải) thì xếp hàng; còn lại ghi luôn, khỏi gõ cửa cổng thêm.
+async function xepHangDongBo(supabase, p, ds, conTrangSau) {
+  const canXem = r =>
+    (!p.khongTai && (!p.daTai.has(r.maHoSo) || p.coTBChuaTai.has(r.maHoSo)))
+    // Hồ sơ tab cũ: mở chi tiết từ app luôn nhận 500 (xem /sync-ext) — chỉ mở khi cần tải file.
+    || (r.nguon !== 'etax'
+      && (!p.daCoChiTiet.has(r.maHoSo) || chuanHoaTrangThai(r.trangThaiCong) === 'received'))
+  p.hangDoi = ds.filter(canXem)
+  const xong = ds.filter(r => !canXem(r))
+  p.soBoQua += xong.length
+  p.soHoSo += ds.length
+  try {
+    congTong(p, await ghiHoSoVaThongBao(supabase, p.clientId, xong))
+  } catch (e) {
+    p.loi.push('Không ghi được hồ sơ vào cơ sở dữ liệu: ' + e.message)
+  }
+  p.conTrangSau = conTrangSau && (p.trang || 0) < 9
+  p.viHangDoi = 0
+  return hoSoKeTiep(p, null)
+}
+
+// Vừa đọc chi tiết một hồ sơ: ghi NGAY kèm chi tiết (ngày tiếp nhận, thông báo) — dòng thông báo
+// phải có trước khi tải để lúc trình duyệt báo "đã ghi" còn có chỗ đánh dấu.
+// Trả true nếu hồ sơ này không còn gì để tải → bỏ qua bước xin phép.
+async function ghiChiTietDongBo(supabase, p, ct) {
+  const hs = hoSoHienTai(p)
+  if (hs.nguon === 'etax' && ct?.toKhai) hs.tenToKhai = ct.toKhai
+  try {
+    congTong(p, await ghiHoSoVaThongBao(supabase, p.clientId, [hs],
+      ct ? new Map([[hs.maHoSo, ct]]) : new Map()))
+    if (ct?.ngayTiepNhan) p.daCoChiTiet.add(hs.maHoSo)
+  } catch (e) {
+    p.loi.push(`${hs.maHoSo}: không ghi được vào cơ sở dữ liệu — ${e.message}`)
+  }
+  if (p.khongTai) return true
+  const canToKhai = !p.daTai.has(hs.maHoSo)
+  const canThongBao = (ct?.thongBao || []).some(tb => canTaiThongBao(tb) && !p.daTaiTB.has(String(tb.portalId)))
+  return !canToKhai && !canThongBao
 }

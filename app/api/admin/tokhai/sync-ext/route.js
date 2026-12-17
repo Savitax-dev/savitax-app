@@ -22,6 +22,7 @@ import { decrypt } from '@/lib/taxCrypto'
 import { docBangKetQua, docBangKetQuaEtax, docChiTiet } from '@/lib/dvcPortal'
 import { chiaCuaSo } from '@/lib/tokhaiCuaSo'
 import { ghiHoSoVaThongBao } from '@/lib/tokhaiGhi'
+import { nenTraNo, batDauTraNo, tiepTraNo, ghiTraNo } from '@/lib/noThueBuoc'
 
 export const maxDuration = 60
 
@@ -166,6 +167,10 @@ export async function POST(request) {
     // ── Bắt đầu một lượt ────────────────────────────────────────────────────
     if (!body.maPhien) {
       const { clientId, tuNgay = null, denNgay = null } = body
+      // Lượt CHỈ TRA NỢ THUẾ (màn Nợ thuế, Tự đồng bộ khi công ty chỉ cần tra nợ): đăng nhập (1 mã)
+      // → tra nợ → đăng xuất. Không tra tờ khai, không mở dòng tax_sync_jobs — lượt này không được
+      // tính là "đã đồng bộ tờ khai", kẻo danh sách cần quét tờ khai bỏ sót công ty.
+      const chiTraNo = body.chiTraNo === true
       if (!clientId) return Response.json({ error: 'Thiếu clientId' }, { status: 400 })
       if (!(await canAccessCredentials(supabase, auth.caller, clientId))) {
         return Response.json({ error: 'Không có quyền đồng bộ công ty này' }, { status: 403 })
@@ -179,13 +184,21 @@ export async function POST(request) {
       if (!tk) return Response.json({ error: 'Công ty này chưa có tài khoản cổng Dịch vụ công' }, { status: 400 })
 
       // Cổng khóa mỗi tài khoản vào 1 phiên → chặn 2 lượt cùng công ty chạy song song.
+      // Lượt CHỈ TRA NỢ không mở dòng tax_sync_jobs → nhìn thẳng phiên đang sống ở đây.
+      if ([...phienTam.values()].some(x => x.clientId === clientId && x.chiTraNo)) {
+        return Response.json({ error: 'Công ty này đang có một lượt tra nợ thuế chạy dở' }, { status: 409 })
+      }
       const { data: dangChay } = await supabase.from('tax_sync_jobs')
-        .select('id, started_at').eq('client_id', clientId).is('finished_at', null).maybeSingle()
+        .select('id, started_at, trigger_kind').eq('client_id', clientId).is('finished_at', null)
+        .order('started_at', { ascending: false }).order('id').limit(1).maybeSingle()
       if (dangChay) {
         // Không còn phiên nào sống trong bộ nhớ cho công ty này → lượt đó đã chết (người dùng
         // đóng tab, bấm hủy, hoặc máy chủ khởi động lại). Đóng ngay, không bắt chờ hết 10 phút.
         const conSong = [...phienTam.values()].some(x => x.clientId === clientId)
-        const treo = !conSong || Date.now() - new Date(dangChay.started_at).getTime() > 10 * 60 * 1000
+        // Lượt của màn Tự đồng bộ (trigger_kind 'batch', phiên nằm ở route tai-file — ở đây KHÔNG nhìn thấy) thì chờ đủ
+        // 10 phút mới coi là treo, kẻo hai lượt cùng đăng nhập một tài khoản thuế đá nhau.
+        const tuoi = Date.now() - new Date(dangChay.started_at).getTime()
+        const treo = dangChay.trigger_kind === 'batch' ? tuoi > 10 * 60 * 1000 : (!conSong || tuoi > 10 * 60 * 1000)
         if (treo) {
           await supabase.from('tax_sync_jobs').update({
             finished_at: new Date().toISOString(), result: 'captcha_timeout',
@@ -196,7 +209,11 @@ export async function POST(request) {
         }
       }
 
-      const { data: job } = await supabase.from('tax_sync_jobs').insert({
+      // Không có dòng tax_sync_jobs thì khoá "mỗi công ty một lượt" dựa vào phiên đang sống ở đây.
+      if (chiTraNo && [...phienTam.values()].some(x => x.clientId === clientId)) {
+        return Response.json({ error: 'Công ty này đang có một lượt khác chạy dở' }, { status: 409 })
+      }
+      const { data: job } = chiTraNo ? { data: null } : await supabase.from('tax_sync_jobs').insert({
         client_id: clientId, portal: 'dvc', trigger_kind: 'manual',
         captcha_entered_by: auth.caller.staffId, captcha_count: 0,
       }).select('id').single()
@@ -204,8 +221,12 @@ export async function POST(request) {
       // Hồ sơ nào ĐÃ có ngày tiếp nhận từ lần trước thì khỏi mở lại trang chi tiết. Nạp ngay đây
       // chứ không đợi tra xong: từ 11/10/2026 chi tiết đọc theo TỪNG cửa sổ nên cần có sẵn từ
       // cửa sổ đầu tiên. Thiếu nó thì lượt nào cũng mở lại hết, gõ cửa cổng thừa hàng chục lần.
-      const { data: daCoCT } = await supabase.from('tax_filings')
-        .select('portal_code').eq('client_id', clientId).not('received_at', 'is', null)
+      const [{ data: daCoCT }, canTraNo] = await Promise.all([
+        supabase.from('tax_filings')
+          .select('portal_code').eq('client_id', clientId).not('received_at', 'is', null),
+        // Tra nợ thuế ở cuối lượt nếu tới lượt (lib/noThueBuoc.js); lượt chỉ tra nợ thì luôn tra.
+        chiTraNo ? true : nenTraNo(supabase, clientId),
+      ])
 
       const maPhien = crypto.randomUUID()
       phienTam.set(maPhien, {
@@ -215,6 +236,7 @@ export async function POST(request) {
         csrf: null, buoc: 'trang_dang_nhap', chamNhat: Date.now(),
         cuaSo: chiaCuaSo({ tuNgay, denNgay }), viCuaSo: 0, trang: 0,
         maCaptchaTraCuu: null, dong: [], chiTiet: new Map(), viChiTiet: 0, soMaDaGo: 0,
+        canTraNo, chiTraNo, traNo: null,
       })
 
       const p = phienTam.get(maPhien)
@@ -267,6 +289,15 @@ export async function POST(request) {
     // ── Nạp phản hồi từ tiện ích ────────────────────────────────────────────
     const ph = body.phanHoi
     if (!ph) return Response.json({ error: 'Thiếu phản hồi' }, { status: 400 })
+    // Các bước tra nợ thuế (lib/noThueBuoc.js, docs/spec/no-thue.md). Hỏng — tiện ích gọi lỗi, cổng báo quá dày,
+    // cổng đổi trang — CHỈ bỏ phần nợ: tờ khai đã lấy xong vẫn được ghi. Vì vậy xét TRƯỚC cả kiểm ph.ok bên dưới,
+    // và KHÔNG lùi-chờ 429 ở đây cho khỏi kéo dài lượt vì phần phụ.
+    if (String(p.buoc).startsWith('no_')) {
+      const r = ph.status === 429 ? { xong: true, ok: false, lyDo: 'Cổng báo quá dày (429)' } : tiepTraNo(p, ph)
+      if (!r.xong) return traYeuCau(p, { viec: 'goi', buoc: p.buoc, yeuCau: r.yeuCau, tienDo: r.tienDo })
+      await ghiTraNo(supabase, p, r)
+      return sangDangXuat(p)
+    }
     if (!ph.ok) return await ketThuc(supabase, p, body.maPhien, 'portal_error', ph.loi || 'Tiện ích gọi cổng thất bại')
 
     // ── Cổng kêu "quá dày" (429): LÙI LẠI rồi gửi lại ĐÚNG yêu cầu vừa rồi ──
@@ -310,6 +341,11 @@ export async function POST(request) {
           await supabase.from('tax_accounts')
             .update({ status: 'active', last_success_at: new Date().toISOString(), last_error_code: null })
             .eq('client_id', p.clientId).eq('portal', 'dvc')
+          // Lượt chỉ tra nợ: vào thẳng phần tra nợ, bỏ trang tra cứu tờ khai và mã captcha thứ hai.
+          if (p.chiTraNo) {
+            const { yeuCau, tienDo } = batDauTraNo(p)
+            return traYeuCau(p, { viec: 'goi', buoc: p.buoc, yeuCau, tienDo })
+          }
           p.buoc = 'trang_tra_cuu'
           return traYeuCau(p, { viec: 'goi', buoc: p.buoc, yeuCau: yeuCauTrangTraCuu() })
         }
@@ -412,12 +448,19 @@ export async function POST(request) {
             tienDo: `Tra cửa sổ ${p.viCuaSo + 1}/${p.cuaSo.length}`,
           })
         }
-        // Hết cửa sổ: chi tiết đã đọc xong theo từng cửa sổ rồi, giờ chỉ việc ghi và đăng xuất.
-        p.buoc = 'dang_xuat'
-        return traYeuCau(p, {
-          viec: 'goi', buoc: p.buoc, yeuCau: yeuCauDangXuat(p.csrf),
-          tienDo: 'Đang ghi dữ liệu và đăng xuất',
-        })
+        // Hết cửa sổ: chi tiết đã đọc xong theo từng cửa sổ rồi. Tra nợ thuế (nếu tới lượt), rồi
+        // ghi và đăng xuất.
+        if (p.canTraNo) {
+          // GHI TỜ KHAI TRƯỚC khi tra nợ (soát độc lập 17/12/2026): tra nợ thêm 7–9 lượt gọi cổng + thời gian xếp hàng;
+          // đóng tab / mất mạng trong lúc đó mà chưa ghi là mất hết tờ khai vừa đọc. ketThuc thấy p.daGhiHoSo thì không ghi lại.
+          if (p.dong.length) {
+            try { p.tongKetSan = await ghiHoSoVaThongBao(supabase, p.clientId, p.dong, p.chiTiet); p.daGhiHoSo = true }
+            catch (e) { console.log('[ĐỒNG BỘ] ghi sớm trước khi tra nợ hỏng, sẽ ghi lại lúc kết thúc:', e.message) }
+          }
+          const { yeuCau, tienDo } = batDauTraNo(p)
+          return traYeuCau(p, { viec: 'goi', buoc: p.buoc, yeuCau, tienDo })
+        }
+        return sangDangXuat(p)
       }
 
       case 'chi_tiet': {
@@ -492,11 +535,20 @@ function buocChiTietKeTiep(p) {
   return traYeuCau(p, { viec: 'goi', buoc: p.buoc, nghi: 1500, yeuCau: yeuCauTrangTraCuu() })
 }
 
+function sangDangXuat(p) {
+  p.buoc = 'dang_xuat'
+  return traYeuCau(p, {
+    viec: 'goi', buoc: p.buoc, yeuCau: yeuCauDangXuat(p.csrf),
+    tienDo: 'Đang ghi dữ liệu và đăng xuất',
+  })
+}
+
 async function ketThuc(supabase, p, maPhien, ketQua, loi) {
   const admin = supabase
   let tongKet = { themMoi: 0, capNhat: 0, khopNghiaVu: 0, khongKhop: 0, soThongBao: 0 }
 
-  if (ketQua === 'success' && p.dong.length) {
+  if (p.daGhiHoSo) tongKet = p.tongKetSan
+  else if (ketQua === 'success' && p.dong.length) {
     tongKet = await ghiHoSoVaThongBao(admin, p.clientId, p.dong, p.chiTiet)
   }
 
@@ -511,7 +563,10 @@ async function ketThuc(supabase, p, maPhien, ketQua, loi) {
   }
   await admin.from('tax_access_logs').insert({
     staff_id: p.staffId, client_id: p.clientId, action: 'sync',
-    detail: { qua: 'tien_ich_chrome', ket_qua: ketQua, so_ma_captcha: p.soMaDaGo, ...tongKet },
+    detail: {
+      qua: 'tien_ich_chrome', ket_qua: ketQua, so_ma_captcha: p.soMaDaGo, ...tongKet,
+      ...(p.chiTraNo ? { chi_tra_no: true, tra_no: p.traNo } : {}),
+    },
   })
 
   phienTam.delete(maPhien)
@@ -523,6 +578,7 @@ async function ketThuc(supabase, p, maPhien, ketQua, loi) {
     soMaCaptcha: p.soMaDaGo,
     soHoSo: p.dong.length,
     ...tongKet,
+    traNo: p.traNo,
     hoSo: p.dong.slice(0, 50).map(r => ({
       maHoSo: r.maHoSo, tenToKhai: r.tenToKhai, ky: r.kyTinhThue,
       loai: r.loaiToKhai, ngayNop: r.ngayNop, trangThai: r.trangThaiCong,

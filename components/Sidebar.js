@@ -6,6 +6,7 @@ import Image from 'next/image'
 import { createClient } from '@/lib/supabase'
 import { loadPermissionData, can, clearPermissionCache } from '@/lib/permissions'
 import { xoaBoNhoNhacHan } from './NhacHanNop'
+import { xoaBoNhoTuDongBo } from './NhacTuDongBo'
 import { xoaDauNhacNho } from './NotificationBell'
 import { layMe, layDanhSachPhong } from '@/lib/khoiDong'
 import { laPhongNgoaiNghiepVu } from '@/lib/loaiPhong'
@@ -201,6 +202,7 @@ export default function Sidebar({ onClose }) {
     // Dải nhắc hạn nộp giữ số liệu 5 phút trong bộ nhớ — không xoá thì người đăng nhập SAU trên cùng
     // máy thấy số công ty chưa nộp của người trước, ngoài phạm vi của mình.
     xoaBoNhoNhacHan()
+    xoaBoNhoTuDongBo()
     xoaDauNhacNho()
     router.push('/login')
   }

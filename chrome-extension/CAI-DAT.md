@@ -46,6 +46,18 @@ node -e "const c=require('crypto'),f=require('fs');const k=JSON.parse(f.readFile
 
 ## Cập nhật lên bản mới
 
+**Bản 1.5 (17/12/2026):** cần cho **Tự đồng bộ** (đến giờ Chrome hiện thông báo "Đến giờ đồng bộ tờ khai"). Hai thay đổi:
+
+- Xin thêm quyền **hẹn giờ** và **hiện thông báo**. Sau khi Tải lại, nếu Chrome tắt tiện ích và hỏi quyền mới thì bấm cho phép.
+  Windows phải đang bật thông báo cho Chrome (Cài đặt → Hệ thống → Thông báo) thì mới thấy nhắc.
+- **Siết an toàn:** tiện ích chỉ còn gọi đúng các thao tác app đang dùng trên cổng thuế (trước đây cứ thuộc 3 trang cơ quan
+  thuế là gọi), và chỉ nhận lệnh từ app.savitax.vn. Danh sách ở `duocGoi.js`.
+- **Thư mục phát cho nhân viên lấy từ `dist-tien-ich/savitax-cau-noi-1.5.0/`** (chạy `node scripts/dong-goi-tien-ich.mjs`), KHÔNG
+  chép thẳng thư mục `chrome-extension` trong mã nguồn — bản trong mã nguồn còn cho `localhost` ra lệnh để chạy thử trên máy dev.
+- Kiểm sau khi cài: bấm biểu tượng tiện ích → dòng "⏰ Lần nhắc đồng bộ kế tiếp: …" (mở app.savitax.vn một lần để tiện ích nhận lịch).
+- Máy còn bản 1.3 vẫn dùng được mọi chức năng, kể cả Tự đồng bộ và Nợ thuế — chỉ không có thông báo nhắc giờ của Chrome.
+- (Không có bản 1.4 phát hành: số đó dùng cho bản thử Hóa đơn điện tử trên demo, đang gác.)
+
 **Bản 1.3 (19/11/2026):** cần cho nút **Tra chính xác** ở Rủi ro thuế → Tra cứu tình trạng MST (trang tracuunnt.gdt.gov.vn của Cục Thuế,
 nhân viên tự gõ mã xác nhận). Bản này xin thêm quyền vào tracuunnt.gdt.gov.vn — sau khi Tải lại, nếu Chrome tắt tiện ích và hỏi
 quyền mới thì bấm cho phép. Các chức năng khác vẫn chạy với bản 1.2; tra hàng loạt (VietQR) không cần tiện ích.

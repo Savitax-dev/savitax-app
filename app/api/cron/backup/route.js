@@ -37,6 +37,8 @@ const TABLES = [
   'other_services', 'other_service_payments', 'debt_writeoffs', 'kpi_violations', 'hcns_headcount',
   'tax_accounts', 'tax_filing_types', 'tax_filings', 'tax_notices', 'tax_obligations', 'tax_holidays',
   'tax_client_filings', 'tax_sync_jobs', 'tax_access_logs',
+  // Nợ thuế + lịch Tự đồng bộ (sql/71, 17/12/2026).
+  'tax_debt_checks', 'tax_debt_extensions', 'tax_debt_paid_marks', 'tax_auto_sync_settings',
   // Thêm 15/10/2026 — dấu "TP đã kiểm tra" (sql/27) và bằng chứng mail báo cáo tự tick (sql/30).
   'checklist_reviews', 'mail_evidence',
   // Phân hệ Hóa đơn điện tử — anh gác lại 13/10/2026, bảng đã tạo nhưng chưa có dữ liệu. Liệt kê

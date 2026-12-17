@@ -14,13 +14,16 @@
 <body>
   <h1>Savitax — Cầu nối cổng thuế</h1>
   <p class="ok">✓ Đang hoạt động</p>
+  <p id="nhac">Chưa nhận lịch tự đồng bộ — mở app.savitax.vn một lần.</p>
   <p>Tiện ích này giúp app.savitax.vn tra cứu tờ khai trên cổng Dịch vụ công thuế bằng đường mạng
      của máy anh/chị, vì cổng thuế không tiếp máy chủ đặt ở nước ngoài.</p>
   <ul>
-    <li>Chỉ gọi được 2 địa chỉ: dichvucong.gdt.gov.vn và thuedientu.gdt.gov.vn</li>
+    <li>Chỉ gọi được các thao tác đã khai trên 3 trang của cơ quan thuế: dichvucong, thuedientu, tracuunnt (.gdt.gov.vn)</li>
     <li>Chỉ nhận lệnh từ app.savitax.vn</li>
-    <li>Không chạy nền, không thu thập dữ liệu</li>
+    <li>Đến giờ tự đồng bộ thì hiện thông báo nhắc — không tự gọi cổng khi không có người ngồi máy</li>
+    <li>Không thu thập dữ liệu</li>
     <li>Mã captcha vẫn do người gõ</li>
   </ul>
+  <script src="popup.js"></script>
 </body>
 </html>

@@ -70,3 +70,5 @@ tmp-*/
 
 # Bản HTML chạy riêng trên máy — dựng bằng scripts/dung-ban-roi.mjs
 /dist-ban-roi/
+# Bản tiện ích Chrome đóng gói để phát cho nhân viên (scripts/dong-goi-tien-ich.mjs)
+dist-tien-ich/

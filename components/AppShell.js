@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Sidebar from './Sidebar'
 import NhacHanNop from './NhacHanNop'
+import NhacTuDongBo from './NhacTuDongBo'
 import { createClient } from '@/lib/supabase'
 import { trangThaiHaiLop } from '@/lib/haiLop'
 
@@ -78,6 +79,7 @@ export default function AppShell({ children }) {
             Tự ẩn khi không có gì để nhắc, và với người không có quyền xem Tờ khai (phòng HCNS,
             kinh doanh) — máy chủ trả rỗng, xem app/api/admin/tokhai/nhac-han. */}
         <NhacHanNop />
+        <NhacTuDongBo />
 
         <main className="flex-1">
           {children}
