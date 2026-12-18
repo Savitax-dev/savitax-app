@@ -2,6 +2,9 @@
 // Tab "🧾 Kiểm tra cuối năm" trên thẻ công ty — bảng 20 mục QT.09 mục 3.2 (thay sheet MB14, anh chốt 14/12/2026).
 // Nhân viên đánh trạng thái + ghi bằng chứng từng mục; đủ 20 mục Đạt / Không áp dụng thì trưởng phòng nghiệm thu → khoá.
 // Luật ở lib/kiemTraCuoiNam.js, máy chủ kiểm lại ở app/api/admin/kiem-tra-cuoi-nam.
+// GĐ 2 (anh duyệt 18/12/2026): nút "Đọc thư mục & tự kiểm" — app đọc thư mục công ty trên máy (CHỈ ĐỌC, bộ đọc Soát xét năm) rồi tự
+// chấm từng mục (lib/kiemTraTuDong.js); nhân viên chỉ làm tay phần app không đọc được. Mục app còn cảnh báo: chỉ trưởng phòng chấp
+// nhận kèm lý do. Ban ISO (quyền kiem_tra_iso): chỉ xem + trỏ thư mục riêng để đọc đối chứng.
 import { useEffect, useState } from 'react'
 import {
   MUC, SO_MUC, TRANG_THAI, THU_TU_TT, GHI_CHU_TOI_DA, demTrangThai, coTheNghiemThu, namMacDinh,
@@ -18,7 +21,9 @@ export const MAU_TT = {
 const CAN_GHI_CHU = { khong_dat: true, kad: true }
 const gioVN = iso => iso ? new Date(iso).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : ''
 const homNayVN = () => { const d = ngayVN(new Date()); return `${d.year}-${String(d.month).padStart(2, '0')}-${String(d.day).padStart(2, '0')}` }
-const VIEC = { 'nghiem-thu': 'nghiệm thu', 'mo-lai': 'mở lại' }
+const VIEC = { 'nghiem-thu': 'nghiệm thu', 'mo-lai': 'mở lại', app: 'app đọc thư mục & tự chấm', iso: 'Ban ISO đọc đối chứng' }
+const NHAN_APP = { dat: 'App: đạt', phan: 'App: đạt phần đọc được', canh_bao: 'App: có cảnh báo', thieu: 'App: thiếu báo cáo', kad: 'App: không áp dụng' }
+const MAU_APP = { dat: 'text-green-700', phan: 'text-amber-700', canh_bao: 'text-red-600', thieu: 'text-gray-500', kad: 'text-slate-500' }
 
 export default function KiemTraCuoiNam({ client, namBanDau, onDoi }) {
   const [nam, setNam] = useState(namBanDau || (() => { try { return namMacDinh(homNayVN()) } catch { return new Date().getFullYear() } })())
@@ -31,11 +36,14 @@ export default function KiemTraCuoiNam({ client, namBanDau, onDoi }) {
   const [dangLuu, setDangLuu] = useState(null) // số mục / 'nt'
   const [moCach, setMoCach] = useState(null)
   const [xemNhatKy, setXemNhatKy] = useState(false)
+  const [docBuoc, setDocBuoc] = useState('')    // chữ tiến độ khi đang đọc thư mục
+  const [docTin, setDocTin] = useState(null)    // { loai: 'ok' | 'loi', chu, canhBao: [] } — kết quả lượt đọc gần nhất
+  const [isoLech, setIsoLech] = useState(null)  // Ban ISO: { [số mục]: kết quả vừa đọc } của các mục lệch
 
   useEffect(() => { if (namBanDau) setNam(namBanDau) }, [namBanDau])
   useEffect(() => {
     let huy = false
-    setDangTai(true); setLoi(''); setNhap({})
+    setDangTai(true); setLoi(''); setNhap({}); setDocTin(null); setIsoLech(null)
     fetch(`/api/admin/kiem-tra-cuoi-nam?clientId=${client.id}&nam=${nam}`).then(r => r.json()).then(j => {
       if (huy) return
       if (j.error) { setLoi(j.error); setBang(null); setQuyen({ sua: false, nghiemThu: false }) }
@@ -66,12 +74,60 @@ export default function KiemTraCuoiNam({ client, namBanDau, onDoi }) {
     if (await gui({ viec: 'muc', so, tt, ghiChu }, so)) setNhap(n => { const m = { ...n }; delete m[so]; return m })
   }
   const doiTt = (so, tt) => {
+    // App còn cảnh báo mà chuyển Đạt / Không áp dụng: chỉ trưởng phòng, phải ghi lý do (máy chủ kiểm lại).
+    const nCb = muc[so]?.app?.kq === 'canh_bao' ? (muc[so].app.n || 1) : 0
+    if (nCb && (tt === 'dat' || tt === 'kad')) {
+      if (!quyen.nghiemThu) { setLoi(`App còn ${nCb} cảnh báo ở mục ${so} — sửa sổ sách rồi bấm "Đọc thư mục & tự kiểm" lại, hoặc nhờ trưởng phòng chấp nhận kèm lý do.`); return }
+      const lyDo = prompt(`App còn ${nCb} cảnh báo ở mục ${so}.\nLý do trưởng phòng chấp nhận:`)
+      if (lyDo && lyDo.trim().length >= 5) luuMuc(so, tt, lyDo.trim())
+      else if (lyDo !== null) setLoi('Lý do chấp nhận phải ghi rõ (ít nhất 5 ký tự)')
+      return
+    }
     const ghiChu = nhap[so]?.ghiChu ?? muc[so]?.ghiChu ?? ''
     if (CAN_GHI_CHU[tt] && !ghiChu.trim()) { setNhap(n => ({ ...n, [so]: { tt, ghiChu } })); return }   // chờ gõ lý do rồi bấm Lưu
     luuMuc(so, tt, ghiChu)
   }
   const nghiemThu = () => { if (confirm(`Nghiệm thu kiểm tra dữ liệu năm ${nam} của ${client.name}?\nNghiệm thu xong bảng sẽ khoá, muốn sửa phải mở lại kèm lý do.`)) gui({ viec: 'nghiem-thu' }, 'nt') }
   const moLai = () => { const lyDo = prompt('Lý do mở lại bảng đã nghiệm thu:'); if (lyDo && lyDo.trim()) gui({ viec: 'mo-lai', lyDo }, 'nt') }
+
+  // ── Đọc thư mục & tự kiểm (nhân viên) / đọc đối chứng (Ban ISO). Thư mục mở CHỈ ĐỌC; lên máy chủ chỉ có kết quả từng mục. ──
+  const docThuMuc = async (cheDo, chonLai) => {
+    if (docBuoc) return
+    setDocTin(null); setIsoLech(null); setLoi('')
+    try {
+      const km = await import('@/lib/phanTich/khoMay')
+      const dt = await import('@/lib/kiemTraDocThuMuc')
+      let tm
+      if (cheDo === 'iso') {
+        let tay = chonLai ? null : await km.layThuMucIso(client.id)
+        if (tay && !(await km.quyenDoc(tay, { xinQuyen: true }))) tay = null
+        if (!tay) tay = await km.chonThuMucIso(client.id)
+        tm = { tayChinh: tay, tayNam: [] }
+      } else {
+        if (chonLai) await km.chonThuMucChinh(client.id)
+        tm = await dt.thuMucCuaNhanVien(client.id)
+        if (tm.loi) { setDocTin({ loai: 'loi', chu: tm.loi, canChon: true }); return }
+      }
+      setDocBuoc('Đang quét cây thư mục…')
+      const kq = await dt.docVaCham({ ...tm, cty: { ten: client.name, mst: client.tax_code || client.mst || '' }, nam, tienDo: (x, n) => setDocBuoc(`Đang đọc file ${x}/${n}…`) })
+      setDocBuoc('Đang ghi kết quả…')
+      const r = await fetch('/api/admin/kiem-tra-cuoi-nam', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ clientId: client.id, nam, viec: cheDo === 'iso' ? 'iso-doi-chung' : 'app', ketQua: kq.ketQua }) })
+      const j = await r.json()
+      if (j.error) { setDocTin({ loai: 'loi', chu: j.error, canhBao: kq.canhBao }); return }
+      setBang(j.bang); if (onDoi) onDoi(j.bang, nam)
+      const dem = {}; for (const k of Object.values(kq.ketQua)) dem[k.kq] = (dem[k.kq] || 0) + 1
+      const tom = `đọc ${kq.soFile} file — ${dem.dat || 0} mục đạt · ${dem.canh_bao || 0} có cảnh báo · ${dem.phan || 0} còn phần kiểm tay · ${dem.thieu || 0} thiếu báo cáo · ${dem.kad || 0} không áp dụng`
+      if (cheDo === 'iso') {
+        const moi = j.bang?.iso?.at(-1)
+        setIsoLech(Object.fromEntries((moi?.lech || []).map(so => [so, kq.ketQua[so]])))
+        setDocTin({ loai: moi?.khop ? 'ok' : 'loi', chu: `Ban ISO đối chứng: ${moi?.khop ? 'KHỚP kết quả app của nhân viên' : 'LỆCH mục ' + (moi?.lech || []).join(', ')} (${tom})`, canhBao: kq.canhBao })
+      } else {
+        setDocTin({ loai: 'ok', chu: 'App đã tự chấm: ' + tom + (kq.khongDoiChieuMst ? ' · không có tờ khai XML để đối chiếu MST' : ''), canhBao: kq.canhBao })
+      }
+    } catch (e) {
+      if (e?.name !== 'AbortError') setDocTin({ loai: 'loi', chu: e?.message || 'Không đọc được thư mục' })
+    } finally { setDocBuoc('') }
+  }
 
   const namNay = new Date().getFullYear()
   return (
@@ -112,6 +168,33 @@ export default function KiemTraCuoiNam({ client, namBanDau, onDoi }) {
             )}
           </div>
 
+          {/* Đọc thư mục & tự kiểm (GĐ 2) */}
+          {(suaDuoc || quyen.iso) && (
+            <div className="px-3 py-2 border-b border-gray-100 bg-sky-50/50 text-xs">
+              <div className="flex items-center gap-2 flex-wrap">
+                {suaDuoc && <button type="button" onClick={() => docThuMuc('nv')} disabled={!!docBuoc}
+                  className="px-3 py-1 rounded-lg bg-sky-600 text-white font-semibold hover:bg-sky-700 disabled:opacity-50">📂 Đọc thư mục & tự kiểm</button>}
+                {quyen.iso && <button type="button" onClick={() => docThuMuc('iso')} disabled={!!docBuoc}
+                  className="px-3 py-1 rounded-lg border border-indigo-300 bg-indigo-50 text-indigo-800 font-semibold hover:bg-indigo-100 disabled:opacity-50">🔎 Ban ISO: đọc đối chứng</button>}
+                {quyen.iso && <button type="button" onClick={() => docThuMuc('iso', true)} disabled={!!docBuoc} className="text-indigo-700 hover:underline">trỏ thư mục khác</button>}
+                {docBuoc ? <span className="text-sky-800">{docBuoc}</span>
+                  : bang?.goiY?.app && <span className="text-gray-500">App đọc gần nhất: {bang.goiY.app.ten} · {gioVN(bang.goiY.app.luc)}</span>}
+                <span className="ml-auto text-[11px] text-gray-500">Thư mục mở chỉ đọc; app chỉ lưu kết quả từng mục, không lưu nội dung file.</span>
+              </div>
+              {docTin && (
+                <div className={'mt-1.5 ' + (docTin.loai === 'ok' ? 'text-green-800' : 'text-red-700')}>
+                  <p>{docTin.loai === 'ok' ? '✔ ' : '⚠ '}{docTin.chu}
+                    {docTin.canChon && suaDuoc && <button type="button" onClick={() => docThuMuc('nv', true)} className="ml-2 px-2 py-0.5 rounded-md border border-sky-300 bg-white text-sky-800 font-medium">Chọn thư mục công ty</button>}</p>
+                  {docTin.canhBao?.length > 0 && <ul className="mt-0.5 text-[11px] text-amber-700 list-disc ml-5">{docTin.canhBao.map((c, k) => <li key={k}>{c}</li>)}</ul>}
+                </div>
+              )}
+              {bang?.iso?.length > 0 && (
+                <p className="mt-1 text-[11px] text-indigo-800">Ban ISO đối chứng gần nhất: {bang.iso.at(-1).ten} · {gioVN(bang.iso.at(-1).luc)} — {bang.iso.at(-1).khop ? 'khớp' : 'lệch mục ' + bang.iso.at(-1).lech.join(', ')}
+                  {bang.iso.length > 1 && ` (đã đọc ${bang.iso.length} lần)`}</p>
+              )}
+            </div>
+          )}
+
           <div className="overflow-x-auto">
             <table className="w-full text-xs border-collapse">
               <thead>
@@ -144,6 +227,8 @@ export default function KiemTraCuoiNam({ client, namBanDau, onDoi }) {
                           </div>
                         )}
                         {luu?.luc && <p className="text-[10px] text-gray-400 mt-0.5">{luu.ten} · {gioVN(luu.luc)}</p>}
+                        {luu?.app && <p className={'text-[10px] mt-0.5 font-medium ' + MAU_APP[luu.app.kq]}>{NHAN_APP[luu.app.kq]}{luu.app.kq === 'canh_bao' ? ` (${luu.app.n})` : ''} · đọc {gioVN(luu.app.luc)}{luu.chapNhan ? ` · TP ${luu.chapNhan.ten} đã chấp nhận` : ''}</p>}
+                        {isoLech?.[m.so] && <p className="text-[10px] mt-0.5 font-semibold text-indigo-700">Ban ISO vừa đọc ra: {NHAN_APP[isoLech[m.so].kq] || isoLech[m.so].kq}{isoLech[m.so].kq === 'canh_bao' ? ` (${isoLech[m.so].n}) — ${(isoLech[m.so].phep || []).join('; ')}` : isoLech[m.so].thieu ? ' — ' + isoLech[m.so].thieu.join('; ') : ''}</p>}
                       </td>
                       <td className="px-2 py-1.5 border-r border-gray-200">
                         <select value={tt} disabled={!suaDuoc || dangLuu === m.so} onChange={e => doiTt(m.so, e.target.value)}
@@ -177,9 +262,9 @@ export default function KiemTraCuoiNam({ client, namBanDau, onDoi }) {
               {xemNhatKy && (
                 <ul className="mt-1 space-y-0.5 max-h-40 overflow-y-auto">
                   {[...bang.nhatKy].reverse().map((n, k) => (
-                    <li key={k}>{gioVN(n.luc)} · {n.ten || '—'} · {n.viec === 'muc'
-                      ? `mục ${n.so}: ${TRANG_THAI[n.tu] || n.tu} → ${TRANG_THAI[n.den] || n.den}`
-                      : (VIEC[n.viec] || n.viec) + (n.viec === 'mo-lai' && n.den ? ` (${n.den})` : '')}</li>
+                    <li key={k}>{gioVN(n.luc)} · {n.ten || '—'} · {n.viec === 'muc' || n.viec === 'chap-nhan'
+                      ? `mục ${n.so}: ${TRANG_THAI[n.tu] || n.tu} → ${TRANG_THAI[n.den] || n.den}${n.viec === 'chap-nhan' ? ' (TP chấp nhận dù app còn cảnh báo)' : ''}`
+                      : (VIEC[n.viec] || n.viec) + (['mo-lai', 'app', 'iso'].includes(n.viec) && n.den ? ` (${n.den})` : '')}</li>
                   ))}
                 </ul>
               )}

@@ -414,11 +414,55 @@ async function kiemApi() {
       else console.log('  ✓ tick hỗ trợ lưu đúng người tick + lý do')
       const ct = await mong('Checklist công ty trả kèm lý do tick hỗ trợ', `/api/admin/room/client-tasks?clientId=${A}&year=${nam}&month=${thang}`, {}, 200)
       if (!(ct.j?.tasks || []).some(t => t.id === vm.id && t.rec?.note === d?.note)) sai('checklist không trả lý do tick hỗ trợ')
+
+      // Kiểm tra cuối năm 20 mục — GĐ 2: app tự chấm, trưởng phòng chấp nhận, Ban ISO (docs/spec/kiem-tra-du-lieu-cuoi-nam-qt09.md mục 9).
+      {
+        const KT = '/api/admin/kiem-tra-cuoi-nam', namKt = 2026
+        const kqApp = Object.fromEntries(Array.from({ length: 20 }, (_, i) => [i + 1, { kq: 'dat' }]))
+        kqApp[3] = { kq: 'canh_bao', n: 1, phep: ['Quỹ tiền mặt âm 2 ngày'] }
+        kqApp[4] = { kq: 'thieu', thieu: ['Sao kê ngân hàng (file Excel)'] }
+        kqApp[5] = { kq: 'phan', conTay: 'Tạm ứng còn dư: lập danh sách theo người' }
+        kqApp[9] = { kq: 'kad', lyDo: 'không có TK 152 – 156' }
+        kqApp[20] = { kq: 'tay' }
+        const gui = (than, ck) => ({ method: 'POST', json: { clientId: A, nam: namKt, ...than }, ...(ck ? { cookieKhac: ck } : {}) })
+        await mong('Kiểm tra cuối năm — trưởng phòng KHÁC xem bảng', `${KT}?clientId=${A}&nam=${namKt}`, { cookieKhac: ckM }, 403)
+        await mong('Kiểm tra cuối năm — trưởng phòng KHÁC gửi kết quả app', KT, gui({ viec: 'app', ketQua: kqApp }, ckM), 403)
+        await mong('Kiểm tra cuối năm — kết quả app sai khuôn', KT, gui({ viec: 'app', ketQua: { 1: { kq: 'dat' } } }), 400)
+        const g1 = await mong('Kiểm tra cuối năm — app tự chấm (nhân viên phụ trách)', KT, gui({ viec: 'app', ketQua: kqApp }), 200)
+        const m1 = g1.j?.bang?.muc || {}
+        if (m1[1]?.tt !== 'dat' || !/^App kiểm .*: 0 cảnh báo$/.test(m1[1]?.ghiChu || '') || m1[3]?.tt !== 'khong_dat' || m1[4]?.tt !== 'chua' || m1[5]?.tt !== 'dang_xl' || m1[9]?.tt !== 'kad' || m1[20])
+          sai('app tự chấm ghi sai trạng thái: ' + JSON.stringify([1, 3, 4, 5, 9, 20].map(k => m1[k]?.tt)))
+        else console.log('  ✓ app tự chấm: Đạt / Không đạt / Chưa kiểm / Đang xử lý / Không áp dụng đúng theo kết quả; mục 20 không đụng')
+        await mong('Nhân viên tự chuyển Đạt mục app còn cảnh báo', KT, gui({ viec: 'muc', so: 3, tt: 'dat', ghiChu: 'em đã xem, không sao' }), 403)
+        await mong('Trưởng phòng KHÁC chấp nhận mục app còn cảnh báo', KT, gui({ viec: 'muc', so: 3, tt: 'dat', ghiChu: 'chấp nhận' }, ckM), 403)
+        await mong('Trưởng phòng chấp nhận KHÔNG lý do (gửi nguyên dòng của app)', KT, gui({ viec: 'muc', so: 3, tt: 'dat', ghiChu: m1[3]?.ghiChu }, ckL), 400)
+        const g2 = await mong('Trưởng phòng chấp nhận có lý do', KT, gui({ viec: 'muc', so: 3, tt: 'dat', ghiChu: 'phiếu thu ghi lệch một ngày, đã đối chiếu' }, ckL), 200)
+        const m3 = g2.j?.bang?.muc?.[3]
+        if (m3?.tt !== 'dat' || m3.ghiChu !== 'TP chấp nhận dù app còn 1 cảnh báo: phiếu thu ghi lệch một ngày, đã đối chiếu' || m3.ai !== L.id) sai('TP chấp nhận lưu sai: ' + JSON.stringify(m3))
+        else console.log('  ✓ TP chấp nhận: Đạt, ghi rõ "dù app còn 1 cảnh báo" + lý do, người ghi = trưởng phòng')
+        const g3 = await mong('App đọc lại, vẫn 1 cảnh báo', KT, gui({ viec: 'app', ketQua: kqApp }), 200)
+        if (g3.j?.bang?.muc?.[3]?.tt !== 'dat') sai('đọc lại cùng số cảnh báo mà mất dấu TP chấp nhận')
+        const them = { ...kqApp, 3: { kq: 'canh_bao', n: 2, phep: ['Quỹ tiền mặt âm 2 ngày', '1 lần rút tiền không nhập quỹ'] } }
+        const g4 = await mong('App đọc lại, THÊM cảnh báo', KT, gui({ viec: 'app', ketQua: them }), 200)
+        if (g4.j?.bang?.muc?.[3]?.tt !== 'khong_dat') sai('thêm cảnh báo mà mục vẫn Đạt')
+        else console.log('  ✓ TP chấp nhận giữ khi số cảnh báo không tăng; tăng thì về Không đạt')
+        await mong('Ban ISO đối chứng — người không có quyền kiem_tra_iso', KT, gui({ viec: 'iso-doi-chung', ketQua: kqApp }), 403)
+        const sach = Object.fromEntries(Object.entries(kqApp).map(([k, v]) => [k, ['3', '4', '5'].includes(k) ? { kq: 'dat' } : v]))
+        const g5 = await mong('App đọc lại sau khi sửa sổ: hết cảnh báo', KT, gui({ viec: 'app', ketQua: sach }), 200)
+        const m5 = g5.j?.bang?.muc || {}
+        if (m5[3]?.tt !== 'dat' || m5[4]?.tt !== 'dat' || m5[5]?.tt !== 'dat') sai('hết cảnh báo mà app không tự chuyển Đạt: ' + JSON.stringify([3, 4, 5].map(k => m5[k]?.tt)))
+        else console.log('  ✓ sửa sổ xong đọc lại: app tự chuyển Đạt')
+        await mong('Trưởng phòng nghiệm thu khi còn mục 20 chưa xong', KT, gui({ viec: 'nghiem-thu' }, ckL), 400)
+        await mong('Nhân viên chốt mục 20 (làm tay)', KT, gui({ viec: 'muc', so: 20, tt: 'dat', ghiChu: 'đã chạy kiểm tra trên phần mềm' }), 200)
+        await mong('Trưởng phòng nghiệm thu', KT, gui({ viec: 'nghiem-thu' }, ckL), 200)
+        await mong('Bảng đã nghiệm thu — app đọc lại không ghi', KT, gui({ viec: 'app', ketQua: kqApp }), 409)
+      }
     }
   } finally {
     for (const id of gdTam) { await admin.from('bank_action_logs').delete().eq('tx_id', id); await admin.from('bank_transactions').delete().eq('id', id) }
     await admin.from('bank_transactions').delete().like('ext_id', 'zz-kiem-pham-vi-%')
     for (const id of tam) await admin.from('task_records').delete().eq('client_id', id)
+    for (const id of tam) await admin.from('kiem_tra_cuoi_nam').delete().eq('client_id', id)
     for (const id of tam) for (const b of ['tax_access_logs', 'tax_sync_jobs', 'tax_debt_checks', 'tax_debt_extensions', 'tax_debt_paid_marks', 'tax_accounts']) await admin.from(b).delete().eq('client_id', id)
     for (const id of tam) { await admin.from('client_credentials').delete().eq('client_id', id); await admin.from('client_change_log').delete().eq('client_id', id) }
     for (const id of tam) await admin.from('clients').delete().eq('id', id)

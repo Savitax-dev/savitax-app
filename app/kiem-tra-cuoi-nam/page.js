@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import AppShell from '@/components/AppShell'
 import { createClient } from '@/lib/supabase'
-import { MAU_TT } from '@/components/KiemTraCuoiNam'
+import KiemTraCuoiNam, { MAU_TT } from '@/components/KiemTraCuoiNam'
 import { MUC, SO_MUC, TRANG_THAI, TEN_TINH_TRANG, tinhTrangBang, tongHop, namMacDinh } from '@/lib/kiemTraCuoiNam'
 import { ngayVN } from '@/lib/deadline'
 
@@ -29,6 +29,9 @@ export default function TrangKiemTraCuoiNam() {
   const [locNV, setLocNV] = useState('')
   const [locTT, setLocTT] = useState('')
   const [tim, setTim] = useState('')
+  const [laIso, setLaIso] = useState(false)
+  const [moCty, setMoCty] = useState(null)   // Ban ISO: công ty đang mở bảng 20 mục để xem / đọc đối chứng
+  const [lanTai, setLanTai] = useState(0)
 
   useEffect(() => {
     ;(async () => {
@@ -44,10 +47,10 @@ export default function TrangKiemTraCuoiNam() {
     setDs(null); setLoi('')
     fetch(`/api/admin/kiem-tra-cuoi-nam?tongHop=1&nam=${nam}`).then(r => r.json()).then(j => {
       if (huy) return
-      if (j.error) { setLoi(j.error); setDs([]) } else setDs((j.congTy || []).map(c => ({ ...c, tinhTrang: tinhTrangBang(bangCua(c)) })))
+      if (j.error) { setLoi(j.error); setDs([]) } else { setLaIso(!!j.iso); setDs((j.congTy || []).map(c => ({ ...c, tinhTrang: tinhTrangBang(bangCua(c)) }))) }
     }).catch(() => { if (!huy) { setLoi('Không tải được dữ liệu'); setDs([]) } })
     return () => { huy = true }
-  }, [san, nam])
+  }, [san, nam, lanTai])
 
   const dsPhong = useMemo(() => [...new Set((ds || []).map(c => c.phong))].sort((a, b) => a.localeCompare(b, 'vi')), [ds])
   const dsNV = useMemo(() => [...new Set((ds || []).filter(c => !locPhong || c.phong === locPhong).map(c => c.nhanVien))].sort((a, b) => a.localeCompare(b, 'vi')), [ds, locPhong])
@@ -201,7 +204,9 @@ export default function TrangKiemTraCuoiNam() {
                   <tr key={c.id} className={'border-t border-gray-200 ' + (i % 2 ? 'bg-gray-50' : 'bg-white')}>
                     <td className="px-1.5 py-1 border-r border-gray-200 text-center text-gray-400">{i + 1}</td>
                     <td className="px-2 py-1 border-r border-gray-200 whitespace-nowrap">{c.maKH}</td>
-                    <td className="px-2 py-1 border-r border-gray-200 font-medium text-gray-800">{c.ten}</td>
+                    <td className="px-2 py-1 border-r border-gray-200 font-medium text-gray-800">
+                      {laIso ? <button type="button" onClick={() => setMoCty(c)} title="Ban ISO: mở bảng 20 mục để xem / đọc đối chứng" className="text-left text-indigo-800 hover:underline">{c.ten}</button> : c.ten}
+                    </td>
                     <td className="px-2 py-1 border-r border-gray-200 whitespace-nowrap">{c.nhanVien}</td>
                     {c.tt.map((t, k) => (
                       <td key={k} title={`${k + 1}. ${MUC[k].ten} — ${TRANG_THAI[t]}${c.ghiChu?.[k + 1] ? ': ' + c.ghiChu[k + 1] : ''}`}
@@ -218,6 +223,21 @@ export default function TrangKiemTraCuoiNam() {
             </table>
           </div>
         </>)}
+
+        {/* Ban ISO: xem bảng 20 mục của một công ty + trỏ thư mục riêng để đọc đối chứng (chỉ xem — máy chủ không cho sửa) */}
+        {moCty && (
+          <div className="fixed inset-0 z-50 bg-black/40 flex items-start justify-center p-4 overflow-y-auto" onClick={() => { setMoCty(null); setLanTai(n => n + 1) }}>
+            <div className="bg-white rounded-2xl shadow-2xl w-full max-w-6xl my-4" onClick={e => e.stopPropagation()}>
+              <div className="px-4 py-2.5 border-b border-gray-200 flex items-center gap-2">
+                <p className="font-bold text-gray-800">{moCty.ten}</p>
+                <span className="text-xs text-gray-500">{moCty.maKH} · {moCty.mst} · {moCty.nhanVien}</span>
+                <span className="px-1.5 py-0.5 rounded border border-indigo-300 bg-indigo-50 text-indigo-800 text-[11px] font-medium">Ban ISO — chỉ xem</span>
+                <button type="button" onClick={() => { setMoCty(null); setLanTai(n => n + 1) }} className="ml-auto px-3 py-1 rounded-lg border border-gray-300 text-sm text-gray-600 hover:bg-gray-50">Đóng</button>
+              </div>
+              <KiemTraCuoiNam client={{ id: moCty.id, name: moCty.ten, tax_code: moCty.mst }} namBanDau={nam} />
+            </div>
+          </div>
+        )}
       </div>
     </AppShell>
   )

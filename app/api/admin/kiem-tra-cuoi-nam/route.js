@@ -5,12 +5,21 @@
 // POST { viec: 'muc', clientId, nam, so, tt, ghiChu }   đánh trạng thái MỘT mục (không ghi đè cả bảng)
 // POST { viec: 'nghiem-thu', clientId, nam }            TP nghiệm thu → khoá
 // POST { viec: 'mo-lai', clientId, nam, lyDo }          TP / quản trị mở lại, bắt buộc lý do
+// POST { viec: 'app', clientId, nam, ketQua }           APP TỰ CHẤM: kết quả đọc thư mục trên máy người bấm (lib/kiemTraTuDong.js) → ghi vào
+//                                                       từng mục theo docs/spec mục 9.2. Chỉ nhận kết quả + số đếm + tên phép kiểm.
+// POST { viec: 'iso-doi-chung', clientId, nam, ketQua } Ban ISO (quyền kiem_tra_iso) đọc đối chứng → CHỈ thêm một dòng "khớp / lệch mục nào".
+//
+// GĐ 2 (anh duyệt 18/12/2026): mục app báo CÓ CẢNH BÁO thì nhân viên không tự chuyển Đạt / Không áp dụng — chỉ trưởng phòng đúng phòng
+// hoặc quản trị, bắt buộc lý do ("TP chấp nhận dù app còn N cảnh báo: …"). Ban ISO xem mọi công ty trong đợt, KHÔNG sửa gì.
+// ⚠ Kết quả app do TRÌNH DUYỆT tính (thư mục nằm trên máy nhân viên, máy chủ không đọc được) — máy chủ chỉ làm sạch khuôn; vì vậy
+//   trưởng phòng vẫn nghiệm thu cả bảng và Ban ISO có lượt đọc đối chứng độc lập.
 //
 // Phạm vi như mật khẩu khách / Báo cáo KH (lib/credentialScope.js): nhân viên phụ trách chính / phụ, trưởng phòng của phòng đó,
 // quản trị. Nghiệm thu + mở lại: trưởng phòng ĐÚNG phòng của công ty (phòng suy từ nhân viên phụ trách) hoặc quản trị.
 // Máy chủ kiểm lại trạng thái, ghi chú, điều kiện nghiệm thu — không tin số trình duyệt gửi; người ghi = người đăng nhập.
 import { createClient } from '@supabase/supabase-js'
-import { requireLogin } from '@/lib/serverAuth'
+import { requireLogin, callerHasPermission } from '@/lib/serverAuth'
+import { chuanHoaKetQuaApp, apKetQuaApp, soDoiChung, ghiChuApp } from '@/lib/kiemTraTuDong'
 import { canAccessCredentials } from '@/lib/credentialScope'
 import { phongCuaMotCongTy, mapPhongTuDanhSachNV } from '@/lib/clientRoom'
 import { roomsWithRole } from '@/lib/roleUnion'
@@ -25,6 +34,8 @@ const loiBang = e => /kiem_tra_cuoi_nam/.test(e?.message || '') && /(does not ex
 const CHUA_SQL = 'Chưa có bảng kiem_tra_cuoi_nam — cần chạy sql/70_kiem_tra_cuoi_nam.sql trên Supabase'
 const baoLoi = e => Response.json({ error: loiBang(e) ? CHUA_SQL : (e?.message || 'Lỗi máy chủ') }, { status: 500 })
 const laQuanTri = c => (c.roles?.length ? c.roles : [c.role]).filter(Boolean).includes('admin')
+// Ban ISO: quyền kiem_tra_iso (sql/72, không gán sẵn). Quyền chưa có trong bảng permissions thì chỉ quản trị qua được — vô hại.
+const laIso = async () => (await callerHasPermission('kiem_tra_iso')).ok
 
 // PostgREST cắt im lặng ở 1000 dòng; lật trang phải .order('id').
 async function docHet(query) {
@@ -50,7 +61,8 @@ async function dsNgung(supabase, clientId) {
 
 const gonBang = b => b ? {
   muc: b.muc || {},
-  goiY: b.goi_y || null,
+  goiY: b.goi_y ? { app: b.goi_y.app || null } : null,
+  iso: (Array.isArray(b.goi_y?.iso) ? b.goi_y.iso : []).slice(-5).map(x => ({ luc: x.luc, ten: x.ten, khop: !!x.khop, lech: x.lech || [] })),
   nghiemThu: b.nghiem_thu_luc ? { ten: b.nghiem_thu_ten || '', luc: b.nghiem_thu_luc } : null,
   moLai: Array.isArray(b.mo_lai) ? b.mo_lai.map(m => ({ luc: m.luc, ten: m.ten, lyDo: m.lyDo })) : [],
   nhatKy: (Array.isArray(b.nhat_ky) ? b.nhat_ky : []).slice(-40).map(n => ({ luc: n.luc, ten: n.ten, viec: n.viec, so: n.so, tu: n.tu, den: n.den })),
@@ -78,8 +90,9 @@ export async function GET(request) {
 
     const clientId = searchParams.get('clientId') || ''
     if (!clientId) return Response.json({ error: 'Thiếu công ty' }, { status: 400 })
-    if (!(await canAccessCredentials(supabase, caller, clientId)))
-      return Response.json({ error: 'Công ty ngoài phạm vi của anh/chị' }, { status: 403 })
+    const trongPhamVi = await canAccessCredentials(supabase, caller, clientId)
+    const iso = await laIso()
+    if (!trongPhamVi && !iso) return Response.json({ error: 'Công ty ngoài phạm vi của anh/chị' }, { status: 403 })
 
     const [ctyR, bangR, dvk, ngung] = await Promise.all([
       supabase.from('clients').select('id, assigned_to, room_id, is_hkd, report_type, is_active, status').eq('id', clientId).maybeSingle(),
@@ -92,7 +105,8 @@ export async function GET(request) {
     const ngoaiDot = lyDoNgoaiDot(ctyR.data, { dvkOnly: dvk, ngung: ngung.has(clientId) })
     return Response.json({
       bang: gonBang(bangR.data),
-      quyen: { sua: !ngoaiDot, nghiemThu: !ngoaiDot && await quyenNghiemThu(supabase, caller, ctyR.data) },
+      // Ban ISO ngoài phạm vi công ty: chỉ XEM + đọc đối chứng (sua = false).
+      quyen: { sua: !ngoaiDot && trongPhamVi, nghiemThu: !ngoaiDot && trongPhamVi && await quyenNghiemThu(supabase, caller, ctyR.data), iso: iso && !ngoaiDot },
       ngoaiDot,
     })
   } catch (e) { return baoLoi(e) }
@@ -100,10 +114,11 @@ export async function GET(request) {
 
 // Danh sách công ty thuộc đợt trong phạm vi người gọi + tiến độ 20 mục.
 async function tongHopNam(supabase, caller, nam) {
-  const quanTri = laQuanTri(caller)
+  const iso = await laIso()
+  const quanTri = laQuanTri(caller) || iso       // Ban ISO xem tiến độ mọi công ty trong đợt (chỉ xem)
   const phongTruong = roomsWithRole(caller, ['leader'])
   const [dsCty, dsPhong, dsNV, dsPhu, dvk, ngung, dsBang] = await Promise.all([
-    docHet(() => supabase.from('clients').select('id, name, client_code, report_type, assigned_to, room_id, is_active, status, is_hkd')),
+    docHet(() => supabase.from('clients').select('id, name, client_code, tax_code, report_type, assigned_to, room_id, is_active, status, is_hkd')),
     docHet(() => supabase.from('rooms').select('id, name')),
     docHet(() => supabase.from('staff').select('id, full_name, room_id')),
     docHet(() => supabase.from('client_secondary_staff').select('id, client_id, staff_id').eq('staff_id', caller.staffId)),
@@ -129,7 +144,7 @@ async function tongHopNam(supabase, caller, nam) {
         if (m?.ghiChu) ghiChu[so] = m.ghiChu
       }
       return {
-        id: c.id, ten: c.name, maKH: c.client_code || '',
+        id: c.id, ten: c.name, maKH: c.client_code || '', mst: c.tax_code || '',
         kyKhai: c.report_type === 'monthly' ? 'Tháng' : 'Quý',
         roomId: phongCty.get(c.id) || null, phong: tenPhong.get(phongCty.get(c.id)) || '(chưa xếp phòng)',
         nhanVien: tenNV.get(c.assigned_to) || '(chưa phân công)',
@@ -139,7 +154,7 @@ async function tongHopNam(supabase, caller, nam) {
       }
     })
     .sort((a, b) => a.phong.localeCompare(b.phong, 'vi') || a.nhanVien.localeCompare(b.nhanVien, 'vi') || (a.ten || '').localeCompare(b.ten || '', 'vi'))
-  return Response.json({ congTy, xemNhieuPhong: quanTri || phongTruong.length > 1 })
+  return Response.json({ congTy, xemNhieuPhong: quanTri || phongTruong.length > 1, iso })
 }
 
 // Đọc – sửa – ghi có khoá phiên bản: hai người sửa hai mục cùng lúc thì người ghi sau đọc lại rồi ghi, không ai mất mục.
@@ -176,7 +191,9 @@ export async function POST(request) {
   const supabase = getAdmin()
   const caller = auth.caller
   try {
-    if (!(await canAccessCredentials(supabase, caller, clientId)))
+    if (viec === 'iso-doi-chung') {
+      if (!(await laIso())) return Response.json({ error: 'Chỉ Ban ISO (quyền kiem_tra_iso) được đọc đối chứng' }, { status: 403 })
+    } else if (!(await canAccessCredentials(supabase, caller, clientId)))
       return Response.json({ error: 'Công ty ngoài phạm vi của anh/chị' }, { status: 403 })
     const [ctyR, dvk, ngung, nvR] = await Promise.all([
       supabase.from('clients').select('id, assigned_to, room_id, is_hkd, report_type, is_active, status').eq('id', clientId).maybeSingle(),
@@ -194,12 +211,54 @@ export async function POST(request) {
       const so = Number(body.so)
       const m = chuanHoaMuc(so, String(body.tt || ''), body.ghiChu)
       if (!m.ok) return Response.json({ error: m.loi }, { status: 400 })
+      const laTp = await quyenNghiemThu(supabase, caller, ctyR.data)
       kq = await ghiCoKhoa(supabase, clientId, nam, b => {
         if (b.nghiem_thu_luc) return { loi: 'Bảng đã được nghiệm thu — trưởng phòng mở lại mới sửa được', status: 409 }
         const cu = b.muc?.[so]
+        const moi = { tt: m.tt, ghiChu: m.ghiChu, ai, ten, luc, ...(cu?.app ? { app: cu.app } : {}) }
+        // Nhân viên chỉ GHI THÊM ghi chú vào mục app đã đặt (không đổi trạng thái): mục vẫn là "của app" — lượt đọc sau app còn tự
+        // chuyển Đạt khi hết cảnh báo; phần nhân viên ghi (nv) được giữ lại sau dòng của app.
+        if (cu?.boiApp && cu.app && m.tt === cu.tt) {
+          moi.boiApp = true
+          const nv = m.ghiChu.replace(ghiChuApp(cu.app, cu.app.luc), '').replace(/^[\s·]+/, '').trim()
+          if (nv) moi.nv = nv.slice(0, 200)
+        }
+        // App còn báo cảnh báo mà muốn coi là xong → chỉ trưởng phòng / quản trị, bắt buộc lý do (anh duyệt 18/12/2026, câu 2).
+        const nCb = cu?.app?.kq === 'canh_bao' ? (cu.app.n || 1) : 0
+        if (nCb && (m.tt === 'dat' || m.tt === 'kad')) {
+          if (!laTp) return { loi: `App còn ${nCb} cảnh báo ở mục ${so} — sửa sổ sách rồi bấm đọc lại, hoặc nhờ trưởng phòng chấp nhận kèm lý do`, status: 403 }
+          const lyDo = m.ghiChu.replace(/^TP chấp nhận dù app còn \d+ cảnh báo:\s*/, '').trim()
+          if (lyDo.length < 5 || /^App kiểm /.test(lyDo)) return { loi: 'Trưởng phòng chấp nhận mục app còn cảnh báo phải ghi lý do', status: 400 }
+          moi.ghiChu = `TP chấp nhận dù app còn ${nCb} cảnh báo: ${lyDo}`.slice(0, 500)
+          moi.chapNhan = { n: nCb, ai, ten, luc }
+        }
         return { ghi: {
-          muc: { ...(b.muc || {}), [so]: { tt: m.tt, ghiChu: m.ghiChu, ai, ten, luc } },
-          nhat_ky: themNhatKy(b.nhat_ky, { luc, ai, ten, viec: 'muc', so, tu: cu?.tt || 'chua', den: m.tt }),
+          muc: { ...(b.muc || {}), [so]: moi },
+          nhat_ky: themNhatKy(b.nhat_ky, { luc, ai, ten, viec: moi.chapNhan ? 'chap-nhan' : 'muc', so, tu: cu?.tt || 'chua', den: m.tt }),
+        } }
+      })
+    } else if (viec === 'app') {
+      const ketQua = chuanHoaKetQuaApp(body.ketQua)
+      if (!ketQua) return Response.json({ error: 'Kết quả đọc thư mục không đúng khuôn — tải lại trang rồi đọc lại' }, { status: 400 })
+      kq = await ghiCoKhoa(supabase, clientId, nam, b => {
+        if (b.nghiem_thu_luc) return { loi: 'Bảng đã được nghiệm thu — kết quả đọc lại không ghi vào; nếu có lệch thì trưởng phòng mở lại', status: 409 }
+        const r = apKetQuaApp(b.muc, ketQua, { luc, ai, ten })
+        const dem = {}; for (const k of Object.values(ketQua)) dem[k.kq] = (dem[k.kq] || 0) + 1
+        return { ghi: {
+          muc: r.muc,
+          goi_y: { ...(b.goi_y || {}), app: { luc, ai, ten, dem } },
+          nhat_ky: themNhatKy(b.nhat_ky, { luc, ai, ten, viec: 'app', den: `đổi ${r.doi.length} mục` + (r.doi.length ? ': ' + r.doi.map(d => d.so).join(', ') : '') }),
+        } }
+      })
+    } else if (viec === 'iso-doi-chung') {
+      const ketQua = chuanHoaKetQuaApp(body.ketQua)
+      if (!ketQua) return Response.json({ error: 'Kết quả đọc thư mục không đúng khuôn — tải lại trang rồi đọc lại' }, { status: 400 })
+      kq = await ghiCoKhoa(supabase, clientId, nam, b => {
+        const s = soDoiChung(b.muc, ketQua)
+        const cu = Array.isArray(b.goi_y?.iso) ? b.goi_y.iso : []
+        return { ghi: {
+          goi_y: { ...(b.goi_y || {}), iso: [...cu, { luc, ai, ten, khop: s.khop, lech: s.lech }].slice(-20) },
+          nhat_ky: themNhatKy(b.nhat_ky, { luc, ai, ten, viec: 'iso', den: s.khop ? 'khớp' : 'lệch mục ' + s.lech.join(', ') }),
         } }
       })
     } else if (viec === 'nghiem-thu') {

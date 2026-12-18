@@ -693,8 +693,18 @@ Một dòng mỗi (công ty, năm tài chính) ở `kiem_tra_cuoi_nam` (sql/70, 
 - Ngoài đợt (`lyDoNgoaiDot`): hộ kinh doanh, công ty chỉ Dịch vụ khác, công ty đã ngưng dịch vụ.
 - Chưa nghiệm thu thì CHỈ CẢNH BÁO ở việc "Gửi / Nộp BCTC năm" (nhãn + hỏi lại khi tick), không chặn. Checklist tháng 3 năm N → BCTC năm N−1.
 - Mục 1 (môn bài bãi bỏ từ 01/01/2026) và mục 18 (mốc 5 triệu) đã sửa trong danh mục; ghi chú ⚠ ở QT.09 (`lib/iso/cauHinh.js`).
-- ⏳ Chưa làm: 2 việc Checklist (chờ anh chốt hạn), ghi số đếm cảnh báo Soát xét năm vào cột `goi_y` (GĐ 2 — bản rời `banRoi/apiMay.js`
-  không có route này, phải bỏ qua êm), các phép so còn lại của spec mục 3b.
+- **GĐ 2 — APP TỰ CHẤM trước, làm tay chỉ phần app không đọc được** (anh chỉ đạo + duyệt 18/12/2026, spec mục 9): nút "📂 Đọc thư mục & tự
+  kiểm" ở tab → `lib/kiemTraDocThuMuc.js` (trình duyệt, CHỈ ĐỌC, bộ đọc Soát xét năm + sổ phụ `soPhuNam.js`, so MST tờ khai XML — khác công ty thì
+  không chấm) → `chamTuDong` (`lib/kiemTraTuDong.js`, thuần: nối từng mục với mã phép kiểm của bộ máy + phép mới cho mục 1, 2, 5, 8, 11, 17) → POST
+  `viec: 'app'` → `apKetQuaApp`: đạt → Đạt (người chấm "App"), cảnh báo → Không đạt, thiếu báo cáo → Chưa kiểm, còn phần tay → Đang xử lý, không
+  có tài khoản → Không áp dụng. KHÔNG ghi đè mục người đã chốt tay trừ khi lượt đọc mới ra cảnh báo. Mục app còn cảnh báo: nhân viên không tự chuyển
+  Đạt — chỉ trưởng phòng đúng phòng / quản trị, bắt buộc lý do ("TP chấp nhận dù app còn N cảnh báo: …", `chapNhan`; số cảnh báo tăng thì mất dấu).
+  **Ban ISO** = quyền `kiem_tra_iso` (sql/72, không gán sẵn): xem bảng + tiến độ MỌI công ty, trỏ thư mục RIÊNG (`khoMay` khoá `iso:<cty>`) đọc đối
+  chứng → `viec: 'iso-doi-chung'` chỉ thêm dòng khớp / lệch (`goi_y.iso`); không sửa gì. Lên máy chủ CHỈ có kết quả từng mục + số đếm + tên phép
+  kiểm. ⚠ Kết quả do trình duyệt tính (máy chủ không đọc được thư mục) — đối trọng là TP nghiệm thu + Ban ISO. Thêm / đổi mã phép kiểm ở bộ máy
+  thì soát lại bảng nối trong `MUC_TU_DONG`. Bộ kiểm: `test-kiem-tra-tu-dong` (bảng 9.7) + phần cuối `test-pham-vi-cong-ty --url …`.
+- ⏳ Chưa làm: 2 việc Checklist (chờ anh chốt hạn); chạy tự chấm trên thư mục THẬT để chỉnh cảnh báo oan / sót; đối chiếu người nhận tạm ứng với
+  bảng lương; C12 cả năm; danh sách người phụ thuộc.
 
 ## Quy trình ISO (`/quy-trinh`, menu "📘 Quy trình ISO")
 
